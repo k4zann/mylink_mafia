@@ -8,6 +8,7 @@ from app.core import auth, positions, users
 from app.feed.router import router as feed_router
 from app.feed.studio import router as studio_router
 from app.feed.uploads import router as uploads_router
+from app.grading.router import router as grading_router
 from app.salary.router import router as salary_router
 
 app = FastAPI(
@@ -45,4 +46,5 @@ api.include_router(studio_router)
 api.include_router(uploads_router)
 api.include_router(salary_router)
 api.include_router(city_router)
+api.include_router(grading_router)
 app.include_router(api)

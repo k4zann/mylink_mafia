@@ -19,10 +19,10 @@ from app.city.writes import (
     lock_city,
     not_found,
     notify,
-    pay,
     sentence,
 )
 from app.config import settings
+from app.core.links import pay
 
 WEEK_LINKS = 50
 LATE_BY = timedelta(minutes=14)

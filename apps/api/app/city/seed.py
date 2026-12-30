@@ -17,7 +17,6 @@ from app.city.models import (
     CityTask,
     CityTeam,
     GrowthStep,
-    LinkEntry,
     Notification,
     OwnedClothing,
     QuestAnswer,
@@ -28,7 +27,7 @@ from app.city.models import (
 )
 from app.city.reads import GOAL_LINKS, goal_link_key
 from app.city.schemas import GoalKey
-from app.core.models import Position, Role, Team, User
+from app.core.models import LinkEntry, Position, Role, Team, User
 from app.core.security import hash_password
 
 FIRST_DAY = date(2026, 12, 30)  # a Wednesday
@@ -234,7 +233,7 @@ ALIYA_AWARDS = (("learning_master", 4), ("project_hero", 2))
 
 # Children come before the tables they refer to.
 CITY_TABLES = (
-    Notification, OwnedClothing, GrowthStep, Skill, Award, QuestAnswer, TeamItem, Vote, LinkEntry,
+    Notification, OwnedClothing, GrowthStep, Skill, Award, QuestAnswer, TeamItem, Vote,
     CityTask, Attendance, CityEmployee, CityTeam, CityState,
 )  # fmt: skip
 
@@ -249,6 +248,8 @@ def reset_city(db: Session) -> None:
     """Returns the city to its first day. Accounts and their sessions stay."""
     for table in CITY_TABLES:
         db.execute(delete(table))
+    # The ledger is shared: links paid by grading are never taken back.
+    db.execute(delete(LinkEntry).where(~LinkEntry.key.startswith("grading:")))
     db.expire_all()
     _load(db, *_company(db))
 

@@ -1,7 +1,7 @@
 from datetime import datetime
 from enum import StrEnum
 
-from sqlalchemy import DateTime, Enum, ForeignKey, LargeBinary, String, func
+from sqlalchemy import CheckConstraint, DateTime, Enum, ForeignKey, LargeBinary, String, func
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.db import Base
@@ -57,3 +57,23 @@ class AuthSession(Base):
     expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
 
     user: Mapped[User] = relationship(lazy="joined", innerjoin=True)
+
+
+class LinkEntry(Base):
+    """The links ledger every slice pays into. A balance is the sum of its entries.
+
+    The key makes each reward possible only once.
+    """
+
+    __tablename__ = "links"
+    __table_args__ = (
+        CheckConstraint("num_nonnulls(team_id, user_id) = 1", name="one_owner"),
+        CheckConstraint("amount <> 0", name="amount_not_zero"),
+    )
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    team_id: Mapped[int | None] = mapped_column(ForeignKey("teams.id"), index=True)
+    user_id: Mapped[int | None] = mapped_column(ForeignKey("users.id"), index=True)
+    amount: Mapped[int]
+    key: Mapped[str] = mapped_column(String(150), unique=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))

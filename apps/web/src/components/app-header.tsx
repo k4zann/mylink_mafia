@@ -32,10 +32,11 @@ export function AppHeader({ user }: { user: User }) {
   const pathname = usePathname();
   const inStudio = pathname.startsWith("/studio");
   const atHome = pathname === "/home";
+  const inGrowth = pathname.startsWith("/growth"); // opened from the home page
   const areas: Area[] = [
-    { href: "/home", label: "Главная", current: atHome },
+    { href: "/home", label: "Главная", current: atHome || inGrowth },
     { href: "/city", label: "MyCity", current: false },
-    { href: "/", label: "Видео", current: !inStudio && !atHome },
+    { href: "/", label: "Видео", current: !inStudio && !atHome && !inGrowth },
   ];
   if (canOpenStudio(user)) {
     areas.push({ href: "/studio", label: "Студия", current: inStudio });

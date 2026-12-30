@@ -19,7 +19,6 @@ from app.city.models import (
     CityTask,
     CityTeam,
     GrowthStep,
-    LinkEntry,
     Notification,
     Skill,
     TeamItem,
@@ -28,7 +27,7 @@ from app.city.models import (
 )
 from app.city.seed import ALIYA, ASEL, FIRST_DAY, seed_city
 from app.config import settings
-from app.core.models import AuthSession, User
+from app.core.models import AuthSession, LinkEntry, User
 from app.core.security import hash_token
 from app.main import app
 from tests.test_auth import bearer, login

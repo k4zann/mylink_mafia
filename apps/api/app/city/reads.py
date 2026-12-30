@@ -18,7 +18,6 @@ from app.city.models import (
     CityTask,
     CityTeam,
     GrowthStep,
-    LinkEntry,
     Notification,
     OwnedClothing,
     QuestAnswer,
@@ -52,7 +51,7 @@ from app.city.schemas import (
     TeamOut,
 )
 from app.config import settings
-from app.core.models import Team
+from app.core.models import LinkEntry, Team
 
 ON_LEAVE = {WorkStatus.vacation, WorkStatus.off_work}
 IN_OFFICE = {WorkStatus.working, WorkStatus.meeting}

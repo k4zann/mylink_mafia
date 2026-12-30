@@ -13,7 +13,6 @@ from app.city.models import (
     CityEmployee,
     CityTask,
     GrowthStep,
-    LinkEntry,
     Notification,
     OwnedClothing,
     QuestAnswer,
@@ -46,9 +45,10 @@ from app.city.writes import (
     lock_city,
     not_found,
     notify,
-    pay,
     sentence,
 )
+from app.core.links import pay
+from app.core.models import LinkEntry
 
 HELP_LINKS = 5
 ALL_QUESTS_LINKS = 10

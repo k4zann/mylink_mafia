@@ -11,10 +11,7 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from app.city import catalog
-from app.city.models import (
-    LinkEntry,
-    Notification,
-)
+from app.city.models import Notification
 from app.city.reads import City, load_city
 from app.city.schemas import ResultOut
 
@@ -72,20 +69,6 @@ def lock_city(db: Session) -> City:
 
 
 # --- Changes used by several actions ---
-
-
-def pay(
-    db: Session,
-    now: datetime,
-    key: str,
-    amount: int,
-    *,
-    team_id: int | None = None,
-    user_id: int | None = None,
-) -> int:
-    """Adds one ledger entry, negative when spending. The unique key allows it only once."""
-    db.add(LinkEntry(team_id=team_id, user_id=user_id, amount=amount, key=key, created_at=now))
-    return amount
 
 
 def notify(

@@ -6,6 +6,7 @@ from alembic import context
 import app.city.models  # noqa: F401
 import app.core.models  # noqa: F401  registers the tables on Base.metadata
 import app.feed.models  # noqa: F401
+import app.grading.models  # noqa: F401
 import app.salary.models  # noqa: F401
 from app.db import Base, engine
 
