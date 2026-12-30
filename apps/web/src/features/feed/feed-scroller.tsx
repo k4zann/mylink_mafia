@@ -4,23 +4,29 @@ import {
   useCallback,
   useEffect,
   useEffectEvent,
+  useLayoutEffect,
   useRef,
   useState,
 } from "react";
 import type { Video } from "./queries";
 import { VideoSlide } from "./video-slide";
 
-/** One full-screen video at a time. `end` is a last slide; without it, `endless` repeats the list. */
+/**
+ * One full-screen video at a time. `end` is a last slide; without it, `endless` repeats the list.
+ * While not `shown`, it stops and keeps its place.
+ */
 export function FeedScroller({
   videos,
+  shown = true,
   endless = false,
   end,
 }: {
   videos: Video[];
+  shown?: boolean;
   endless?: boolean;
   end?: React.ReactNode;
 }) {
-  const scroller = useRef<HTMLElement>(null);
+  const scroller = useRef<HTMLDivElement>(null);
   const [active, setActive] = useState(0);
   const [paused, setPaused] = useState(false);
   // Another browser tab is in front: stop, and continue when the user returns.
@@ -39,6 +45,7 @@ export function FeedScroller({
   );
 
   function handleScroll({ currentTarget }: React.UIEvent<HTMLElement>) {
+    if (!shown) return;
     const index = Math.round(
       currentTarget.scrollTop / currentTarget.clientHeight,
     );
@@ -53,7 +60,21 @@ export function FeedScroller({
     else setPaused(!paused);
   }
 
+  // A browser may forget how far a hidden element was scrolled.
+  const returnToActive = useEffectEvent(() => {
+    const element = scroller.current;
+    element?.scrollTo({
+      top: active * element.clientHeight,
+      behavior: "instant",
+    });
+  });
+
+  useLayoutEffect(() => {
+    if (shown) returnToActive();
+  }, [shown]);
+
   const handleKey = useEffectEvent((event: KeyboardEvent) => {
+    if (!shown) return;
     const target = event.target as Element;
     if (target.closest("[role=dialog], input, select, textarea")) return;
     if (event.key === "ArrowDown" || event.key === "ArrowUp") {
@@ -81,7 +102,7 @@ export function FeedScroller({
   }, []);
 
   return (
-    <main
+    <div
       ref={scroller}
       onScroll={handleScroll}
       className="h-full snap-y snap-mandatory overflow-y-auto overscroll-contain [scrollbar-width:none] motion-safe:scroll-smooth"
@@ -100,7 +121,7 @@ export function FeedScroller({
               video={video}
               active={index === active}
               paused={paused}
-              hidden={hidden}
+              hidden={hidden || !shown}
               soundBlocked={soundBlocked}
               onTogglePause={togglePause}
               onSoundBlocked={blockSound}
@@ -112,6 +133,6 @@ export function FeedScroller({
       {end && (
         <section className="h-full snap-start snap-always">{end}</section>
       )}
-    </main>
+    </div>
   );
 }

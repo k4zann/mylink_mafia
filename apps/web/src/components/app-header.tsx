@@ -24,67 +24,36 @@ import {
 import { LogoutButton } from "@/features/auth/logout-button";
 import { canOpenStudio } from "@/features/auth/roles";
 import type { User } from "@/features/auth/session";
-import { cn } from "@/lib/utils";
 
-type Section = { href: string; label: string; current: boolean; dot: boolean };
+type Area = { href: string; label: string; current: boolean };
 
-/** Navigation for signed-in pages. `hasNewFun` puts a dot on the Fun section. */
-export function AppHeader({
-  user,
-  hasNewFun = false,
-}: {
-  user: User;
-  hasNewFun?: boolean;
-}) {
-  const pathname = usePathname();
-  const sections: Section[] = [
-    { href: "/", label: "Веселье", current: pathname === "/", dot: hasNewFun },
-    {
-      href: "/learning",
-      label: "Обучение",
-      current: pathname === "/learning",
-      dot: false,
-    },
-  ];
+/** Navigation between the areas of the app, for signed-in pages. */
+export function AppHeader({ user }: { user: User }) {
+  const inStudio = usePathname().startsWith("/studio");
+  const areas: Area[] = [{ href: "/", label: "Видео", current: !inStudio }];
   if (canOpenStudio(user)) {
-    sections.push({
-      href: "/studio",
-      label: "Студия",
-      current: pathname.startsWith("/studio"),
-      dot: false,
-    });
+    areas.push({ href: "/studio", label: "Студия", current: inStudio });
   }
 
   return (
     <AppBar>
-      <nav className="flex flex-1" aria-label="Разделы">
-        {sections.map((section) => (
-          <Link
-            key={section.href}
-            href={section.href}
-            aria-current={section.current ? "page" : undefined}
-            className={cn(
-              "relative flex h-11 items-center rounded-sm px-2 text-sm text-muted-foreground outline-none hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring aria-[current=page]:font-medium aria-[current=page]:text-foreground md:px-3",
-              // A phone has room for the two feeds; the menu lists everything.
-              section.href === "/studio" && "max-md:hidden",
-            )}
-          >
-            {section.label}
-            {section.dot && <NewDot className="absolute top-2.5 right-0" />}
-          </Link>
-        ))}
-      </nav>
+      {areas.length > 1 && (
+        <nav className="flex max-md:hidden" aria-label="Разделы">
+          {areas.map((area) => (
+            <Link
+              key={area.href}
+              href={area.href}
+              aria-current={area.current ? "page" : undefined}
+              className="flex h-11 items-center rounded-sm px-3 text-sm text-muted-foreground outline-none hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring aria-[current=page]:font-medium aria-[current=page]:text-foreground"
+            >
+              {area.label}
+            </Link>
+          ))}
+        </nav>
+      )}
       <UserMenu user={user} />
-      <PhoneMenu user={user} sections={sections} />
+      <PhoneMenu user={user} areas={areas} />
     </AppBar>
-  );
-}
-
-function NewDot({ className }: { className?: string }) {
-  return (
-    <span className={cn("size-1.5 rounded-full bg-brand", className)}>
-      <span className="sr-only">, есть новые видео</span>
-    </span>
   );
 }
 
@@ -92,7 +61,9 @@ function UserMenu({ user }: { user: User }) {
   return (
     <Popover>
       <PopoverTrigger
-        render={<Button variant="ghost" className="h-11 max-md:hidden" />}
+        render={
+          <Button variant="ghost" className="ml-auto h-11 max-md:hidden" />
+        }
       >
         <span className="max-w-48 truncate">{user.name}</span>
         <ChevronDownIcon data-icon="inline-end" aria-hidden />
@@ -109,7 +80,7 @@ function UserMenu({ user }: { user: User }) {
 }
 
 /** Opens over the bar, with its logo and button in the same places. */
-function PhoneMenu({ user, sections }: { user: User; sections: Section[] }) {
+function PhoneMenu({ user, areas }: { user: User; areas: Area[] }) {
   const [open, setOpen] = useState(false);
   return (
     <Sheet open={open} onOpenChange={setOpen}>
@@ -118,7 +89,7 @@ function PhoneMenu({ user, sections }: { user: User; sections: Section[] }) {
           <Button
             variant="brand"
             size="icon"
-            className="size-11 md:hidden"
+            className="ml-auto size-11 md:hidden"
             aria-label="Открыть меню"
           />
         }
@@ -148,16 +119,15 @@ function PhoneMenu({ user, sections }: { user: User; sections: Section[] }) {
         </div>
         <nav className="px-4 pt-10" aria-label="Меню">
           <ul className="divide-y border-b">
-            {sections.map((section) => (
-              <li key={section.href}>
+            {areas.map((area) => (
+              <li key={area.href}>
                 <Link
-                  href={section.href}
-                  aria-current={section.current ? "page" : undefined}
+                  href={area.href}
+                  aria-current={area.current ? "page" : undefined}
                   onClick={() => setOpen(false)}
-                  className="flex h-16 items-center gap-2 text-2xl tracking-tight text-muted-foreground outline-none focus-visible:text-foreground focus-visible:underline focus-visible:underline-offset-8 aria-[current=page]:text-foreground"
+                  className="flex h-16 items-center text-2xl tracking-tight text-muted-foreground outline-none focus-visible:text-foreground focus-visible:underline focus-visible:underline-offset-8 aria-[current=page]:text-foreground"
                 >
-                  {section.label}
-                  {section.dot && <NewDot />}
+                  {area.label}
                 </Link>
               </li>
             ))}

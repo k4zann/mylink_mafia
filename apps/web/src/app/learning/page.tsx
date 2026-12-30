@@ -1,15 +1,11 @@
 import type { Metadata } from "next";
 import { requireUser } from "@/features/auth/session";
-import { FeedShell } from "@/features/feed/feed-shell";
-import { LearningFeed } from "@/features/feed/learning-feed";
+import { Reels } from "@/features/feed/reels";
 
-export const metadata: Metadata = { title: "Обучение" };
+export const metadata: Metadata = { title: "Видео" };
 
+/** The same page as `/`, opened on the Learning tab. */
 export default async function LearningPage() {
   const user = await requireUser("/learning");
-  return (
-    <FeedShell user={user}>
-      <LearningFeed />
-    </FeedShell>
-  );
+  return <Reels user={user} />;
 }

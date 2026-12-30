@@ -1,12 +1,7 @@
 import { requireUser } from "@/features/auth/session";
-import { FeedShell } from "@/features/feed/feed-shell";
-import { FunFeed } from "@/features/feed/fun-feed";
+import { Reels } from "@/features/feed/reels";
 
-export default async function FunPage() {
+export default async function ReelsPage() {
   const user = await requireUser();
-  return (
-    <FeedShell user={user}>
-      <FunFeed />
-    </FeedShell>
-  );
+  return <Reels user={user} />;
 }

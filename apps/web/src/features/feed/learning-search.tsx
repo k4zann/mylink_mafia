@@ -58,9 +58,9 @@ export function LearningSearch({
       <SheetTrigger
         render={
           <Button
-            variant={filtered ? "default" : "secondary"}
+            variant={filtered ? "default" : "ghost"}
             size="icon"
-            className="absolute top-20 right-3 z-10 size-11 md:top-3"
+            className="absolute top-0 right-2 z-10 size-11"
             aria-label={filtered ? "Изменить поиск" : "Поиск видео"}
           />
         }

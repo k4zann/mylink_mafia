@@ -9,7 +9,7 @@ import { FeedScroller } from "./feed-scroller";
 import { LearningSearch } from "./learning-search";
 import { type LearningFilters, learningQuery } from "./queries";
 
-export function LearningFeed() {
+export function LearningFeed({ shown }: { shown: boolean }) {
   const [filters, setFilters] = useState<LearningFilters>({});
   const filtered = Object.keys(filters).length > 0;
   return (
@@ -21,6 +21,7 @@ export function LearningFeed() {
             <FeedScroller
               key={JSON.stringify(filters)}
               videos={videos}
+              shown={shown}
               endless
             />
           ) : filtered ? (
