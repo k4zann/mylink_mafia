@@ -1,44 +1,71 @@
+from collections.abc import Callable, Iterator
 from concurrent.futures import ThreadPoolExecutor
+from contextlib import suppress
 from datetime import datetime, timedelta
-from threading import Barrier
-from uuid import UUID, uuid4
+from threading import Barrier, BrokenBarrierError
 
 import pytest
+from fastapi.testclient import TestClient
 from sqlalchemy import func, select
 from sqlalchemy.exc import IntegrityError
+from sqlalchemy.orm import Session
 
-from app import clock
-from app.salary.models import Card, Employee, ShiftRow, Withdrawal
-from app.seed import DEMO_EMPLOYEE_ID, seed
+from app.config import Settings
+from app.core.models import User
+from app.main import app
+from app.salary import clock
+from app.salary.clock import get_clock
+from app.salary.models import Card, SalaryProfile, ShiftRow, Withdrawal
+from app.salary.seed import seed_salary
+from tests.test_auth import login
 
-CURRENT = "/api/v1/salary/current"
-WITHDRAWALS = "/api/v1/salary/withdrawals"
-WALLET = "/api/v1/salary/card/wallet"
+CURRENT = "/api/salary/current"
+WITHDRAWALS = "/api/salary/withdrawals"
+WALLET = "/api/salary/card/wallet"
 AVAILABLE = 10_818_892
+TOO_MUCH = "Сумма больше доступной"
 
 
-def withdraw(client, amount, key="key-1", destination="mylink_card", **headers):
+@pytest.fixture
+def set_time() -> Iterator[Callable[[datetime], None]]:
+    def set_to(moment: datetime) -> None:
+        app.dependency_overrides[get_clock] = lambda: lambda: moment
+
+    yield set_to
+    app.dependency_overrides.clear()
+
+
+@pytest.fixture
+def client(
+    db: Session, client: TestClient, employee: User, set_time: Callable[[datetime], None]
+) -> TestClient:
+    """The signed-in demo employee at exactly 14:20 on 22 December 2026."""
+    seed_salary(db, employee.id)
+    db.commit()
+    set_time(datetime.fromisoformat("2026-12-22T14:20:00+05:00"))
+    login(client, employee.email)
+    return client
+
+
+@pytest.fixture
+def other(db: Session, mobile: TestClient, admin: User) -> TestClient:
+    """Another signed-in user, with a salary but no shifts or card."""
+    db.add(SalaryProfile(user_id=admin.id, salary=100, advance_percent=50))
+    db.commit()
+    login(mobile, admin.email)
+    return mobile
+
+
+def withdraw(client, amount, key="key-1", destination="mylink_card"):
     return client.post(
         WITHDRAWALS,
         json={"amount": amount, "destination": destination},
-        headers={"Idempotency-Key": key, **headers},
+        headers={"Idempotency-Key": key},
     )
 
 
-def assert_problem(response, status, code):
-    assert response.status_code == status, response.text
-    assert response.headers["content-type"] == "application/problem+json"
-    assert response.json()["code"] == code
-
-
-def add_employee(db, *, card=True) -> dict[str, str]:
-    employee = Employee(id=uuid4(), salary=100, advance_percent=50)
-    db.add(employee)
-    db.flush()
-    if card:
-        db.add(Card(employee_id=employee.id, last4="0001"))
-    db.commit()
-    return {"MY-EMPLOYEE": str(employee.id)}
+def assert_refused(response, status, detail):
+    assert (response.status_code, response.json()) == (status, {"detail": detail})
 
 
 def test_demo_numbers(client):
@@ -66,7 +93,7 @@ def test_demo_numbers(client):
         "check_in": "2026-12-01T08:57:00+05:00",
         "check_out": "2026-12-01T18:04:00+05:00",
     }
-    assert UUID(withdrawals[0].pop("id"))
+    assert withdrawals[0].pop("id")
     assert withdrawals == [
         {
             "amount": 4_000_000,
@@ -77,8 +104,8 @@ def test_demo_numbers(client):
     ]
 
 
-def test_seed_is_safe_to_repeat(client, db):
-    seed(db)
+def test_seed_is_safe_to_repeat(client, db, employee):
+    seed_salary(db, employee.id)
     db.commit()
     assert client.get(CURRENT).json()["withdrawn"] == 4_000_000
 
@@ -108,20 +135,19 @@ def test_withdrawal_to_mylink_card_raises_its_balance(client):
 
 def test_too_large_a_withdrawal(client):
     response = withdraw(client, AVAILABLE + 1)
-    assert_problem(response, 409, "insufficient_available")
-    assert response.json()["available"] == AVAILABLE
+    assert_refused(response, 409, TOO_MUCH)
     # A refused request does not use up its key.
     assert withdraw(client, AVAILABLE).status_code == 201
 
 
 @pytest.mark.parametrize("amount", [0, -1, 1.5, 100.0, "100", None, True])
 def test_invalid_amounts(client, amount):
-    assert_problem(withdraw(client, amount), 422, "validation_error")
+    assert withdraw(client, amount).status_code == 422
 
 
 def test_idempotency_key_is_required(client):
     body = {"amount": 1, "destination": "bank_card"}
-    assert_problem(client.post(WITHDRAWALS, json=body), 422, "validation_error")
+    assert client.post(WITHDRAWALS, json=body).status_code == 422
 
 
 def test_repeated_key_returns_the_first_result(client, db):
@@ -135,15 +161,28 @@ def test_repeated_key_returns_the_first_result(client, db):
 @pytest.mark.parametrize("change", [{"amount": 101}, {"destination": "bank_card"}])
 def test_repeated_key_with_another_body(client, change):
     withdraw(client, 100)
-    assert_problem(withdraw(client, **{"amount": 100, **change}), 409, "idempotency_key_reused")
+    assert_refused(
+        withdraw(client, **{"amount": 100, **change}),
+        409,
+        "Этот ключ уже использован с другими данными",
+    )
 
 
 @pytest.mark.parametrize("keys", [("a", "b"), ("same", "same")])
 def test_simultaneous_withdrawals(client, db, keys):
-    barrier = Barrier(2)
+    # The clock is read between the key check and the insert. Without the row lock both requests
+    # would meet here; with it the first one gives up waiting for the second.
+    meeting = Barrier(2)
+    now = datetime.fromisoformat("2026-12-22T14:20:00+05:00")
+
+    def meet_and_tell_time():
+        with suppress(BrokenBarrierError):
+            meeting.wait(timeout=0.5)
+        return now
+
+    app.dependency_overrides[get_clock] = lambda: meet_and_tell_time
 
     def send(key):
-        barrier.wait()
         return withdraw(client, AVAILABLE, key=key)
 
     with ThreadPoolExecutor(2) as pool:
@@ -155,37 +194,30 @@ def test_simultaneous_withdrawals(client, db, keys):
     else:
         succeeded, refused = sorted(responses, key=lambda r: r.status_code)
         assert succeeded.status_code == 201
-        assert_problem(refused, 409, "insufficient_available")
-        assert refused.json()["available"] == 0
+        assert_refused(refused, 409, TOO_MUCH)
     assert db.scalar(select(func.sum(Withdrawal.amount))) == 4_000_000 + AVAILABLE
 
 
-def test_employees_see_only_their_own_data(client, db):
-    other = add_employee(db)
+def test_users_see_only_their_own_data(client, other, db, admin):
+    db.add(Card(user_id=admin.id, last4="0001"))
+    db.commit()
     withdraw(client, 100, key="shared-key")
-    body = client.get(CURRENT, headers=other).json()
+    body = other.get(CURRENT).json()
     assert (body["salary"], body["days"], body["withdrawals"]) == (100, [], [])
     assert body["card"] == {"last4": "0001", "balance": 0, "in_wallet": False}
-    # Keys belong to one employee: this is refused on balance, not answered with the other's row.
-    assert_problem(withdraw(client, 100, key="shared-key", **other), 409, "insufficient_available")
-    client.post(WALLET, headers=other)
+    # Keys belong to one user: this is refused on balance, not answered with the other's row.
+    assert_refused(withdraw(other, 100, key="shared-key"), 409, TOO_MUCH)
+    other.post(WALLET)
     assert client.get(CURRENT).json()["card"]["in_wallet"] is False
 
 
 @pytest.mark.parametrize(
     ("method", "path"), [("GET", CURRENT), ("POST", WITHDRAWALS), ("POST", WALLET)]
 )
-def test_identity(client, method, path):
-    assert_problem(
-        client.request(method, path, headers={"MY-EMPLOYEE": "not-a-uuid"}), 401, "unauthenticated"
-    )
-    assert_problem(
-        client.request(method, path, headers={"MY-EMPLOYEE": str(uuid4())}),
-        404,
-        "employee_not_found",
-    )
-    del client.headers["MY-EMPLOYEE"]  # the client fixture sets it again
-    assert_problem(client.request(method, path), 401, "unauthenticated")
+def test_needs_a_signed_in_user_with_a_salary(mobile, admin, method, path):
+    assert_refused(mobile.request(method, path), 401, "Войдите в систему")
+    login(mobile, admin.email)
+    assert_refused(mobile.request(method, path), 404, "Для вас нет данных о зарплате")
 
 
 def test_wallet_is_safe_to_repeat(client):
@@ -196,21 +228,20 @@ def test_wallet_is_safe_to_repeat(client):
     assert client.get(CURRENT).json()["card"] == expected
 
 
-def test_employee_without_a_card(client, db):
-    headers = add_employee(db, card=False)
-    assert client.get(CURRENT, headers=headers).json()["card"] is None
-    assert_problem(client.post(WALLET, headers=headers), 404, "card_not_found")
-    assert_problem(withdraw(client, 1, **headers), 404, "card_not_found")
+def test_user_without_a_card(other):
+    assert other.get(CURRENT).json()["card"] is None
+    assert_refused(other.post(WALLET), 404, "У сотрудника нет карты MyLink")
+    assert_refused(withdraw(other, 1), 404, "У сотрудника нет карты MyLink")
 
 
-def test_health_and_unknown_path(client):
-    assert client.get("/health").json() == {"status": "ok"}
-    assert_problem(client.get("/nothing"), 404, "not_found")
+def test_empty_demo_now_selects_the_real_clock(monkeypatch):
+    monkeypatch.setenv("MYLINK_SALARY_DEMO_NOW", "")
+    assert Settings().salary_demo_now is None
 
 
 def test_demo_clock_starts_at_demo_now_and_runs(monkeypatch):
     start = datetime.fromisoformat("2026-12-22T14:20:00+05:00")
-    monkeypatch.setattr(clock.settings, "demo_now", start)
+    monkeypatch.setattr(clock.settings, "salary_demo_now", start)
     monkeypatch.setattr(clock, "_started", clock.monotonic() - 60)
     assert timedelta(seconds=60) <= clock.now() - start < timedelta(seconds=70)
 
@@ -223,7 +254,7 @@ def test_demo_clock_starts_at_demo_now_and_runs(monkeypatch):
         {"check_out": "2026-11-02T18:00:00+05:00"},  # no check-in
     ],
 )
-def test_database_rejects_impossible_shifts(db, changes):
+def test_database_rejects_impossible_shifts(client, db, employee, changes):
     times = {
         "start": "2026-11-02T09:00:00+05:00",
         "end": "2026-11-02T18:00:00+05:00",
@@ -232,6 +263,6 @@ def test_database_rejects_impossible_shifts(db, changes):
         **changes,
     }
     times = {name: datetime.fromisoformat(value) for name, value in times.items()}
-    db.add(ShiftRow(employee_id=DEMO_EMPLOYEE_ID, **times))
+    db.add(ShiftRow(user_id=employee.id, **times))
     with pytest.raises(IntegrityError):
         db.flush()

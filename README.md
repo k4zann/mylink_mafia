@@ -29,10 +29,9 @@ Already set up? After pulling changes, run `mise run migrate` and `mise run seed
 | Folder | What it is |
 |---|---|
 | `apps/api` | FastAPI backend. `app/core` is shared (users, sign-in); each slice has its own package, such as `app/feed` |
-| `backend` | Standalone salary demo API with its own Docker Compose; see its [README](backend/README.md) |
 | `apps/web` | Next.js website and studio. Slice code is in `src/features` |
-| `apps/mobile` | Flutter app: a salary progress prototype that uses `backend`. Run it with Flutter; see its [README](apps/mobile/README.md) |
-| `docs/specs` | One spec per slice, and one for `backend` |
+| `apps/mobile` | Flutter app: salary progress, using `app/salary` in `apps/api`. Run it with Flutter; see its [README](apps/mobile/README.md) |
+| `docs/specs` | One spec per slice |
 | `infra` | Docker Compose with PostgreSQL |
 
 ## Commands
@@ -46,7 +45,6 @@ Already set up? After pulling changes, run `mise run migrate` and `mise run seed
 | `mise run migrate` | Applies database migrations |
 | `mise run seed` | Loads sample accounts and clips |
 | `mise run worker` | Runs background jobs |
-| `mise run salary` | Runs the salary demo API that the mobile app uses; `mise run salary:down` stops it |
 | `mise run down` | Stops PostgreSQL and keeps its data |
 
 `mise tasks` lists the rest.

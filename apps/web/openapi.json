@@ -804,10 +804,292 @@
           }
         }
       }
+    },
+    "/api/salary/current": {
+      "get": {
+        "tags": [
+          "salary"
+        ],
+        "summary": "Current Salary",
+        "operationId": "currentSalary",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SalaryOut"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          },
+          {
+            "APIKeyCookie": []
+          }
+        ]
+      }
+    },
+    "/api/salary/withdrawals": {
+      "post": {
+        "tags": [
+          "salary"
+        ],
+        "summary": "Withdraw",
+        "description": "Repeating a key with the same body returns the first withdrawal and takes nothing more.",
+        "operationId": "withdrawSalary",
+        "security": [
+          {
+            "HTTPBearer": []
+          },
+          {
+            "APIKeyCookie": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "idempotency-key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 255,
+              "title": "Idempotency-Key"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/WithdrawalIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WithdrawalOut"
+                }
+              }
+            }
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unprocessable Content"
+          }
+        }
+      }
+    },
+    "/api/salary/card/wallet": {
+      "post": {
+        "tags": [
+          "salary"
+        ],
+        "summary": "Add Card To Wallet",
+        "description": "Simulation: only sets `in_wallet`. No card is issued and no wallet provider is called.",
+        "operationId": "addSalaryCardToWallet",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CardOut"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          },
+          {
+            "APIKeyCookie": []
+          }
+        ]
+      }
     }
   },
   "components": {
     "schemas": {
+      "CardOut": {
+        "properties": {
+          "last4": {
+            "type": "string",
+            "title": "Last4"
+          },
+          "balance": {
+            "type": "integer",
+            "title": "Balance",
+            "description": "Tiyn, 1 KZT = 100 tiyn"
+          },
+          "in_wallet": {
+            "type": "boolean",
+            "title": "In Wallet"
+          }
+        },
+        "type": "object",
+        "required": [
+          "last4",
+          "balance",
+          "in_wallet"
+        ],
+        "title": "CardOut"
+      },
+      "DayOut": {
+        "properties": {
+          "start": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Start"
+          },
+          "end": {
+            "type": "string",
+            "format": "date-time",
+            "title": "End"
+          },
+          "break_start": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Break Start"
+          },
+          "break_end": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Break End"
+          },
+          "check_in": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Check In"
+          },
+          "check_out": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Check Out"
+          }
+        },
+        "type": "object",
+        "required": [
+          "start",
+          "end",
+          "break_start",
+          "break_end",
+          "check_in",
+          "check_out"
+        ],
+        "title": "DayOut"
+      },
+      "Destination": {
+        "type": "string",
+        "enum": [
+          "mylink_card",
+          "bank_card"
+        ],
+        "title": "Destination"
+      },
       "ErrorResponse": {
         "properties": {
           "detail": {
@@ -953,6 +1235,100 @@
           "admin"
         ],
         "title": "Role"
+      },
+      "SalaryOut": {
+        "properties": {
+          "server_time": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Server Time"
+          },
+          "month": {
+            "type": "string",
+            "title": "Month",
+            "examples": [
+              "2026-12"
+            ]
+          },
+          "salary": {
+            "type": "integer",
+            "title": "Salary",
+            "description": "Tiyn, 1 KZT = 100 tiyn"
+          },
+          "advance_percent": {
+            "type": "integer",
+            "title": "Advance Percent"
+          },
+          "planned_seconds": {
+            "type": "integer",
+            "title": "Planned Seconds"
+          },
+          "worked_seconds": {
+            "type": "integer",
+            "title": "Worked Seconds"
+          },
+          "earned": {
+            "type": "integer",
+            "title": "Earned",
+            "description": "Tiyn, 1 KZT = 100 tiyn"
+          },
+          "withdrawn": {
+            "type": "integer",
+            "title": "Withdrawn",
+            "description": "This month, in tiyn"
+          },
+          "available": {
+            "type": "integer",
+            "title": "Available",
+            "description": "Tiyn, 1 KZT = 100 tiyn"
+          },
+          "streak": {
+            "type": "integer",
+            "title": "Streak"
+          },
+          "days": {
+            "items": {
+              "$ref": "#/components/schemas/DayOut"
+            },
+            "type": "array",
+            "title": "Days"
+          },
+          "withdrawals": {
+            "items": {
+              "$ref": "#/components/schemas/WithdrawalOut"
+            },
+            "type": "array",
+            "title": "Withdrawals",
+            "description": "This month, newest first"
+          },
+          "card": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/CardOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "type": "object",
+        "required": [
+          "server_time",
+          "month",
+          "salary",
+          "advance_percent",
+          "planned_seconds",
+          "worked_seconds",
+          "earned",
+          "withdrawn",
+          "available",
+          "streak",
+          "days",
+          "withdrawals",
+          "card"
+        ],
+        "title": "SalaryOut"
       },
       "Section": {
         "type": "string",
@@ -1174,6 +1550,65 @@
           "watched"
         ],
         "title": "VideoOut"
+      },
+      "WithdrawalIn": {
+        "properties": {
+          "amount": {
+            "type": "integer",
+            "exclusiveMinimum": 0.0,
+            "title": "Amount",
+            "description": "Tiyn, 1 KZT = 100 tiyn"
+          },
+          "destination": {
+            "$ref": "#/components/schemas/Destination"
+          }
+        },
+        "type": "object",
+        "required": [
+          "amount",
+          "destination"
+        ],
+        "title": "WithdrawalIn"
+      },
+      "WithdrawalOut": {
+        "properties": {
+          "id": {
+            "type": "integer",
+            "title": "Id"
+          },
+          "amount": {
+            "type": "integer",
+            "title": "Amount",
+            "description": "Tiyn, 1 KZT = 100 tiyn"
+          },
+          "destination": {
+            "$ref": "#/components/schemas/Destination"
+          },
+          "status": {
+            "$ref": "#/components/schemas/WithdrawalStatus"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "amount",
+          "destination",
+          "status",
+          "created_at"
+        ],
+        "title": "WithdrawalOut"
+      },
+      "WithdrawalStatus": {
+        "type": "string",
+        "enum": [
+          "completed"
+        ],
+        "title": "WithdrawalStatus"
       }
     },
     "securitySchemes": {

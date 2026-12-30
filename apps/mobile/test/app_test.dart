@@ -105,7 +105,7 @@ void main() {
 
   testWidgets('says so when the server refuses a withdrawal', (tester) async {
     await open(tester, isUnlocked: true);
-    server.refuseWithAvailable = 0;
+    server.refusesWithdrawals = true;
     await withdrawAll(tester);
     expect(find.text('Сумма больше доступной'), findsOneWidget);
     expect(store.withdrawn, 0);

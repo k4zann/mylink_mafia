@@ -15,7 +15,6 @@ void main() {
     // 8 h + 8 h + 4 h 20 min out of 32 h, give or take the seconds this test runs.
     expect(store.earned, closeTo(45000000 * 73200 ~/ 115200, 5000));
     expect(store.month.streak(store.now), 3);
-    expect(server.requests.single.headers, contains('MY-EMPLOYEE'));
   });
 
   test('a lost answer is retried with the same key and pays once', () async {
@@ -46,6 +45,16 @@ void main() {
     expect((store.isStale, store.canWithdraw), (false, true));
   });
 
+  test('signs in once, and again when the session ends', () async {
+    final store = server.store;
+    await Future.wait([store.load(), store.load()]);
+    expect((store.isStale, server.logins), (false, 1));
+
+    server.logins = 5; // the old token stops working
+    await store.load();
+    expect((store.isStale, server.logins), (false, 6));
+  });
+
   test('two separate withdrawals use different keys', () async {
     final store = server.store;
     await store.load();
@@ -59,17 +68,14 @@ void main() {
   test('a refusal is not retried', () async {
     final store = server.store;
     await store.load();
-    server.refuseWithAvailable = 0;
+    server.refusesWithdrawals = true;
     await expectLater(
       store.withdraw(100, toMyLinkCard: true),
-      throwsA(
-        isA<ApiRefusal>().having(
-          (e) => e.code,
-          'code',
-          'insufficient_available',
-        ),
-      ),
+      throwsA(isA<ApiRefusal>().having((e) => e.status, 'status', 409)),
     );
-    expect(server.requests.where((r) => r.method == 'POST'), hasLength(1));
+    expect(
+      server.requests.where((r) => r.url.path.endsWith('withdrawals')),
+      hasLength(1),
+    );
   });
 }

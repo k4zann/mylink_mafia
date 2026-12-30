@@ -1,23 +1,20 @@
 from datetime import datetime
-from uuid import UUID
 
 from sqlalchemy import select
-from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy.orm import Session
 
 from app.salary.calculation import Shift
 from app.salary.models import ShiftRow
 
 
-async def get_shifts(
-    db: AsyncSession, employee_id: UUID, start: datetime, end: datetime
-) -> list[Shift]:
+def get_shifts(db: Session, user_id: int, start: datetime, end: datetime) -> list[Shift]:
     """Shifts that start in [start, end), oldest first.
 
     The only place that reads shifts: a real timesheet service will replace its body.
     """
-    rows = await db.scalars(
+    rows = db.scalars(
         select(ShiftRow)
-        .where(ShiftRow.employee_id == employee_id, ShiftRow.start >= start, ShiftRow.start < end)
+        .where(ShiftRow.user_id == user_id, ShiftRow.start >= start, ShiftRow.start < end)
         .order_by(ShiftRow.start)
     )
     return [

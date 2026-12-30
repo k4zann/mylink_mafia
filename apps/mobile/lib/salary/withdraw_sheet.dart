@@ -23,7 +23,7 @@ Future<void> withdraw(BuildContext context, SalaryStore store) async {
     await store.withdraw(choice.amount, toMyLinkCard: choice.toMyLinkCard);
   } on Exception catch (e) {
     final (title, details) = switch (e) {
-      ApiRefusal(code: 'insufficient_available') => (
+      ApiRefusal(status: 409) => (
         'Сумма больше доступной',
         'Ничего не выведено, сумма обновлена',
       ),
