@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:shadcn_ui/shadcn_ui.dart';
 
 import '../theme.dart';
+import '../widgets/app_card.dart';
 import '../widgets/top_bar.dart';
 import 'history_card.dart';
 import 'milestones_card.dart';
@@ -64,10 +65,27 @@ class _SalaryPageState extends State<SalaryPage> {
               builder: (context, _) => ListView(
                 padding: const EdgeInsets.all(16),
                 children: [
+                  if (store.isStale && !store.isBusy) ...[
+                    AppCard(
+                      icon: LucideIcons.wifiOff,
+                      color: AppColors.danger,
+                      tileColor: AppColors.dangerLight,
+                      title: 'Не удалось обновить',
+                      subtitle: 'Данные могли устареть',
+                      child: ShadButton.secondary(
+                        height: 44,
+                        onPressed: store.load,
+                        child: const Text('Повторить'),
+                      ),
+                    ),
+                    const SizedBox(height: 12),
+                  ],
                   ProgressCard(store: store),
                   const SizedBox(height: 12),
-                  MyLinkCard(store: store),
-                  const SizedBox(height: 12),
+                  if (store.card case final card?) ...[
+                    MyLinkCard(store: store, card: card),
+                    const SizedBox(height: 12),
+                  ],
                   MilestonesCard(progress: store.progress),
                   const SizedBox(height: 12),
                   ShiftsCard(store: store),

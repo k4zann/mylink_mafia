@@ -5,12 +5,34 @@ import '../data/demo_data.dart';
 import '../theme.dart';
 import '../widgets/app_card.dart';
 import 'salary.dart';
+import 'salary_api.dart';
 import 'salary_store.dart';
 
 class MyLinkCard extends StatelessWidget {
-  const MyLinkCard({required this.store, super.key});
+  const MyLinkCard({required this.store, required this.card, super.key});
 
   final SalaryStore store;
+  final SalaryCardInfo card;
+
+  Future<void> _addToWallet(BuildContext context, String wallet) async {
+    final toaster = ShadToaster.of(context);
+    try {
+      await store.addCardToWallet();
+      toaster.show(
+        ShadToast(
+          title: Text('Карта добавлена в $wallet'),
+          description: const Text('Демо: реальная карта не выпущена'),
+        ),
+      );
+    } on Exception {
+      toaster.show(
+        const ShadToast.destructive(
+          title: Text('Не удалось добавить карту'),
+          description: Text('Попробуйте ещё раз'),
+        ),
+      );
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -49,11 +71,11 @@ class MyLinkCard extends StatelessWidget {
                   const Spacer(),
                   const Text('Баланс'),
                   Text(
-                    money(store.cardBalance),
+                    money(card.balance),
                     style: text.h2.copyWith(color: AppColors.surface),
                   ),
                   const Spacer(),
-                  const Text('$demoMyLinkCard   $demoName'),
+                  Text('•• ${card.last4}   $demoName'),
                 ],
               ),
             ),
@@ -61,22 +83,14 @@ class MyLinkCard extends StatelessWidget {
           const SizedBox(height: 12),
           ShadButton.outline(
             height: 44,
-            enabled: !store.cardInWallet,
+            enabled: !card.inWallet && !store.isBusy,
             leading: Icon(
-              store.cardInWallet ? LucideIcons.check : LucideIcons.plus,
+              card.inWallet ? LucideIcons.check : LucideIcons.plus,
               size: 18,
             ),
-            onPressed: () {
-              store.addCardToWallet();
-              ShadToaster.of(context).show(
-                ShadToast(
-                  title: Text('Карта добавлена в $wallet'),
-                  description: const Text('Демо: реальная карта не выпущена'),
-                ),
-              );
-            },
+            onPressed: () => _addToWallet(context, wallet),
             child: Text(
-              store.cardInWallet ? 'Добавлена в $wallet' : 'Добавить в $wallet',
+              card.inWallet ? 'Добавлена в $wallet' : 'Добавить в $wallet',
             ),
           ),
         ],

@@ -2,11 +2,19 @@
 
 Flutter app for the gamification case: an employee watches the salary grow during the shift, withdraws part of it before payday, and keeps it on a card for phone payments.
 
-Everything runs on demo data. No money moves, no card is issued, and nothing is sent to a server.
+The salary comes from the demo service in [`backend/`](../../backend/README.md). All data is made up: no real money moves and no real card is issued.
 
 ## Run
 
-Needs Flutter 3.47.2 (`.fvmrc`).
+Needs Docker and Flutter 3.47.2 (`.fvmrc`).
+
+Start the backend, from `backend/`:
+
+```bash
+docker compose up --build --wait
+```
+
+Then the app, from this folder:
 
 ```bash
 flutter pub get
@@ -34,13 +42,15 @@ In the iOS Simulator, turn on **Features → Face ID → Enrolled**, then use **
 
 | Path | What |
 | --- | --- |
-| `lib/data/demo_data.dart` | Every made-up value |
+| `lib/data/demo_data.dart` | Made-up values that the backend does not provide |
+| `lib/salary/salary_api.dart` | Requests to the backend |
+| `web_dev_config.yaml` | Forwards `/api` to the backend when running in Chrome |
 | `lib/theme.dart` | Colours and text styles |
 | `lib/home/` | Tab bar, home and its cards |
 | `lib/salary/` | Salary screen, unlock, withdrawal, calculation |
 | `lib/widgets/app_card.dart` | The card used on both screens |
 
-The demo clock starts at 14:20 on 22 December 2026 and then runs in real time, so the counter always moves.
+The backend's demo clock starts at 14:20 on 22 December 2026 and then runs in real time, so the counter always moves.
 
 ## How salary is counted
 
@@ -51,28 +61,9 @@ The demo clock starts at 14:20 on 22 December 2026 and then runs in real time, s
 
 ## Connecting to the backend
 
-The app does not call the backend yet. When it does:
+- **Addresses:** Chrome uses the page's own origin, forwarded to port 8001. The iOS Simulator uses `localhost:8001` and the Android emulator `10.0.2.2:8001`. For anything else, pass `--dart-define=API_URL=http://host:port`.
+- **Employee:** the app sends the demo employee's id in the `MY-EMPLOYEE` header. This stands in for sign-in and is not secure: in production the gateway sets the header after it authenticates the user.
+- **Counter:** the app loads the shifts and the server time, then counts up on its own. It loads again after every change and when you return to the app.
+- **Withdrawals:** the server decides what is available. If an answer is lost, the app retries once with the same `Idempotency-Key`, so it cannot pay twice. If there is still no answer, withdrawing stays off until the data loads again.
 
-- Start the backend from the repository root: `mise run setup` once, then `mise run dev`.
-- API docs: http://localhost:8000/api/docs
-- OpenAPI description, for generating a Dart client: http://localhost:8000/api/openapi.json
-- The Android emulator reaches your computer at `10.0.2.2`, not `localhost`.
-
-## Sign-in
-
-1. `POST /api/auth/login` with email and password returns `access_token`.
-2. Keep it in secure storage and send `Authorization: Bearer <access_token>` with every request.
-3. A `401` means the session ended: show the login screen.
-4. `POST /api/auth/logout` ends the session on the server.
-
-Sample accounts are in `apps/api/app/seed.py`. The product spec is in `docs/specs/video-feed.md`.
-
-## Draft contract for the salary slice
-
-A salary slice in `apps/api` would replace `lib/data/demo_data.dart` and the changes made in `lib/salary/salary_store.dart`. Amounts are integers in tiyn. The server must recompute `available` on every withdrawal and never trust the client's figure.
-
-| Request | Purpose |
-| --- | --- |
-| `GET /api/salary/current` | `salary`, `advance_percent`, `server_time`, `days[]` (planned start, end, break, check-in, check-out), `withdrawals[]`, `card` |
-| `POST /api/salary/withdrawals` | `amount`, `destination` (`mylink_card` or `bank_card`). Needs an `Idempotency-Key` header so a retry does not pay twice |
-| `POST /api/salary/card/wallet` | Provisions the card for Apple Pay or Google Pay through the issuing bank |
+The API is described in [`backend/README.md`](../../backend/README.md) and at http://localhost:8001/docs.
