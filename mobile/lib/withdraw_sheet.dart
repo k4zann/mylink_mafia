@@ -1,0 +1,128 @@
+import 'package:flutter/widgets.dart';
+import 'package:shadcn_ui/shadcn_ui.dart';
+
+import 'salary.dart';
+import 'salary_store.dart';
+import 'theme.dart';
+
+/// Asks for an amount and a destination, then withdraws.
+Future<void> withdraw(BuildContext context, SalaryStore store) async {
+  final toaster = ShadToaster.of(context);
+  final choice = await showShadSheet<({int amount, bool toMyLinkCard})>(
+    context: context,
+    side: ShadSheetSide.bottom,
+    builder: (_) => _WithdrawSheet(maxTenge: store.available ~/ 100),
+  );
+  if (choice == null) return;
+  store.withdraw(choice.amount, toMyLinkCard: choice.toMyLinkCard);
+  toaster.show(
+    ShadToast(
+      title: Text('${money(choice.amount)} выведено'),
+      description: Text(
+        choice.toMyLinkCard ? 'На карту MyLink' : 'На карту банка •• 4821',
+      ),
+    ),
+  );
+}
+
+class _WithdrawSheet extends StatefulWidget {
+  const _WithdrawSheet({required this.maxTenge});
+
+  final int maxTenge;
+
+  @override
+  State<_WithdrawSheet> createState() => _WithdrawSheetState();
+}
+
+class _WithdrawSheetState extends State<_WithdrawSheet> {
+  late final _slider = ShadSliderController(initialValue: widget.maxTenge / 2);
+  bool _toMyLinkCard = true;
+
+  /// Whole 500 ₸ steps, except that the end of the slider is the full amount.
+  int get _tenge {
+    final value = _slider.value;
+    if (value >= widget.maxTenge || widget.maxTenge < 500) {
+      return widget.maxTenge;
+    }
+    return ((value / 500).round() * 500).clamp(500, widget.maxTenge);
+  }
+
+  @override
+  void dispose() {
+    _slider.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final text = ShadTheme.of(context).textTheme;
+    return ShadSheet(
+      title: const Text('Вывести заработанное'),
+      description: Text('Доступно ${money(widget.maxTenge * 100)}'),
+      child: ListenableBuilder(
+        listenable: _slider,
+        builder: (context, _) => Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            const SizedBox(height: 16),
+            Text(
+              money(_tenge * 100),
+              style: text.h1.copyWith(color: AppColors.textPrimary),
+              textAlign: TextAlign.center,
+            ),
+            const SizedBox(height: 16),
+            ShadSlider(
+              controller: _slider,
+              max: widget.maxTenge.toDouble(),
+              semanticFormatterCallback: (_) => money(_tenge * 100),
+            ),
+            const SizedBox(height: 16),
+            Row(
+              spacing: 8,
+              children: [
+                for (final (label, share) in const [
+                  ('25%', .25),
+                  ('50%', .5),
+                  ('Всё', 1.0),
+                ])
+                  Expanded(
+                    child: ShadButton.outline(
+                      height: 48,
+                      onPressed: () => _slider.value = widget.maxTenge * share,
+                      child: Text(label),
+                    ),
+                  ),
+              ],
+            ),
+            const SizedBox(height: 20),
+            ShadRadioGroup<bool>(
+              initialValue: _toMyLinkCard,
+              spacing: 16,
+              onChanged: (value) => setState(() => _toMyLinkCard = value!),
+              items: const [
+                ShadRadio(
+                  value: true,
+                  label: Text('Карта MyLink'),
+                  sublabel: Text('Платить телефоном сразу'),
+                ),
+                ShadRadio(
+                  value: false,
+                  label: Text('Карта банка •• 4821'),
+                  sublabel: Text('Обычный перевод'),
+                ),
+              ],
+            ),
+            const SizedBox(height: 24),
+            ShadButton(
+              height: 48,
+              onPressed: () =>
+                  Navigator.of(context)
+                      .pop((amount: _tenge * 100, toMyLinkCard: _toMyLinkCard)),
+              child: const Text('Подтвердить'),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
