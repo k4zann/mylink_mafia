@@ -1,3 +1,5 @@
+from collections.abc import Sequence
+
 from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy import delete, select
 
@@ -15,8 +17,8 @@ router = APIRouter(
 )
 
 
-@router.get("", operation_id="listUsers")
-def list_users(db: Db) -> list[UserOut]:
+@router.get("", operation_id="listUsers", response_model=list[UserOut])
+def list_users(db: Db) -> Sequence[User]:
     return db.scalars(select(User).order_by(User.id)).all()
 
 

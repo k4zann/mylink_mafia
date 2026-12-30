@@ -16,9 +16,21 @@ POSITIONS = [  # name, has_physical_risk
 
 # Sample accounts for local development only.
 USERS = [  # email, password, name, role, position
-    ("employee@example.com", "employee-dev-only", "Тестовый Сотрудник", Role.employee, "Работник склада"),
+    (
+        "employee@example.com",
+        "employee-dev-only",
+        "Тестовый Сотрудник",
+        Role.employee,
+        "Работник склада",
+    ),
     ("expert@example.com", "expert-dev-only", "Тестовый Эксперт", Role.expert, "Электрик"),
-    ("admin@example.com", "admin-dev-only", "Тестовый Администратор", Role.admin, "Фронтенд-разработчик"),
+    (
+        "admin@example.com",
+        "admin-dev-only",
+        "Тестовый Администратор",
+        Role.admin,
+        "Фронтенд-разработчик",
+    ),
 ]
 
 

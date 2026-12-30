@@ -30,7 +30,10 @@ export function LogoutButton() {
         Выйти
       </Button>
       {logout.isError && (
-        <p role="alert" className="max-w-36 text-right text-sm text-destructive">
+        <p
+          role="alert"
+          className="max-w-36 text-right text-sm text-destructive"
+        >
           Не удалось выйти. Попробуйте ещё раз.
         </p>
       )}

@@ -17,11 +17,11 @@ import { api } from "@/lib/api/client";
 import { unwrap } from "@/lib/api/errors";
 import type { components } from "@/lib/api/schema";
 import {
+  type FieldErrors,
   FormError,
   serverFieldErrors,
   TextField,
   validateForm,
-  type FieldErrors,
 } from "./form";
 
 export function RegisterForm() {
@@ -129,9 +129,7 @@ export function RegisterForm() {
         <Button
           type="submit"
           className="h-11"
-          disabled={
-            !positions.data || register.isPending || register.isSuccess
-          }
+          disabled={!positions.data || register.isPending || register.isSuccess}
         >
           {register.isPending || register.isSuccess
             ? "Создаём аккаунт…"

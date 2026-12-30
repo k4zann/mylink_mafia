@@ -1,3 +1,5 @@
+from collections.abc import Sequence
+
 from fastapi import APIRouter
 from sqlalchemy import select
 
@@ -8,6 +10,6 @@ from app.db import Db
 router = APIRouter(prefix="/positions", tags=["positions"])
 
 
-@router.get("", operation_id="listPositions")
-def list_positions(db: Db) -> list[PositionOut]:
+@router.get("", operation_id="listPositions", response_model=list[PositionOut])
+def list_positions(db: Db) -> Sequence[Position]:
     return db.scalars(select(Position).order_by(Position.id)).all()

@@ -6,9 +6,7 @@ from app.core.models import Role
 
 Email = Annotated[EmailStr, AfterValidator(str.lower)]
 NewPassword = Annotated[str, StringConstraints(min_length=8, max_length=128)]
-PersonName = Annotated[
-    str, StringConstraints(strip_whitespace=True, min_length=1, max_length=100)
-]
+PersonName = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=100)]
 
 
 class ErrorResponse(BaseModel):

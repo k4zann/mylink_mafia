@@ -36,7 +36,9 @@ def start_session(db: Db, user: User, response: Response) -> SessionOut:
         secure=settings.cookie_secure,
     )
     return SessionOut(
-        access_token=token, token_type="bearer", user=UserOut.model_validate(user)
+        access_token=token,
+        token_type="bearer",  # noqa: S106
+        user=UserOut.model_validate(user),
     )
 
 
@@ -70,7 +72,8 @@ def register(data: RegisterIn, response: Response, db: Db) -> SessionOut:
 @router.post("/login", operation_id="login", responses=error_responses(401, 422))
 def login(data: LoginIn, response: Response, db: Db) -> SessionOut:
     user = db.scalar(select(User).where(User.email == data.email))
-    if not verify_password(user.password_hash if user else None, data.password):
+    password_ok = verify_password(user.password_hash if user else None, data.password)
+    if user is None or not password_ok:
         raise HTTPException(status.HTTP_401_UNAUTHORIZED, "Неверная почта или пароль")
     return start_session(db, user, response)
 
@@ -91,4 +94,4 @@ def logout(session: CurrentSession, response: Response, db: Db) -> None:
 
 @router.get("/me", operation_id="me", responses=error_responses(401))
 def me(user: CurrentUser) -> UserOut:
-    return user
+    return UserOut.model_validate(user)

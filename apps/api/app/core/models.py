@@ -32,9 +32,7 @@ class User(Base):
         Enum(Role, name="role", native_enum=False, create_constraint=True, length=20)
     )
     position_id: Mapped[int] = mapped_column(ForeignKey("positions.id"))
-    created_at: Mapped[datetime] = mapped_column(
-        DateTime(timezone=True), server_default=func.now()
-    )
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
 
     position: Mapped[Position] = relationship(lazy="joined", innerjoin=True)
 

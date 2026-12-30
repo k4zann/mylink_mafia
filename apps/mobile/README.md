@@ -8,7 +8,7 @@ flutter create --org <your.org> --project-name mylink .
 
 ## Connecting to the backend
 
-- Start the backend from the repository root: `make setup` once, then `make dev`.
+- Start the backend from the repository root: `mise run setup` once, then `mise run dev`.
 - API docs: http://localhost:8000/api/docs
 - OpenAPI description, for generating a Dart client: http://localhost:8000/api/openapi.json
 - The Android emulator reaches your computer at `10.0.2.2`, not `localhost`.

@@ -1,10 +1,15 @@
+from collections.abc import MutableMapping
+from typing import Any
+
 from alembic import context
 
 import app.core.models  # noqa: F401  registers the tables on Base.metadata
 from app.db import Base, engine
 
 
-def include_name(name: str | None, type_: str, parent_names: dict) -> bool:
+def include_name(
+    name: str | None, type_: str, parent_names: MutableMapping[Any, str | None]
+) -> bool:
     # Procrastinate's tables have no models; without this, autogenerate would drop them.
     return not (type_ == "table" and name and name.startswith("procrastinate_"))
 

@@ -30,9 +30,7 @@ def registration(position: Position, **changes) -> dict:
 def test_register_creates_employee_and_signs_in(
     client: TestClient, db: Session, position: Position
 ):
-    response = client.post(
-        "/api/auth/register", json=registration(position, role="admin")
-    )
+    response = client.post("/api/auth/register", json=registration(position, role="admin"))
 
     assert response.status_code == 201
     body = response.json()

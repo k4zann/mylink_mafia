@@ -1,6 +1,6 @@
 # MyLink API
 
-Run everything from the repository root with `make` (see the root `Makefile`).
+Run everything from the repository root with `mise run <task>` (see the root `mise.toml`).
 
 - `app/core/`: users, positions, sessions and permissions, shared by every slice.
 - `app/feed/`: the short-video feed. New slices get their own package next to it.

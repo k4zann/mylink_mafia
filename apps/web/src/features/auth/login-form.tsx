@@ -8,11 +8,11 @@ import { api } from "@/lib/api/client";
 import { unwrap } from "@/lib/api/errors";
 import type { components } from "@/lib/api/schema";
 import {
+  type FieldErrors,
   FormError,
   serverFieldErrors,
   TextField,
   validateForm,
-  type FieldErrors,
 } from "./form";
 
 export function LoginForm() {

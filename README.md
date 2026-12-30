@@ -4,14 +4,18 @@ Employee app. The first slice is a short-video feed: [docs/specs/video-feed.md](
 
 ## Start
 
-You need Docker (running), [uv](https://docs.astral.sh/uv/), Node 24 and pnpm.
+You need Docker (running) and [mise](https://mise.jdx.dev). Mise installs the right versions of everything else.
 
 ```bash
-make setup
+mise trust && mise install
 ```
 
 ```bash
-make dev
+mise run setup
+```
+
+```bash
+mise run dev
 ```
 
 - Web: http://localhost:3000
@@ -32,18 +36,30 @@ make dev
 
 | Command | What it does |
 |---|---|
-| `make dev` | Runs PostgreSQL, the API and the website |
-| `make worker` | Runs background jobs |
-| `make migrate` | Applies database migrations |
-| `make seed` | Loads sample accounts; safe to run again |
-| `make types` | Updates the website's API types after a backend change |
-| `make test` | Runs the backend tests |
-| `make down` | Stops PostgreSQL and keeps its data |
+| `mise run dev` | Runs PostgreSQL, the API and the website |
+| `mise run check` | Runs every check: lint, types and unit tests |
+| `mise run fix` | Formats the code and fixes simple lint problems |
+| `mise run generate` | Updates the website's API types after a backend change |
+| `mise run migrate` | Applies database migrations |
+| `mise run worker` | Runs background jobs |
+| `mise run down` | Stops PostgreSQL and keeps its data |
+
+`mise tasks` lists the rest.
+
+## Checks
+
+| | Backend | Website |
+|---|---|---|
+| Lint and format | Ruff | Biome |
+| Types | ty | TypeScript |
+| Unit tests | pytest | Vitest |
+
+There are no end-to-end tests. Before each commit, a git hook runs lint, type checks and a Gitleaks scan for passwords and keys. It skips the tests so that a commit never needs Docker; run `mise run check` before you push.
 
 ## Adding a slice
 
 1. Write its spec in `docs/specs`.
 2. Add a package beside `apps/api/app/feed` and mount its router in `app/main.py`.
-3. Run `make types`, then add a folder in `apps/web/src/features`.
+3. Run `mise run generate`, then add a folder in `apps/web/src/features`.
 
 Slices may use `core`, but not each other.

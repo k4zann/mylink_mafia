@@ -19,6 +19,8 @@ dependencies = [
 dev = [
     "httpx2>=2.18.4",
     "pytest>=9.2.0",
+    "ruff>=0.17.8",
+    "ty>=1.5.0",
 ]
 
 # Installing the project makes `app` importable from console scripts such as `procrastinate`.
@@ -32,3 +34,18 @@ module-root = ""
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
+
+[tool.ty.src]
+exclude = ["migrations/versions"]
+
+[tool.ruff]
+line-length = 100
+extend-exclude = ["migrations/versions"]
+
+[tool.ruff.lint]
+# S finds common security mistakes; E501 is left to the formatter.
+select = ["E", "F", "I", "UP", "B", "S"]
+ignore = ["E501"]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/*" = ["S101", "S105", "S106"]

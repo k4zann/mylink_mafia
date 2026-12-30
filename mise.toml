@@ -1,0 +1,148 @@
+[tools]
+node = "24"
+pnpm = "11"
+uv = "0.13"
+gitleaks = "8"
+
+[vars]
+compose = "docker compose -f infra/compose.yaml"
+
+# --- Run the app ---
+
+[tasks.setup]
+description = "First run: install everything, create the database, load sample accounts"
+run = [
+  { tasks = ["install:api", "install:web", "up"] },
+  { task = "migrate" },
+  { task = "seed" },
+  "mise generate git-pre-commit --write --task=pre-commit",
+]
+
+[tasks."install:api"]
+hide = true
+dir = "apps/api"
+run = "uv sync"
+
+[tasks."install:web"]
+hide = true
+dir = "apps/web"
+run = "pnpm install"
+
+[tasks.dev]
+description = "Run PostgreSQL, the API (:8000) and the website (:3000)"
+depends = ["up"]
+run = [{ tasks = ["dev:api", "dev:web"] }]
+
+[tasks."dev:api"]
+description = "Run only the API"
+dir = "apps/api"
+run = "uv run uvicorn app.main:app --reload --port 8000"
+
+[tasks."dev:web"]
+description = "Run only the website"
+dir = "apps/web"
+run = "pnpm dev"
+
+[tasks.worker]
+description = "Run background jobs"
+dir = "apps/api"
+run = "uv run procrastinate --app=app.worker.app worker"
+
+# --- Database ---
+
+[tasks.up]
+description = "Start PostgreSQL"
+run = "{{vars.compose}} up -d --wait"
+
+[tasks.down]
+description = "Stop PostgreSQL and keep its data"
+run = "{{vars.compose}} down"
+
+[tasks.migrate]
+description = "Apply database migrations"
+dir = "apps/api"
+run = "uv run alembic upgrade head"
+
+[tasks.seed]
+description = "Load sample accounts; safe to run again"
+dir = "apps/api"
+run = "uv run python -m app.seed"
+
+# --- Code quality ---
+
+[tasks.check]
+description = "Run every check: lint, types and tests"
+depends = ["lint", "typecheck", "test"]
+
+[tasks.fix]
+description = "Format the code and fix simple lint problems"
+depends = ["fix:api", "fix:web"]
+
+[tasks."fix:api"]
+hide = true
+dir = "apps/api"
+run = ["uv run ruff check --fix", "uv run ruff format"]
+
+[tasks."fix:web"]
+hide = true
+dir = "apps/web"
+run = "pnpm exec biome check --write"
+
+[tasks.lint]
+description = "Check code style and common mistakes"
+depends = ["lint:*"]
+
+[tasks."lint:api"]
+hide = true
+dir = "apps/api"
+run = ["uv run ruff check", "uv run ruff format --check"]
+
+[tasks."lint:web"]
+hide = true
+dir = "apps/web"
+run = "pnpm exec biome check --error-on-warnings"
+
+[tasks.typecheck]
+description = "Check types"
+depends = ["typecheck:*"]
+
+[tasks."typecheck:api"]
+hide = true
+dir = "apps/api"
+run = "uv run ty check"
+
+[tasks."typecheck:web"]
+hide = true
+dir = "apps/web"
+run = "pnpm exec tsc --noEmit"
+
+[tasks.test]
+description = "Run unit tests"
+depends = ["test:*"]
+
+[tasks."test:api"]
+description = "Run backend tests; needs Docker"
+depends = ["up"]
+dir = "apps/api"
+run = "uv run pytest -q"
+
+[tasks."test:web"]
+description = "Run website tests"
+dir = "apps/web"
+run = "pnpm exec vitest run"
+
+[tasks.generate]
+description = "Update the website's API types after a backend change"
+run = [
+  "cd apps/api && uv run python -m app.export_openapi ../web/openapi.json",
+  "cd apps/web && pnpm types",
+]
+
+# Leaves the tests out, so a commit never needs Docker.
+[tasks.pre-commit]
+description = "Runs before each commit: secrets, lint and types"
+depends = ["secrets", "lint", "typecheck"]
+
+[tasks.secrets]
+hide = true
+run = "gitleaks git --staged --no-banner --redact --log-level=warn"
