@@ -10,7 +10,7 @@ import {
 } from "three";
 import type { Person } from "../../api";
 import { CharacterRig } from "../character-rig";
-import { cachedCharacterGeometry } from "../model/character";
+import { cachedCharacterGeometry, lookKey } from "../model/character";
 import { type Placement, placePeople } from "../placement";
 import type { Runtime } from "../runtime";
 import { Walker } from "../walker";
@@ -103,13 +103,8 @@ export function People({
           id={person.id}
           still={still}
           onSelect={onSelect}
-          hair={person.appearance.hair}
-          hairColor={person.appearance.hair_color}
-          skin={person.appearance.skin}
-          outfit={person.look.outfit}
-          accessory={person.look.accessory}
-          color={person.look.color}
-          occasion={person.occasion}
+          look={lookKey(person)}
+          person={person}
         />
       ))}
       <GroundShadows runtime={runtime} count={people.length} />
@@ -125,99 +120,88 @@ type CharacterProps = {
   id: number;
   still: boolean;
   onSelect?: (personId: number) => void;
-  hair: Person["appearance"]["hair"];
-  hairColor: string;
-  skin: string;
-  outfit: string;
-  accessory: string;
-  color: string;
-  occasion: Person["occasion"];
+  /** The look as one text, so new but equal data does not touch the character. */
+  look: string;
+  person: Person;
 };
 
-/** Takes plain texts, so new but equal data does not touch it. */
-const Character = memo(function Character({
-  runtime,
-  id,
-  still,
-  onSelect,
-  hair,
-  hairColor,
-  skin,
-  outfit,
-  accessory,
-  color,
-  occasion,
-}: CharacterProps) {
-  const group = useRef<Group>(null);
-  const geometry = useMemo(
-    () =>
-      cachedCharacterGeometry({
-        appearance: { hair, hair_color: hairColor, skin },
-        look: { outfit, accessory, color },
-        occasion,
-      }),
-    [hair, hairColor, skin, outfit, accessory, color, occasion],
-  );
-  // The rig stays when the clothes change, so the person does not lose a step.
-  // biome-ignore lint/correctness/useExhaustiveDependencies: see above
-  const rig = useMemo(() => new CharacterRig(geometry, id), [id]);
-  useDisposed(rig);
-  useEffect(() => {
-    rig.mesh.geometry = geometry;
-  }, [rig, geometry]);
+const Character = memo(
+  function Character({
+    runtime,
+    id,
+    still,
+    onSelect,
+    person,
+    look,
+  }: CharacterProps) {
+    const group = useRef<Group>(null);
+    // biome-ignore lint/correctness/useExhaustiveDependencies: `look` says all that `person` is used for
+    const geometry = useMemo(() => cachedCharacterGeometry(person), [look]);
+    // The rig stays when the clothes change, so the person does not lose a step.
+    // biome-ignore lint/correctness/useExhaustiveDependencies: see above
+    const rig = useMemo(() => new CharacterRig(geometry, id), [id]);
+    useDisposed(rig);
+    useEffect(() => {
+      rig.mesh.geometry = geometry;
+    }, [rig, geometry]);
 
-  useFrame(({ clock }, delta) => {
-    if (!group.current) return;
-    const walker = runtime.walkers.get(id);
-    const step = Math.min(delta, 0.05);
-    if (walker) {
-      // Real time, so that a slow computer does not make walks longer.
-      if (still) walker.arrive();
-      else walker.update(Math.min(delta, 0.25));
-      const goal = isVisible(walker, runtime) ? 1 : 0;
-      walker.presence = still
-        ? goal
-        : walker.presence +
-          (goal - walker.presence) * (1 - Math.exp(-step * 12));
-    }
-    const visible = walker !== undefined && walker.size > 0.02;
-    group.current.visible = visible;
-    if (!visible) return;
-    group.current.position.set(walker.x, walker.y, walker.z);
-    group.current.rotation.y = walker.face;
-    group.current.scale.setScalar(PERSON_SIZE * walker.size);
-    rig.animate(
-      walker.pose,
-      walker.pace,
-      still ? 0 : clock.elapsedTime,
-      still ? 1 : step,
+    useFrame(({ clock }, delta) => {
+      if (!group.current) return;
+      const walker = runtime.walkers.get(id);
+      const step = Math.min(delta, 0.05);
+      if (walker) {
+        // Real time, so that a slow computer does not make walks longer.
+        if (still) walker.arrive();
+        else walker.update(Math.min(delta, 0.25));
+        const goal = isVisible(walker, runtime) ? 1 : 0;
+        walker.presence = still
+          ? goal
+          : walker.presence +
+            (goal - walker.presence) * (1 - Math.exp(-step * 12));
+      }
+      const visible = walker !== undefined && walker.size > 0.02;
+      group.current.visible = visible;
+      if (!visible) return;
+      group.current.position.set(walker.x, walker.y, walker.z);
+      group.current.rotation.y = walker.face;
+      group.current.scale.setScalar(PERSON_SIZE * walker.size);
+      rig.animate(
+        walker.pose,
+        walker.pace,
+        still ? 0 : clock.elapsedTime,
+        still ? 1 : step,
+      );
+    });
+
+    const select = (event: ThreeEvent<MouseEvent>) => {
+      event.stopPropagation();
+      onSelect?.(id);
+    };
+
+    return (
+      <group ref={group} visible={false}>
+        <primitive object={rig.mesh} raycast={ignoreRays} />
+        {onSelect && (
+          // biome-ignore lint/a11y/noStaticElementInteractions: not an HTML element; labels are the accessible buttons
+          <mesh
+            visible={false}
+            position={[0, 0.9, 0]}
+            raycast={hitWhenShown}
+            onClick={select}
+            onPointerOver={showHand}
+            onPointerOut={hideHand}
+          >
+            <boxGeometry args={[0.85, 1.9, 0.8]} />
+          </mesh>
+        )}
+      </group>
     );
-  });
-
-  const select = (event: ThreeEvent<MouseEvent>) => {
-    event.stopPropagation();
-    onSelect?.(id);
-  };
-
-  return (
-    <group ref={group} visible={false}>
-      <primitive object={rig.mesh} raycast={ignoreRays} />
-      {onSelect && (
-        // biome-ignore lint/a11y/noStaticElementInteractions: not an HTML element; labels are the accessible buttons
-        <mesh
-          visible={false}
-          position={[0, 0.9, 0]}
-          raycast={hitWhenShown}
-          onClick={select}
-          onPointerOver={showHand}
-          onPointerOut={hideHand}
-        >
-          <boxGeometry args={[0.85, 1.9, 0.8]} />
-        </mesh>
-      )}
-    </group>
-  );
-});
+  },
+  ({ person: _, ...before }, { person: __, ...after }) =>
+    Object.entries(before).every(
+      ([name, value]) => after[name as keyof typeof after] === value,
+    ),
+);
 
 const ignoreRays = () => null;
 

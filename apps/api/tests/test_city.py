@@ -253,7 +253,7 @@ def play_scenario(aliya: TestClient, boss: TestClient) -> None:
     after = me(aliya)
     assert (after["person"]["level"], after["level_experience"]) == (7, 82)
     assert find(after["skills"], "research")["experience"] == 75
-    act(aliya, "me/look", "PUT", item="hoodie")
+    wear(aliya, outfit="hoodie")
     assert me(aliya)["person"]["look"]["outfit"] == "hoodie"
 
     act(boss, "admin/goal/give")
@@ -261,7 +261,7 @@ def play_scenario(aliya: TestClient, boss: TestClient) -> None:
     assert (goal(aliya)["name"], goal(aliya)["links"]) == ("Кофе и выпечка для всех", 0)
     aliya_id = me(aliya)["person"]["id"]
     act(boss, "admin/employee-of-month", "PUT", person_id=aliya_id, reason="Новая главная")
-    act(aliya, "me/look", "PUT", item="gold_jacket")
+    wear(aliya, outfit="gold_jacket")
 
     act(aliya, "demo/celebrate")
     assert aliya.get(CITY).json()["celebration"] is True
@@ -567,10 +567,13 @@ def test_monday_has_the_weekends_birthdays_and_hidden_people_are_left_out(aliya,
 
 def test_the_first_year_brings_its_award(aliya, sign_in):
     ilya = sign_in("Илья Воронов")
-    assert refusal(ilya, "me/look", "PUT", item="vest")[0] == 409
+    assert refusal(ilya, "me/appearance", "PUT", **CHARACTER | {"accessories": ["medal"]}) == (
+        409,
+        "«Медаль» откроется с наградой «Год вместе»",
+    )
     act(aliya, "demo/next-day")
     assert find(me(ilya)["awards"], "year_together")["state"] == "received"
-    act(ilya, "me/look", "PUT", item="vest")
+    wear(ilya, accessories=["medal"])
     assert len(notices(ilya, "award")) == 1
 
 
@@ -615,7 +618,7 @@ def test_employee_of_the_month(aliya, boss):
         "month": "декабрь",
         "reason": "Собрала новую главную",
     }
-    act(aliya, "me/look", "PUT", item="gold_jacket")
+    wear(aliya, outfit="gold_jacket")
     assert news(aliya)["Сотрудник месяца, декабрь: Алия Сериккызы"] == "employee_of_month"
     assert refusal(boss, "admin/employee-of-month", "PUT", **choice)[0] == 409
     assert boss.get(f"{CITY}/admin").json()["can_name_employee"] is False
@@ -709,19 +712,45 @@ def test_award_refusals(aliya, asel):
     personal = award_id(aliya, "learning_master")
     assert refusal(asel, f"awards/{personal}/collect") == (404, "Такой награды нет")
     act(aliya, f"awards/{personal}/collect")
-    act(aliya, "me/look", "PUT", item="graduation_cap")
-    assert me(aliya)["person"]["look"]["accessory"] == "graduation_cap"
 
 
 def test_clothes(aliya):
-    for item in ("hoodie", "suit", "glasses", "vest", "medal", "coral"):
-        act(aliya, "me/look", "PUT", item=item)
-    look = me(aliya)["person"]["look"]
-    assert look == {"outfit": "vest", "accessory": "medal", "color": "coral"}
+    look = {
+        "outfit": "vest",
+        "accessories": ["glasses", "graduation_cap", "tie", "badge", "backpack"],
+        "color": "#cf6470",
+        "pants": "#7a6a5a",
+    }
+    wear(aliya, **look)
+    assert me(aliya)["person"]["look"] == look
     assert goal(aliya)["links"] == 4792  # clothes cost nothing
-    for item in ("hero", "gold_jacket", "graduation_cap"):  # the company gives these
-        assert refusal(aliya, "me/look", "PUT", item=item)[0] == 409
-    assert refusal(aliya, "me/look", "PUT", item="crown")[0] == 422
+    for locked in ({"outfit": "hero"}, {"outfit": "gold_jacket"}, {"accessories": ["jetpack"]}):
+        assert refusal(aliya, "me/appearance", "PUT", **CHARACTER | locked)[0] == 409
+    for odd in (
+        {"outfit": "crown"},
+        {"accessories": ["cap", "headphones"]},
+        {"accessories": ["scarf", "tie"]},
+        {"accessories": ["badge", "badge"]},
+        {"pants": "#ffffff"},
+    ):
+        assert refusal(aliya, "me/appearance", "PUT", **CHARACTER | odd)[0] == 422
+
+
+def test_awards_of_the_team_and_the_company_open_clothes(aliya, asel, sign_in):
+    def owned(client: TestClient, key: str) -> bool:
+        return find(me(client)["clothes"], key)["owned"]
+
+    assert not owned(aliya, "hero")
+    act(aliya, f"teams/{team(aliya, 'myhunt')['id']}/help")  # the fourth time for MyTeam
+    act(aliya, f"awards/{award_id(aliya, 'best_cooperation')}/collect")
+    assert owned(asel, "hero")  # the whole team wears it
+    assert not owned(sign_in("Данияр Сейтов"), "hero")
+    wear(asel, outfit="hero")
+
+    assert not owned(aliya, "jetpack")
+    act(aliya, "demo/celebrate")
+    act(aliya, f"awards/{award_id(aliya, 'team_spirit')}/collect")
+    wear(sign_in("Данияр Сейтов"), accessories=["jetpack"])
 
 
 def test_hidden_status(aliya, asel):
@@ -788,7 +817,6 @@ ACTIONS = [
     ("POST", "wishes", {"to_id": 1, "text": "Ура"}),
     ("POST", "steps/research-1/complete", None),
     ("POST", "awards/1/collect", None),
-    ("PUT", "me/look", {"item": "green"}),
     ("PUT", "me/sharing", {"shares_status": False}),
 ]
 
@@ -934,8 +962,31 @@ def test_reset_keeps_accounts_and_sessions(aliya, db):
 
 # --- Making a character ---
 
-APPEARANCE = {"hair": "curly", "hair_color": "#a8452c", "skin": "#cf9668"}
-CHARACTER: dict[str, Any] = {"appearance": APPEARANCE, "color": "green"}
+APPEARANCE = {
+    "hair": "scarf",
+    "hair_color": "#b4513a",
+    "skin": "#dca57a",
+    "face": "wink",
+    "scarf_color": "#cf6470",
+}
+LOOK: dict[str, Any] = {
+    "outfit": "hoodie",
+    "color": "#6fae7a",
+    "pants": "#5a6678",
+    "accessories": ["glasses", "badge"],
+}
+CHARACTER: dict[str, Any] = {"appearance": APPEARANCE} | LOOK
+
+
+def wear(client: TestClient, **change: Any) -> None:
+    """Changes a part of the clothes and keeps the rest of the look."""
+    person = me(client)["person"]
+    act(
+        client,
+        "me/appearance",
+        "PUT",
+        **{"appearance": person["appearance"]} | person["look"] | change,
+    )
 
 
 def join(client: TestClient, boss: TestClient, key: str = "myteam") -> None:
@@ -949,13 +1000,13 @@ def test_a_new_person_waits_for_a_team(guest, aliya, boss, asel):
     act(guest, "me", **CHARACTER)
     mine, city = me(guest), aliya.get(CITY).json()
     assert mine["person"]["appearance"] == APPEARANCE
-    assert mine["person"]["look"] == {"outfit": "tshirt", "accessory": "none", "color": "green"}
+    assert mine["person"]["look"] == LOOK
     assert (mine["contribution"], mine["person"]["level"]) == (0, 1)
     assert mine["person"]["team_id"] is None
     assert (len(city["people"]), city["residents"]) == (41, 41)
     assert find(mine["awards"], "first_day")["state"] == "ready"
     act(guest, "thanks", to_id=me(aliya)["person"]["id"], reason="support")
-    act(guest, "me/look", "PUT", item="hoodie")
+    wear(guest, outfit="suit")
     assert details(guest, "myhunt")["help"] != "available"
     for method, path, body in ACTIONS[:7] + [("POST", "steps/expertise-1/complete", None)]:
         response = guest.request(method, f"{CITY}/{path}", json=body)
@@ -974,14 +1025,16 @@ def test_character_refusals(guest, aliya):
     odd: dict[str, Any] = CHARACTER | {"appearance": APPEARANCE | {"skin": "#00ff00"}}
     assert refusal(guest, "me", **odd)[0] == 422
     assert refusal(aliya, "me", **CHARACTER) == (409, "Персонаж у вас уже есть")
-    assert refusal(guest, "me/appearance", "PUT", **APPEARANCE)[0] == 403
+    locks: list[dict[str, Any]] = [{"outfit": "hero"}, {"accessories": ["medal"]}]
+    for locked in locks:
+        assert refusal(guest, "me", **CHARACTER | locked)[0] == 409
+    assert refusal(guest, "me/appearance", "PUT", **CHARACTER)[0] == 403
 
 
-def test_changing_the_appearance_keeps_the_clothes(aliya):
-    act(aliya, "me/appearance", "PUT", **APPEARANCE)
+def test_changing_the_whole_look(aliya):
+    act(aliya, "me/appearance", "PUT", **CHARACTER)
     person = me(aliya)["person"]
-    assert person["appearance"] == APPEARANCE
-    assert person["look"]["color"] == "blue"
+    assert (person["appearance"], person["look"]) == (APPEARANCE, LOOK)
 
 
 def test_a_new_person_does_not_hold_the_team_back(guest, aliya, boss):
@@ -999,12 +1052,14 @@ def test_a_new_person_does_not_hold_the_team_back(guest, aliya, boss):
 
 def test_a_reset_keeps_own_characters_as_beginners(guest, aliya, boss):
     join(guest, boss)
-    act(guest, "me/look", "PUT", item="hoodie")
+    act(aliya, "demo/next-day")  # a year passes for nobody, but the admin can give an award
+    act(boss, "admin/employee-of-month", "PUT", person_id=me(guest)["person"]["id"], reason="Ура")
+    wear(guest, outfit="gold_jacket")
     for _ in range(2):
         act(aliya, "demo/reset")
         mine = me(guest)
         assert mine["person"]["appearance"] == APPEARANCE
-        assert mine["person"]["look"] == {"outfit": "tshirt", "accessory": "none", "color": "green"}
+        assert mine["person"]["look"] == LOOK | {"outfit": "tshirt"}  # awards are taken back
         assert (mine["contribution"], len(aliya.get(CITY).json()["people"])) == (0, 41)
         assert goal(aliya)["links"] == 4792
         assert mine["person"]["team_id"] == team(aliya)["id"]

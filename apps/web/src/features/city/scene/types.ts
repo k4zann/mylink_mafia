@@ -71,4 +71,8 @@ export type SceneControls = {
 export type CharacterStageProps = {
   person: Pick<Person, "appearance" | "look">;
   className?: string;
+  /** Shows the face from close up. */
+  near?: boolean;
+  /** Can be turned by dragging, and is glad of every new look. */
+  lively?: boolean;
 };

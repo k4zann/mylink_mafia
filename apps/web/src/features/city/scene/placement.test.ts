@@ -18,8 +18,19 @@ const person = (
   award_count: 0,
   last_award: null,
   occasion: null,
-  appearance: { hair: "short", hair_color: "#000000", skin: "#ffffff" },
-  look: { outfit: "tshirt", accessory: "none", color: "blue" },
+  appearance: {
+    hair: "short",
+    hair_color: "#000000",
+    skin: "#ffffff",
+    face: "smile",
+    scarf_color: "#ffffff",
+  },
+  look: {
+    outfit: "tshirt",
+    accessories: [],
+    color: "#5b8fc7",
+    pants: "#3b4654",
+  },
 });
 
 const base = {

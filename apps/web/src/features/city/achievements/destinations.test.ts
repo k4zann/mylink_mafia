@@ -12,7 +12,7 @@ describe("awardHref", () => {
     ["fifty_people", "company", null, "/city?place=new_district"],
     ["best_idea", "team", 3, "/city?team=security"],
     ["best_idea", "team", 99, "/city"],
-    ["year_together", "personal", null, "/city/growth?tab=wardrobe"],
+    ["year_together", "personal", null, "/city/character"],
   ] as const)("%s", (key, level, team_id, href) => {
     expect(awardHref({ key, level, team_id }, teams)).toBe(href);
   });

@@ -122,7 +122,7 @@ Grading is the career track. In the web app it takes the place of MyCity's skill
 
 ## 7. Not included
 
-- Changes to MyCity's API, level, score or awards. Its skills and steps are only hidden from the web: `/city/growth` shows the character, the wardrobe and a link to `/growth`
+- Changes to MyCity's API, level, score or awards. Its skills and steps are only hidden from the web: `/city/growth` shows the character and a link to `/growth`
 - Mobile screens
 - Per-task or admin-set link amounts
 - Applying a ladder edit to current plans, and reordering grades

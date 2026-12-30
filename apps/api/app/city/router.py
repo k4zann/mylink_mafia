@@ -6,7 +6,6 @@ from app.city import actions, admin, characters, company_goal, demo, gratitude, 
 from app.city.models import CityEmployee
 from app.city.schemas import (
     AdminOut,
-    AppearanceIn,
     CharacterIn,
     CityOut,
     DemoAction,
@@ -14,7 +13,6 @@ from app.city.schemas import (
     EmployeeOfMonthIn,
     GoalIn,
     GoalKey,
-    LookIn,
     MeOut,
     NewsDayOut,
     NewsIn,
@@ -75,7 +73,7 @@ def create_character(data: CharacterIn, db: Db, user: CurrentUser) -> ResultOut:
 
 
 @router.put("/me/appearance", operation_id="changeAppearance", responses=ACTION_ERRORS)
-def change_appearance(data: AppearanceIn, db: Db, employee: Employee) -> ResultOut:
+def change_appearance(data: CharacterIn, db: Db, employee: Employee) -> ResultOut:
     return characters.change_appearance(db, employee, data)
 
 
@@ -147,11 +145,6 @@ def complete_step(step_key: str, db: Db, employee: Teammate) -> ResultOut:
 @router.post("/awards/{award_id}/collect", operation_id="collectAward", responses=ACTION_ERRORS)
 def collect_award(award_id: Id, db: Db, employee: Employee) -> ResultOut:
     return actions.collect_award(db, employee, award_id)
-
-
-@router.put("/me/look", operation_id="wearClothing", responses=ACTION_ERRORS)
-def wear(data: LookIn, db: Db, employee: Employee) -> ResultOut:
-    return actions.wear(db, employee, data.item)
 
 
 @router.put("/me/sharing", operation_id="shareStatus", responses=ACTION_ERRORS)

@@ -83,8 +83,9 @@ class CityEmployee(Base):
     experience: Mapped[int]  # 100 a level
     appearance: Mapped[dict[str, str]] = mapped_column(JSONB)
     outfit: Mapped[str] = mapped_column(String(30))
-    accessory: Mapped[str] = mapped_column(String(30))
+    accessories: Mapped[list[str]] = mapped_column(JSONB)
     color: Mapped[str] = mapped_column(String(30))
+    pants: Mapped[str] = mapped_column(String(7))
 
     user: Mapped[User] = relationship(lazy="joined", innerjoin=True)
 

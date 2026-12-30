@@ -1,14 +1,19 @@
 import { shade } from "./avatar-colors";
 
 const TORSO = "M30 100V79q0-9 9-9h22q9 0 9 9v21z";
+export const TIE = "M47 72h6l-1.5 5 3 14-4.5 6-4.5-6 3-14z";
 const WHITE = "#f7f9fc";
 const NAVY = "#25304a";
 const GOLD = "#e2a92c";
 
+const RED = "#c94a53";
+const HERO = { cloth: "#e2a21b", cape: "#c2413a", trim: "#fff3d0" };
+
 type OutfitProps = { outfit: string; color: string; skin: string };
 
-/** Everything below the neck. */
-export function Outfit({ outfit, color, skin }: OutfitProps) {
+/** Everything below the neck. A suit, a vest and a hero's costume have their own colours. */
+export function Outfit({ outfit, color: top, skin }: OutfitProps) {
+  const color = { hero: HERO.cloth, vest: "#0a6fc2" }[outfit] ?? top;
   const dark = shade(color, -0.18);
   switch (outfit) {
     case "hoodie":
@@ -51,7 +56,7 @@ export function Outfit({ outfit, color, skin }: OutfitProps) {
     case "suit":
       return (
         <Suit cloth={NAVY} lapels={shade(NAVY, 0.18)}>
-          <path d="M47 72h6l-1.5 5 3 14-4.5 6-4.5-6 3-14z" fill={color} />
+          <path d={TIE} fill={RED} />
         </Suit>
       );
     case "gold_jacket":
@@ -63,7 +68,6 @@ export function Outfit({ outfit, color, skin }: OutfitProps) {
             d="M37.5 82l1.6 3.3 3.6.5-2.6 2.5.6 3.6-3.2-1.7-3.2 1.7.6-3.6-2.6-2.5 3.6-.5z"
             fill={WHITE}
           />
-          <path d="M60 86.5l2-2 2 2 2-2v4h-6z" fill={color} />
         </Suit>
       );
     case "vest":
@@ -89,7 +93,7 @@ export function Outfit({ outfit, color, skin }: OutfitProps) {
         </>
       );
     case "hero": {
-      const cape = color === "#ee7a62" ? "#3b62c9" : "#dd4636";
+      const { cape } = HERO;
       return (
         <>
           <path d="M12 100q3-27 21-33h34q18 6 21 33z" fill={cape} />
@@ -101,7 +105,7 @@ export function Outfit({ outfit, color, skin }: OutfitProps) {
             stroke={shade(cape, -0.2)}
             strokeWidth="1"
           />
-          <path d="M39 81h22l-3 9-8 8-8-8z" fill="#ffd34d" />
+          <path d="M39 81h22l-3 9-8 8-8-8z" fill={HERO.trim} />
           <path
             d="M50 82.5l1.7 3.5 3.8.5-2.8 2.7.7 3.8-3.4-1.8-3.4 1.8.7-3.8-2.8-2.7 3.8-.5z"
             fill={cape}
@@ -124,9 +128,6 @@ export function Outfit({ outfit, color, skin }: OutfitProps) {
             stroke={dark}
             strokeWidth="2.6"
           />
-          <path d="M58 72v14" stroke="#1d5fae" strokeWidth="2.4" />
-          <rect x="52.5" y="85" width="11" height="12" rx="1.8" fill={WHITE} />
-          <rect x="54.5" y="88.5" width="7" height="3" fill="#1d7fe0" />
         </>
       );
   }

@@ -2,23 +2,11 @@
 
 import { ArrowUpRightIcon } from "lucide-react";
 import Link from "next/link";
-import { useState } from "react";
-import {
-  type City,
-  type Clothing,
-  cityActions,
-  type Me,
-  useCity,
-  useCityAction,
-  useMe,
-} from "../api";
+import { type City, type Me, useCity, useMe } from "../api";
 import { Invitation } from "../character/invitation";
 import { CityHeader } from "../city-header";
-import { CardSkeleton, GreyPage, LoadError, Panel } from "../home/parts";
+import { CardSkeleton, GreyPage, LoadError } from "../home/parts";
 import { CharacterCard } from "./character-card";
-import { type Look, withItem } from "./look";
-import { StatusSharing } from "./status-sharing";
-import { Wardrobe } from "./wardrobe";
 
 export function GrowthPage() {
   return (
@@ -44,7 +32,7 @@ function Content() {
       <Growth city={city.data} me={me.data} />
     ) : (
       <Invitation className="mx-auto max-w-2xl" title="Персонажа пока нет">
-        Создайте его, и здесь появится ваш гардероб.
+        Создайте его, и здесь появятся ваш уровень и грейд.
       </Invitation>
     );
   const failed = [city, me].filter((query) => query.isError);
@@ -66,30 +54,14 @@ function Content() {
 }
 
 function Growth({ city, me }: { city: City; me: Me }) {
-  const wear = useCityAction(cityActions.wear, { quiet: true });
-  // The clothes change at once; an error changes them back.
-  const [nextLook, setNextLook] = useState<Look | null>(null);
-  const person = { ...me.person, look: nextLook ?? me.person.look };
-
-  function putOn(item: Pick<Clothing, "slot" | "key">) {
-    setNextLook(withItem(person.look, item));
-    wear.mutate(item.key, { onSettled: () => setNextLook(null) });
-  }
-
   return (
     <div className={COLUMNS}>
       <CharacterCard
         me={me}
-        person={person}
+        person={me.person}
         team={city.teams.find((team) => team.id === me.person.team_id)}
       />
       <div className="grid min-w-0 gap-3 md:gap-4">
-        <Panel className="sm:p-7" aria-labelledby="wardrobe">
-          <h2 id="wardrobe" className="mb-5 text-xl font-medium tracking-tight">
-            Гардероб
-          </h2>
-          <Wardrobe person={person} clothes={me.clothes} onWear={putOn} />
-        </Panel>
         {/* Skills and their steps gave way to grades, which have a page of their own. */}
         <Link
           href="/growth"
@@ -106,7 +78,6 @@ function Growth({ city, me }: { city: City; me: Me }) {
             aria-hidden
           />
         </Link>
-        <StatusSharing shares={me.shares_status} />
       </div>
     </div>
   );

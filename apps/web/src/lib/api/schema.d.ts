@@ -899,23 +899,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/city/me/look": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        /** Wear */
-        put: operations["wearClothing"];
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/api/city/me/sharing": {
         parameters: {
             query?: never;
@@ -1432,32 +1415,47 @@ export interface components {
              * Hair
              * @enum {string}
              */
-            hair: "short" | "long" | "bun" | "curly" | "bald";
+            hair: "long" | "bun" | "curly" | "side" | "short" | "bald" | "scarf";
             /**
              * Hair Color
              * @enum {string}
              */
-            hair_color: "#2b211d" | "#6b4226" | "#a8452c" | "#c98d4b" | "#e6c36a" | "#9aa0a8" | "#4aa79b";
+            hair_color: "#2b211d" | "#3a2a22" | "#5b3d2a" | "#1d1a1c" | "#8a5a35" | "#6e6a68" | "#d8b06a" | "#b4513a" | "#5b6fd6" | "#d86fa3";
             /**
              * Skin
              * @enum {string}
              */
-            skin: "#f3cfae" | "#e8b98f" | "#cf9668" | "#a56f48" | "#7a4c31";
+            skin: "#f3cdaa" | "#eabb92" | "#dca57a" | "#f0c6a0" | "#c98d63" | "#8d5a3c";
+            /**
+             * Face
+             * @enum {string}
+             */
+            face: "smile" | "laugh" | "wink" | "calm";
+            /**
+             * Scarf Color
+             * @enum {string}
+             */
+            scarf_color: "#5fa8a0" | "#5b8fc7" | "#cf6470" | "#d9b24c" | "#8c7ac4" | "#f2f0ea";
         };
-        /**
-         * AppearanceOut
-         * @description What links cannot buy. The person can change it at any time.
-         */
+        /** AppearanceOut */
         AppearanceOut: {
             /**
              * Hair
+             * @description `scarf` is a headscarf of `scarf_color` over the hair
              * @enum {string}
              */
-            hair: "short" | "long" | "bun" | "curly" | "bald";
+            hair: "long" | "bun" | "curly" | "side" | "short" | "bald" | "scarf";
             /** Hair Color */
             hair_color: string;
             /** Skin */
             skin: string;
+            /**
+             * Face
+             * @enum {string}
+             */
+            face: "smile" | "laugh" | "wink" | "calm";
+            /** Scarf Color */
+            scarf_color: string;
         };
         /** AttendanceOut */
         AttendanceOut: {
@@ -1516,14 +1514,29 @@ export interface components {
             /** In Wallet */
             in_wallet: boolean;
         };
-        /** CharacterIn */
+        /**
+         * CharacterIn
+         * @description The whole look of a character, as the creator and the editor send it.
+         */
         CharacterIn: {
             appearance: components["schemas"]["AppearanceIn"];
+            /**
+             * Outfit
+             * @enum {string}
+             */
+            outfit: "tshirt" | "hoodie" | "dress" | "suit" | "vest" | "hero" | "gold_jacket";
             /**
              * Color
              * @enum {string}
              */
-            color: "blue" | "green" | "coral" | "purple" | "yellow";
+            color: "#5b8fc7" | "#e58a5f" | "#6fae7a" | "#d9b24c" | "#8c7ac4" | "#cf6470" | "#f2f0ea" | "#3b4654";
+            /**
+             * Pants
+             * @enum {string}
+             */
+            pants: "#3b4654" | "#5a6678" | "#2f3a45" | "#7a6a5a" | "#4a5c4f";
+            /** Accessories */
+            accessories: ("glasses" | "headphones" | "cap" | "graduation_cap" | "scarf" | "tie" | "badge" | "backpack" | "jetpack" | "medal")[];
         };
         /** CityOut */
         CityOut: {
@@ -1565,7 +1578,7 @@ export interface components {
              * Slot
              * @enum {string}
              */
-            slot: "outfit" | "accessory" | "color";
+            slot: "outfit" | "accessory";
             /** Name */
             name: string;
             /** Owned */
@@ -1948,19 +1961,19 @@ export interface components {
             /** Password */
             password: string;
         };
-        /** LookIn */
-        LookIn: {
-            /** Item */
-            item: string;
-        };
         /** LookOut */
         LookOut: {
             /** Outfit */
             outfit: string;
-            /** Accessory */
-            accessory: string;
-            /** Color */
+            /** Accessories */
+            accessories: string[];
+            /**
+             * Color
+             * @description Of the top
+             */
             color: string;
+            /** Pants */
+            pants: string;
         };
         /** MeOut */
         MeOut: {
@@ -4611,7 +4624,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["AppearanceIn"];
+                "application/json": components["schemas"]["CharacterIn"];
             };
         };
         responses: {
@@ -5440,75 +5453,6 @@ export interface operations {
             cookie?: never;
         };
         requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ResultOut"];
-                };
-            };
-            /** @description Unauthorized */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-            /** @description Forbidden */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-            /** @description Not Found */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-            /** @description Conflict */
-            409: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-            /** @description Unprocessable Content */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-        };
-    };
-    wearClothing: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["LookIn"];
-            };
-        };
         responses: {
             /** @description Successful Response */
             200: {

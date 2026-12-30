@@ -5,7 +5,7 @@ export function awardHref(
   award: Pick<Award, "key" | "level" | "team_id">,
   teams: Pick<City["teams"][number], "id" | "key">[],
 ): string {
-  if (award.level === "personal") return "/city/growth?tab=wardrobe";
+  if (award.level === "personal") return "/city/character";
   if (award.level === "team") {
     const team = teams.find(({ id }) => id === award.team_id);
     return team ? `/city?team=${team.key}` : "/city";

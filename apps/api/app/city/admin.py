@@ -81,8 +81,8 @@ def name_employee_of_month(db: Session, data: EmployeeOfMonthIn) -> ResultOut:
     city.state.month_reason = data.reason
     grant_award(db, city.now, "employee_of_month", person.user_id)
     month, name = MONTHS[city.today.month - 1], person.user.name
-    text = f"Вы сотрудник месяца! {data.reason}. Золотой пиджак ждёт вас в гардеробе"
-    notify(db, city.now, [person.user_id], "award", text, "/city/growth?tab=wardrobe")
+    text = f"Вы сотрудник месяца! {data.reason}. Золотой пиджак ждёт вас в редакторе внешности"
+    notify(db, city.now, [person.user_id], "award", text, "/city/character")
     title = f"Сотрудник месяца, {month}: {name}"
     publish(db, city, "employee_of_month", title, data.reason, user_id=person.user_id)
     return ResultOut(message=f"Сотрудник месяца: {name}")

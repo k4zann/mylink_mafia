@@ -245,7 +245,12 @@ def person_out(city: City, employee: CityEmployee, viewer_id: int | None) -> Per
         last_award=catalog.AWARDS[received[-1].key].name if received else None,
         occasion=occasion(city, employee) if visible else None,
         appearance=AppearanceOut.model_validate(employee.appearance),
-        look=LookOut(outfit=employee.outfit, accessory=employee.accessory, color=employee.color),
+        look=LookOut(
+            outfit=employee.outfit,
+            accessories=employee.accessories,
+            color=employee.color,
+            pants=employee.pants,
+        ),
     )
 
 
@@ -446,7 +451,7 @@ def get_me(db: Session, user_id: int) -> MeOut | None:
         ),
         tasks=_tasks(db, city, user_id),
         skills=_skills(db, city, employee),
-        clothes=clothes_out(city, employee),
+        clothes=clothes_out(city, employee.user_id),
         awards=_awards(city, user_id),
         unread=db.scalar(
             select(func.count())
@@ -562,9 +567,12 @@ def _skills(db: Session, city: City, employee: CityEmployee) -> list[SkillOut]:
     ]
 
 
-def clothes_out(city: City, employee: CityEmployee) -> list[ClothingOut]:
-    """Basic clothes belong to everyone, the others come with an award."""
-    awards = {a.key for a in city.awards if a.user_id == employee.user_id and a.collected_at}
+def clothes_out(city: City, user_id: int) -> list[ClothingOut]:
+    """Basic clothes belong to everyone. The others open with an award of the person,
+    of their team or of the company."""
+    employee = city.employees.get(user_id)
+    owners = {(None, None), (None, user_id), (employee and employee.user.team_id, None)}
+    awards = {a.key for a in city.awards if a.collected_at and (a.team_id, a.user_id) in owners}
     return [
         ClothingOut(
             key=item.key,

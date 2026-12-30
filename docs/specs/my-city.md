@@ -122,20 +122,20 @@ The website shows no ranking, and nobody gets links for a place. The API still c
 
 There are 13 awards, and 4 are already received at the start.
 
-| Level | Award | Start | Effect in the city or wardrobe |
+| Level | Award | Start | Effect in the city or on the character |
 |---|---|---|---|
 | Company | Рекордный год | Ready to collect | Golden arch and fireworks |
 | Company | 7 лет вместе | Received | "Звенья" monument |
 | Company | Нас 50 | 40 of 50 | New district with a Ferris wheel |
-| Company | Командный дух | 7 of 8 | Garlands and a stage |
+| Company | Командный дух | 7 of 8 | Garlands, a stage and the "Ранец" accessory |
 | Team | Проект завершён | Ready to collect | Level 4 building |
 | Team | Премия за идею | Ready to collect | Level 2 building and a wind turbine |
 | Team | Чемпионы обучения | Received | Greenhouse by the building |
-| Team | Лучшее сотрудничество | 3 of 4 | "Вместе" art object |
+| Team | Лучшее сотрудничество | 3 of 4 | "Вместе" art object and the "Супергерой" outfit for the team |
 | Personal | Первый день | Received | Badge |
-| Personal | Год вместе | Received | Medal and vest |
-| Personal | Мастер обучения | 4 of 5 | Graduation cap |
-| Personal | Герой проекта | 2 of 3 | Hero costume |
+| Personal | Год вместе | Received | Medal |
+| Personal | Мастер обучения | 4 of 5 | Shown on the profile |
+| Personal | Герой проекта | 2 of 3 | Shown on the profile |
 | Personal | Сотрудник месяца | Given by an admin | Golden jacket |
 
 - The system gives "Год вместе" on the first anniversary and "Сотрудник месяца" when an admin names the person. Nobody has to collect these two.
@@ -154,8 +154,8 @@ There are 13 awards, and 4 are already received at the start.
 - **Рост:** four skills for the user's position, each with a level and progress. Selecting one shows three steps to its next level.
 - Finished steps open again at the skill's next level and on the next workday **(default)**.
 - Steps are of three kinds: a lesson, a task the lead confirms, and a personal task. A step that needs confirmation becomes a task for the lead, and experience arrives when the lead completes it. If the team's lead cannot sign in, the person marks the step as done.
-- **Гардероб:** "Базовые" clothes, accessories and colours are free for everyone. "Особые" ones come from the system with an award and say what for. Nothing costs links.
-- "Показывать мой статус коллегам" turns the user's visible status on or off.
+- The wardrobe is gone from this page. Clothes are chosen in the editor of the character (5.10), which "Изменить внешность" opens. Nothing costs links.
+- "Показывать мой статус коллегам" turns the user's visible status on or off. The switch is in the editor of the character.
 - Colleagues see a person's level. Only the person sees their skills, steps and links.
 
 **Done when:** steps 10 and 11 work, and the new look appears in the city and on the home page.
@@ -179,13 +179,25 @@ The prototype's panel also performs the steps for the presenter. Here they are d
 
 ### 5.10 Own character
 
-- `/city/character` is one step: the look (hair, hair colour, skin, T-shirt colour). The character changes on screen at once. A new account comes here right after sign-up.
+- `/city/character` follows the "MyCity для MyLink" prototype. A person without a character gets the creator, everyone else the editor. A new account comes here right after sign-up.
+- **Creator:** a page of its own with no city header. A back button to the home page, the stepper "Лицо / Волосы / Одежда / Детали" and a dice button for a random look. Each step says "Шаг N из 4" and has a title: "Каким вы будете?", "Причёска", "Во что одеться?", "Пара деталей". No step has to be filled in and the stepper jumps to any step. The live character stands on a sunburst, turns when dragged, comes close on the first two steps and cheers at every change.
+- After the last step comes the pass ("Пропуск готов"): a card on a lanyard with the portrait, the name, the position and "Житель № N", where N is the number of residents plus one, and confetti. "Войти в город" saves the character and opens the city on it. "Ещё поправить" goes back to the last step. Nothing is saved before that.
+- **Options**, the same in the creator and the editor:
+
+| Part | Choices |
+|---|---|
+| Лицо | 6 skin tones; face: Улыбка, Смех, Подмигивание, Спокойствие |
+| Волосы | Длинные, Пучок, Кудри, Чёлка, Короткие, Без волос, Платок; 10 hair colours, or 6 scarf colours for "Платок" |
+| Одежда | Футболка, Худи, Платье, Костюм, Жилет, Супергерой, Золотой пиджак; 8 top colours (not for Костюм, Жилет, Супергерой, Золотой пиджак); 5 trouser colours (not for Костюм, Платье, Супергерой, Золотой пиджак) |
+| Детали | Several at once: Очки, Наушники, Кепка, Шапочка, Шарф, Галстук, Бейдж, Рюкзак, Ранец, Медаль. Only one of each group: Кепка / Шапочка / Наушники; Рюкзак / Ранец; Шарф / Галстук / Медаль |
+
+- Everything is free except four things, shown locked with the award's name: "Супергерой" opens when the person's team has collected "Лучшее сотрудничество", "Ранец" when the company award "Командный дух" is collected, "Золотой пиджак" and "Медаль" with the personal awards "Сотрудник месяца" and "Год вместе". The API refuses locked clothes and accessories of one group.
+- **Editor:** inside the city header. The character with "Найти себя в городе" on the left; "Внешность" with the dice and the four parts as tabs on the right; under it the "Показывать мой статус коллегам" switch. Every choice is saved at once.
 - The name and the position come from the account. The team comes from an admin.
 - Until then the person stands in the square as "Ждёт команду". They can look around, read the news, thank, send wishes and change their look. Checking in, voting, helping and growth steps need a team.
 - A new person starts at level 1 with the award "Первый день" ready to collect.
 - They have no fixed hours, so they are never late. Their team waits for their vote only on days when they have checked in. A vote they give earlier counts too **(default)**.
-- Everyone can change their hair and skin later on the same page. Clothes stay in the wardrobe.
-- A demo reset keeps these characters and their looks, but they start again as beginners.
+- A demo reset keeps these characters and their looks, but they start again as beginners and lose the clothes that awards gave. The invented colleagues, Алия and Асель among them, keep their seeded characters and never see the creator.
 
 **Done when:** steps 8 and 9 work.
 
@@ -400,7 +412,7 @@ Shop items, awards, real-life goals, skills and steps are fixed lists in code or
 | `GET /` | The whole city: teams, scores, visible people, awards, the company's goal, celebration |
 | `GET /me` | Everything private: tasks, attendance, own contribution, thanks, skills, clothes |
 | `GET /news` | "Сегодня" |
-| `POST /me`, `PUT /me/appearance` | Make a character, change its look |
+| `POST /me`, `PUT /me/appearance` | Make a character, change its look. Both take the whole look: appearance (hair, hair colour, skin, face, scarf colour), outfit, top colour, trouser colour and the list of accessories |
 | `GET /teams/{id}` | Team panel |
 | `POST /check-in`, `POST /check-out` | Attendance |
 | `POST /tasks/{id}/complete` | Finish an own task |
@@ -410,7 +422,7 @@ Shop items, awards, real-life goals, skills and steps are fixed lists in code or
 | `POST /thanks`, `POST /wishes` | Thank a colleague, congratulate |
 | `POST /steps/{id}/complete` | Growth step |
 | `POST /awards/{id}/collect` | Award |
-| `PUT /me/look`, `PUT /me/sharing` | Character and privacy |
+| `PUT /me/sharing` | Privacy |
 | `GET /notifications`, `POST /notifications/read` | Notifications |
 | `GET /admin`, `PUT /admin/people/{id}/team`, `POST /admin/goal`, `POST /admin/goal/give`, `PUT /admin/employee-of-month`, `POST /admin/news` | Admin role only |
 | `POST /demo/{action}` | Demo controls |
@@ -450,7 +462,7 @@ Each step ends with `mise run check` passing. Before step 1, commit the unfinish
 | 2a. Rules | Section 6 and all API actions | `apps/api/app/city`, its tests |
 | 2b. City scene | Buildings, places, people, camera, night, celebration | `features/city/scene` |
 | 2c. City panels | Team, search, person, thanks, help, notifications | `features/city/panels` |
-| 2d. Pages | Home, achievements, growth, wardrobe | `features/city/home`, `features/city/achievements`, `features/city/growth` |
+| 2d. Pages | Home, achievements, growth, character | `features/city/home`, `features/city/achievements`, `features/city/growth` |
 | 3. Joining, one agent | Demo controls, effects of items and awards, section 3 from start to finish in the browser | Everything |
 
 Steps 2a-2d run at the same time. If one of them needs a change to the schemas or the scene's props, that change goes through one agent, not each separately.

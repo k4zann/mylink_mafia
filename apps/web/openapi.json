@@ -2597,7 +2597,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/AppearanceIn"
+                "$ref": "#/components/schemas/CharacterIn"
               }
             }
           },
@@ -3772,95 +3772,6 @@
             "description": "Unprocessable Content"
           }
         }
-      }
-    },
-    "/api/city/me/look": {
-      "put": {
-        "tags": [
-          "city"
-        ],
-        "summary": "Wear",
-        "operationId": "wearClothing",
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/LookIn"
-              }
-            }
-          },
-          "required": true
-        },
-        "responses": {
-          "200": {
-            "description": "Successful Response",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ResultOut"
-                }
-              }
-            }
-          },
-          "401": {
-            "description": "Unauthorized",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            }
-          },
-          "404": {
-            "description": "Not Found",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            }
-          },
-          "403": {
-            "description": "Forbidden",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            }
-          },
-          "409": {
-            "description": "Conflict",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            }
-          },
-          "422": {
-            "description": "Unprocessable Content",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            }
-          }
-        },
-        "security": [
-          {
-            "HTTPBearer": []
-          },
-          {
-            "APIKeyCookie": []
-          }
-        ]
       }
     },
     "/api/city/me/sharing": {
@@ -6475,11 +6386,13 @@
           "hair": {
             "type": "string",
             "enum": [
-              "short",
               "long",
               "bun",
               "curly",
-              "bald"
+              "side",
+              "short",
+              "bald",
+              "scarf"
             ],
             "title": "Hair"
           },
@@ -6487,32 +6400,60 @@
             "type": "string",
             "enum": [
               "#2b211d",
-              "#6b4226",
-              "#a8452c",
-              "#c98d4b",
-              "#e6c36a",
-              "#9aa0a8",
-              "#4aa79b"
+              "#3a2a22",
+              "#5b3d2a",
+              "#1d1a1c",
+              "#8a5a35",
+              "#6e6a68",
+              "#d8b06a",
+              "#b4513a",
+              "#5b6fd6",
+              "#d86fa3"
             ],
             "title": "Hair Color"
           },
           "skin": {
             "type": "string",
             "enum": [
-              "#f3cfae",
-              "#e8b98f",
-              "#cf9668",
-              "#a56f48",
-              "#7a4c31"
+              "#f3cdaa",
+              "#eabb92",
+              "#dca57a",
+              "#f0c6a0",
+              "#c98d63",
+              "#8d5a3c"
             ],
             "title": "Skin"
+          },
+          "face": {
+            "type": "string",
+            "enum": [
+              "smile",
+              "laugh",
+              "wink",
+              "calm"
+            ],
+            "title": "Face"
+          },
+          "scarf_color": {
+            "type": "string",
+            "enum": [
+              "#5fa8a0",
+              "#5b8fc7",
+              "#cf6470",
+              "#d9b24c",
+              "#8c7ac4",
+              "#f2f0ea"
+            ],
+            "title": "Scarf Color"
           }
         },
         "type": "object",
         "required": [
           "hair",
           "hair_color",
-          "skin"
+          "skin",
+          "face",
+          "scarf_color"
         ],
         "title": "AppearanceIn"
       },
@@ -6521,13 +6462,16 @@
           "hair": {
             "type": "string",
             "enum": [
-              "short",
               "long",
               "bun",
               "curly",
-              "bald"
+              "side",
+              "short",
+              "bald",
+              "scarf"
             ],
-            "title": "Hair"
+            "title": "Hair",
+            "description": "`scarf` is a headscarf of `scarf_color` over the hair"
           },
           "hair_color": {
             "type": "string",
@@ -6536,16 +6480,31 @@
           "skin": {
             "type": "string",
             "title": "Skin"
+          },
+          "face": {
+            "type": "string",
+            "enum": [
+              "smile",
+              "laugh",
+              "wink",
+              "calm"
+            ],
+            "title": "Face"
+          },
+          "scarf_color": {
+            "type": "string",
+            "title": "Scarf Color"
           }
         },
         "type": "object",
         "required": [
           "hair",
           "hair_color",
-          "skin"
+          "skin",
+          "face",
+          "scarf_color"
         ],
-        "title": "AppearanceOut",
-        "description": "What links cannot buy. The person can change it at any time."
+        "title": "AppearanceOut"
       },
       "AttendanceOut": {
         "properties": {
@@ -6715,24 +6674,74 @@
           "appearance": {
             "$ref": "#/components/schemas/AppearanceIn"
           },
+          "outfit": {
+            "type": "string",
+            "enum": [
+              "tshirt",
+              "hoodie",
+              "dress",
+              "suit",
+              "vest",
+              "hero",
+              "gold_jacket"
+            ],
+            "title": "Outfit"
+          },
           "color": {
             "type": "string",
             "enum": [
-              "blue",
-              "green",
-              "coral",
-              "purple",
-              "yellow"
+              "#5b8fc7",
+              "#e58a5f",
+              "#6fae7a",
+              "#d9b24c",
+              "#8c7ac4",
+              "#cf6470",
+              "#f2f0ea",
+              "#3b4654"
             ],
             "title": "Color"
+          },
+          "pants": {
+            "type": "string",
+            "enum": [
+              "#3b4654",
+              "#5a6678",
+              "#2f3a45",
+              "#7a6a5a",
+              "#4a5c4f"
+            ],
+            "title": "Pants"
+          },
+          "accessories": {
+            "items": {
+              "type": "string",
+              "enum": [
+                "glasses",
+                "headphones",
+                "cap",
+                "graduation_cap",
+                "scarf",
+                "tie",
+                "badge",
+                "backpack",
+                "jetpack",
+                "medal"
+              ]
+            },
+            "type": "array",
+            "title": "Accessories"
           }
         },
         "type": "object",
         "required": [
           "appearance",
-          "color"
+          "outfit",
+          "color",
+          "pants",
+          "accessories"
         ],
-        "title": "CharacterIn"
+        "title": "CharacterIn",
+        "description": "The whole look of a character, as the creator and the editor send it."
       },
       "CityOut": {
         "properties": {
@@ -6850,8 +6859,7 @@
             "type": "string",
             "enum": [
               "outfit",
-              "accessory",
-              "color"
+              "accessory"
             ],
             "title": "Slot"
           },
@@ -7930,39 +7938,35 @@
         ],
         "title": "LoginIn"
       },
-      "LookIn": {
-        "properties": {
-          "item": {
-            "type": "string",
-            "title": "Item"
-          }
-        },
-        "type": "object",
-        "required": [
-          "item"
-        ],
-        "title": "LookIn"
-      },
       "LookOut": {
         "properties": {
           "outfit": {
             "type": "string",
             "title": "Outfit"
           },
-          "accessory": {
-            "type": "string",
-            "title": "Accessory"
+          "accessories": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Accessories"
           },
           "color": {
             "type": "string",
-            "title": "Color"
+            "title": "Color",
+            "description": "Of the top"
+          },
+          "pants": {
+            "type": "string",
+            "title": "Pants"
           }
         },
         "type": "object",
         "required": [
           "outfit",
-          "accessory",
-          "color"
+          "accessories",
+          "color",
+          "pants"
         ],
         "title": "LookOut"
       },

@@ -1,6 +1,6 @@
 import type { BufferGeometry } from "three";
 import type { Person } from "../../api";
-import { lookColor, shade } from "../../avatar-colors";
+import { shade } from "../../avatar-colors";
 import { CLAY, TOY } from "./palette";
 import { Shapes, type Triple } from "./shapes";
 
@@ -27,7 +27,6 @@ export const JOINTS: Record<keyof typeof BONES, Triple> = {
   rightLeg: [-0.15, 0.56, 0],
 };
 
-const PANTS = "#2f3c53";
 const SHOES = "#f1f3f9";
 const INK = "#1d2333";
 const GOLD = { cloth: "#f0b429", lapel: "#c4831a" } as const;
@@ -39,8 +38,15 @@ type Outfit = {
   cuffs: string;
   legs: string;
   shoes: string;
+  /** How far the chest comes forward, for what hangs on it. */
+  front: number;
   torso: (s: Shapes) => void;
 };
+
+const HERO = { cloth: "#e2a21b", cape: "#c2413a", trim: "#fff3d0" } as const;
+const SUIT = "#26324e";
+const VEST = "#0a6fc2";
+const RED = "#c94a53";
 
 const TORSO: Triple = [0.58, 0.56, 0.36];
 
@@ -48,7 +54,7 @@ function plainTorso(s: Shapes, color: string, steps: number) {
   s.pillow(TORSO, [0, 0.8, 0], color, { radius: 0.13, steps });
 }
 
-function badge(s: Shapes, [x, y, z]: Triple = [0.13, 0.76, 0.188]) {
+function badge(s: Shapes, [x, y, z]: Triple) {
   s.box([0.022, 0.2, 0.012], [x, y + 0.16, z - 0.005], TOY.blue);
   s.pillow([0.14, 0.17, 0.025], [x, y, z], "#ffffff", {
     radius: 0.012,
@@ -89,25 +95,34 @@ function star(s: Shapes, at: Triple, size: number, color: string) {
     });
 }
 
-function outfit(kind: string, color: string, skin: string, steps: number) {
+/** A suit, a vest and a hero's costume have their own colours. */
+function outfit(
+  kind: string,
+  top: string,
+  pants: string,
+  skin: string,
+  steps: number,
+) {
+  const color = { hero: HERO.cloth, vest: VEST }[kind] ?? top;
   const dark = shade(color, -0.22);
   const outfits: Record<string, Outfit> = {
     tshirt: {
       sleeves: color,
       cuffs: color,
-      legs: PANTS,
+      legs: pants,
       shoes: SHOES,
+      front: 0.188,
       torso(s) {
         plainTorso(s, color, steps);
         s.cylinder(0.14, 0.05, [0, 1.045, 0], dark, { steps: 16, bevel: 0.02 });
-        badge(s);
       },
     },
     hoodie: {
       sleeves: color,
       cuffs: color,
-      legs: "#55617c",
+      legs: pants,
       shoes: SHOES,
+      front: 0.235,
       torso(s) {
         s.pillow([0.64, 0.56, 0.42], [0, 0.8, 0], color, {
           radius: 0.15,
@@ -135,6 +150,7 @@ function outfit(kind: string, color: string, skin: string, steps: number) {
       cuffs: skin,
       legs: skin,
       shoes: dark,
+      front: 0.178,
       torso(s) {
         s.pillow([0.54, 0.44, 0.34], [0, 0.88, 0], color, {
           radius: 0.13,
@@ -172,34 +188,28 @@ function outfit(kind: string, color: string, skin: string, steps: number) {
           dark,
           { steps: 24, scale: [1.06, 1, 0.75] },
         );
-        badge(s, [0.13, 0.9, 0.178]);
       },
     },
     suit: {
-      sleeves: "#26324e",
-      cuffs: "#26324e",
-      legs: "#26324e",
+      sleeves: SUIT,
+      cuffs: SUIT,
+      legs: SUIT,
       shoes: "#151b2b",
+      front: 0.2,
       torso(s) {
-        jacketTorso(s, "#26324e", "#3a4a70", color, steps);
-        s.pillow([0.08, 0.34, 0.03], [0, 0.88, 0.195], color, {
-          radius: 0.012,
-          steps: 1,
-        });
-        s.pillow([0.1, 0.07, 0.035], [0, 1.045, 0.195], color, {
-          radius: 0.014,
-          steps: 1,
-        });
+        jacketTorso(s, SUIT, "#3a4a70", "#ffffff", steps);
+        tie(s, 0.195);
       },
     },
     // Only the employee of the month wears it.
     gold_jacket: {
       sleeves: GOLD.cloth,
       cuffs: GOLD.cloth,
-      legs: "#26324e",
+      legs: SUIT,
       shoes: "#151b2b",
+      front: 0.2,
       torso(s) {
-        jacketTorso(s, GOLD.cloth, GOLD.lapel, color, steps);
+        jacketTorso(s, GOLD.cloth, GOLD.lapel, "#ffffff", steps);
         s.pillow([0.6, 0.07, 0.38], [0, 0.57, 0], GOLD.lapel, {
           radius: 0.03,
         });
@@ -218,8 +228,9 @@ function outfit(kind: string, color: string, skin: string, steps: number) {
     vest: {
       sleeves: "#f4f6fc",
       cuffs: "#f4f6fc",
-      legs: PANTS,
+      legs: pants,
       shoes: SHOES,
+      front: 0.215,
       torso(s) {
         s.pillow([0.54, 0.54, 0.33], [0, 0.8, 0], "#f4f6fc", {
           radius: 0.12,
@@ -236,24 +247,24 @@ function outfit(kind: string, color: string, skin: string, steps: number) {
         for (const y of [0.68, 0.84])
           for (const side of [-1, 1])
             s.box([0.19, 0.016, 0.01], [side * 0.2, y, 0.206], dark);
-        badge(s, [0.2, 0.76, 0.215]);
       },
     },
     hero: {
       sleeves: color,
-      cuffs: TOY.gold,
-      legs: shade(color, -0.35),
+      cuffs: HERO.trim,
+      legs: "#35438a",
       shoes: TOY.gold,
+      front: 0.2,
       torso(s) {
-        const cape = color === lookColor("coral") ? TOY.blue : "#e84c5b";
+        const { cape } = HERO;
         plainTorso(s, color, steps);
-        s.pillow([0.6, 0.09, 0.38], [0, 0.57, 0], TOY.gold, { radius: 0.04 });
-        s.cylinder(0.14, 0.03, [0, 0.86, 0.165], "#ffffff", {
+        s.pillow([0.6, 0.09, 0.38], [0, 0.57, 0], HERO.trim, { radius: 0.04 });
+        s.cylinder(0.14, 0.03, [0, 0.86, 0.165], HERO.trim, {
           turn: [Math.PI / 2, 0, 0],
           steps: 20,
           bevel: 0.01,
         });
-        star(s, [0, 0.86, 0.2], 1, TOY.gold);
+        star(s, [0, 0.86, 0.2], 1, cape);
         s.at([0, 1.04, -0.2], [0.17, 0, 0], () => {
           s.pillow([0.6, 0.86, 0.05], [0, -0.42, 0], cape, {
             radius: 0.024,
@@ -337,6 +348,32 @@ function hair(
         s.sphere(size, [x, covered ? y - 0.12 : y, z], color, { steps: 10 });
       }
       break;
+    case "side":
+      cap(0.22);
+      s.pillow([0.5, 0.2, 0.15], [0.1, 1.6, 0.24], color, {
+        radius: 0.07,
+        steps,
+        turn: [0, 0, -0.2],
+      });
+      s.pillow([0.2, 0.12, 0.12], [-0.2, 1.65, 0.24], light, { radius: 0.05 });
+      break;
+    // A headscarf: `color` is the scarf's, and no hair shows.
+    case "scarf":
+      s.pillow([0.68, 0.24, 0.62], [0, 1.6, -0.02], color, {
+        radius: 0.1,
+        steps,
+      });
+      s.pillow([0.68, 0.74, 0.24], [0, 1.3, -0.24], color, {
+        radius: 0.1,
+        steps,
+      });
+      for (const side of [-1, 1])
+        s.pillow([0.12, 0.62, 0.4], [side * 0.3, 1.32, -0.04], color, {
+          radius: 0.055,
+        });
+      s.pillow([0.6, 0.1, 0.09], [0, 1.63, 0.265], light, { radius: 0.04 });
+      s.pillow([0.56, 0.16, 0.5], [0, 1.07, 0.02], color, { radius: 0.07 });
+      break;
     case "bald":
       for (const side of [-1, 1])
         s.pillow([0.06, 0.16, 0.32], [side * 0.29, 1.42, -0.08], color, {
@@ -354,18 +391,86 @@ function hair(
   }
 }
 
-function accessory(s: Shapes, kind: string, color: string) {
+function tie(s: Shapes, front: number) {
+  s.pillow([0.08, 0.34, 0.03], [0, 0.88, front], RED, {
+    radius: 0.012,
+    steps: 1,
+  });
+  s.pillow([0.1, 0.07, 0.035], [0, 1.045, front], RED, {
+    radius: 0.014,
+    steps: 1,
+  });
+}
+
+function straps(s: Shapes, front: number, color: string) {
+  for (const side of [-1, 1]) {
+    s.box([0.06, 0.5, 0.014], [side * 0.2, 0.84, front + 0.008], color);
+    s.box([0.06, 0.014, 0.4], [side * 0.2, 1.085, 0], color);
+  }
+}
+
+/** What hangs on the chest or the back. `front` is where the chest ends. */
+function bodyAccessory(s: Shapes, kind: string, front: number) {
   switch (kind) {
-    case "cap": {
-      const cap = shade(color, -0.12);
-      s.pillow([0.67, 0.22, 0.63], [0, 1.66, -0.02], cap, { radius: 0.1 });
-      s.pillow([0.5, 0.05, 0.34], [0, 1.59, 0.39], shade(color, -0.3), {
+    case "medal":
+      medal(s, front + 0.012);
+      break;
+    case "badge":
+      badge(s, [0.13, 0.76, front]);
+      break;
+    case "tie":
+      tie(s, front + 0.007);
+      break;
+    case "scarf":
+      s.ring(0.19, 0.075, [0, 1.07, 0], "#e4633f", {
+        turn: [Math.PI / 2, 0, 0],
+        steps: 20,
+      });
+      s.pillow([0.12, 0.3, 0.05], [0.12, 0.93, front + 0.02], "#e4633f", {
+        radius: 0.022,
+      });
+      break;
+    case "backpack":
+      s.pillow([0.46, 0.5, 0.22], [0, 0.82, -0.28], "#e09a1a", {
+        radius: 0.09,
+      });
+      s.pillow([0.3, 0.18, 0.06], [0, 0.72, -0.39], "#b87a0e", {
+        radius: 0.025,
+      });
+      straps(s, front, "#b87a0e");
+      break;
+    case "jetpack":
+      for (const side of [-1, 1]) {
+        s.cylinder(0.115, 0.5, [side * 0.13, 0.6, -0.29], "#eef3fb", {
+          steps: 18,
+          bevel: 0.02,
+        });
+        s.sphere(0.115, [side * 0.13, 1.1, -0.29], "#e4633f", { steps: 12 });
+        s.cone(0.1, 0.12, [side * 0.13, 0.6, -0.29], "#26323a", {
+          steps: 14,
+          turn: [Math.PI, 0, 0],
+        });
+        s.cone(0.07, 0.2, [side * 0.13, 0.5, -0.29], "#ffb020", {
+          steps: 12,
+          turn: [Math.PI, 0, 0],
+        });
+      }
+      s.pillow([0.3, 0.12, 0.14], [0, 0.82, -0.24], TOY.blue, { radius: 0.03 });
+      straps(s, front, "#26323a");
+      break;
+  }
+}
+
+function accessory(s: Shapes, kind: string) {
+  switch (kind) {
+    case "cap":
+      s.pillow([0.67, 0.22, 0.63], [0, 1.66, -0.02], RED, { radius: 0.1 });
+      s.pillow([0.5, 0.05, 0.34], [0, 1.59, 0.39], shade(RED, -0.25), {
         radius: 0.024,
         turn: [0.1, 0, 0],
       });
-      s.sphere(0.04, [0, 1.77, -0.02], shade(color, -0.3), { steps: 8 });
+      s.sphere(0.04, [0, 1.77, -0.02], shade(RED, -0.25), { steps: 8 });
       break;
-    }
     case "headphones":
       s.ring(0.36, 0.035, [0, 1.42, -0.02], CLAY.ink, {
         arc: Math.PI,
@@ -404,10 +509,13 @@ function accessory(s: Shapes, kind: string, color: string) {
 }
 
 /** Stands on whatever is on the head, a little to one side. */
-function partyHat(s: Shapes, hairKind: string, wears: string) {
+function partyHat(s: Shapes, hairKind: string, wears: string[]) {
   const hats: Record<string, number> = { cap: 1.74, graduation_cap: 1.8 };
   const tops: Record<string, number> = { curly: 1.8, bald: 1.59 };
-  const height = Math.max(hats[wears] ?? 0, tops[hairKind] ?? 1.68);
+  const height = Math.max(
+    ...wears.map((kind) => hats[kind] ?? 0),
+    tops[hairKind] ?? 1.68,
+  );
   s.at([hairKind === "bald" ? 0.05 : 0.1, height, 0.06], [0.1, 0, -0.2], () => {
     s.cone(0.17, 0.42, [0, 0, 0], TOY.coral, { steps: 20 });
     s.ring(0.155, 0.028, [0, 0.03, 0], "#ffffff", {
@@ -439,7 +547,7 @@ function medal(s: Shapes, front: number) {
   });
 }
 
-function face(s: Shapes, skin: string, steps: number) {
+function face(s: Shapes, skin: string, kind: string, steps: number) {
   s.cylinder(0.12, 0.12, [0, 1.02, 0], shade(skin, -0.14), {
     steps: 12,
     bevel: 0,
@@ -450,20 +558,35 @@ function face(s: Shapes, skin: string, steps: number) {
       steps: 10,
       scale: [0.6, 1, 0.9],
     });
-    s.sphere(0.042, [side * 0.125, 1.385, 0.25], INK, {
-      steps: 10,
-      scale: [1, 1.12, 0.5],
-    });
+    // A closed eye is an arch. A character looks at us, so its left eye is on our right.
+    if (kind === "laugh" || (kind === "wink" && side > 0))
+      s.ring(0.042, 0.013, [side * 0.125, 1.37, 0.258], INK, {
+        arc: Math.PI * 0.84,
+        turn: [0, 0, Math.PI * 0.08],
+        steps: 10,
+      });
+    else
+      s.sphere(0.042, [side * 0.125, 1.385, 0.25], INK, {
+        steps: 10,
+        scale: [1, 1.12, 0.5],
+      });
     s.sphere(0.045, [side * 0.195, 1.285, 0.244], "#f08d80", {
       steps: 10,
       scale: [1.15, 0.7, 0.3],
     });
   }
-  s.ring(0.06, 0.014, [0, 1.295, 0.258], "#a63d2f", {
-    arc: Math.PI * 0.84,
-    turn: [0, 0, Math.PI * 1.08],
-    steps: 12,
-  });
+  if (kind === "calm") s.box([0.1, 0.02, 0.014], [0, 1.262, 0.262], "#a63d2f");
+  else if (kind === "laugh")
+    s.sphere(0.066, [0, 1.262, 0.24], "#8a3a34", {
+      steps: 12,
+      scale: [1.35, 0.8, 0.4],
+    });
+  else
+    s.ring(0.06, 0.014, [0, 1.295, 0.258], "#a63d2f", {
+      arc: Math.PI * 0.84,
+      turn: [0, 0, Math.PI * 1.08],
+      steps: 12,
+    });
 }
 
 /** `steps` is how smooth the corners are: 2 in the city, more close up. */
@@ -471,23 +594,25 @@ export function characterGeometry(
   { appearance, look, occasion }: CharacterLook,
   steps = 2,
 ): BufferGeometry {
-  const { skin, hair: hairKind, hair_color: hairColor } = appearance;
-  const color = lookColor(look.color);
-  const clothes = outfit(look.outfit, color, skin, steps);
+  const { skin, hair: hairKind } = appearance;
+  const hairColor =
+    hairKind === "scarf" ? appearance.scarf_color : appearance.hair_color;
+  const clothes = outfit(look.outfit, look.color, look.pants, skin, steps);
   const s = new Shapes();
 
   s.onBone(BONES.body, () => {
     clothes.torso(s);
     s.pillow([0.5, 0.16, 0.32], [0, 0.55, 0], clothes.legs, { radius: 0.06 });
-    if (look.accessory === "medal")
-      medal(s, look.outfit === "hoodie" ? 0.235 : 0.2);
+    for (const kind of look.accessories) bodyAccessory(s, kind, clothes.front);
   });
   s.onBone(BONES.head, () => {
-    face(s, skin, steps);
-    const covered = ["cap", "graduation_cap"].includes(look.accessory);
+    face(s, skin, appearance.face, steps);
+    const covered = look.accessories.some((kind) =>
+      ["cap", "graduation_cap"].includes(kind),
+    );
     hair(s, hairKind, hairColor, steps, covered);
-    accessory(s, look.accessory, color);
-    if (occasion === "birthday") partyHat(s, hairKind, look.accessory);
+    for (const kind of look.accessories) accessory(s, kind);
+    if (occasion === "birthday") partyHat(s, hairKind, look.accessories);
   });
   for (const side of [1, -1] as const) {
     s.onBone(side > 0 ? BONES.leftArm : BONES.rightArm, () => {
@@ -525,12 +650,11 @@ const cityGeometries = new Map<string, BufferGeometry>();
 
 export const lookKey = ({ appearance, look, occasion }: CharacterLook) =>
   [
-    appearance.hair,
-    appearance.hair_color,
-    appearance.skin,
+    ...Object.values(appearance),
     look.outfit,
-    look.accessory,
+    look.accessories,
     look.color,
+    look.pants,
     occasion === "birthday",
   ].join(" ");
 

@@ -23,7 +23,6 @@ from app.city.models import (
 from app.city.reads import (
     ON_LEAVE,
     City,
-    clothes_out,
     goal_link_key,
     help_key,
     load_city,
@@ -439,18 +438,6 @@ def collect_award(db: Session, employee: CityEmployee, award_id: int) -> ResultO
 
 
 # --- Look and privacy ---
-
-
-@action
-def wear(db: Session, employee: CityEmployee, item: str) -> ResultOut:
-    city = lock_city(db)
-    clothing = next((c for c in clothes_out(city, employee) if c.key == item), None)
-    if clothing is None:
-        raise invalid("Такой вещи нет")
-    if not clothing.owned:
-        raise conflict(f"Эту вещь вручает компания с наградой «{clothing.award}»")
-    setattr(employee, clothing.slot, item)
-    return ResultOut(message="Образ обновлён", detail=clothing.name)
 
 
 @action

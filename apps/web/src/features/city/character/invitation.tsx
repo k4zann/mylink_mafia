@@ -16,16 +16,16 @@ const crowd = (
   hair_color: string,
   skin: string,
   color: string,
-) => ({
+): Pick<Person, "name" | "appearance" | "look"> => ({
   name: "",
-  appearance: { hair, hair_color, skin },
-  look: { outfit: "tshirt", accessory: "none", color },
+  appearance: { hair, hair_color, skin, face: "smile", scarf_color: "" },
+  look: { outfit: "tshirt", accessories: ["badge"], color, pants: "#3b4654" },
 });
 
 const EXAMPLES = [
-  crowd("curly", "#2b211d", "#a56f48", "coral"),
-  crowd("long", "#c98d4b", "#f3cfae", "blue"),
-  crowd("short", "#6b4226", "#e8b98f", "green"),
+  crowd("curly", "#2b211d", "#c98d63", "#e58a5f"),
+  crowd("long", "#8a5a35", "#f3cdaa", "#5b8fc7"),
+  crowd("short", "#5b3d2a", "#eabb92", "#6fae7a"),
 ];
 
 const REASONS: { icon: LucideIcon; text: string }[] = [

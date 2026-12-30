@@ -1,14 +1,3 @@
-/** Clothes colours by their key in the wardrobe. */
-export const LOOK_COLORS: Record<string, string> = {
-  blue: "#4f8fd6",
-  green: "#4caa74",
-  coral: "#ee7a62",
-  purple: "#8b73d1",
-  yellow: "#efb63f",
-};
-
-export const lookColor = (key: string) => LOOK_COLORS[key] ?? "#4f8fd6";
-
 /** Mixes a #rrggbb colour with black (amount below 0) or white (above 0). */
 export function shade(hex: string, amount: number): string {
   const target = amount < 0 ? 0 : 255;

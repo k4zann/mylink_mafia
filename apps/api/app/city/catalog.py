@@ -112,14 +112,14 @@ ALIYA, ASEL = "aliya@example.com", "asel@example.com"
 # Sample accounts for local development only. No other invented colleague can sign in.
 PASSWORDS = {ALIYA: "aliya-dev-only", ASEL: "asel-dev-only"}
 
-ClothingSlot = Literal["outfit", "accessory", "color"]
+ClothingSlot = Literal["outfit", "accessory"]
 
 
 class Clothing(NamedTuple):
     key: str
     slot: ClothingSlot
     name: str
-    award: str | None = None  # comes from the system with this award; the rest is for everyone
+    award: str | None = None  # opens with this award; the rest is for everyone
 
 
 CLOTHES = {
@@ -129,22 +129,28 @@ CLOTHES = {
         Clothing("hoodie", "outfit", "Худи"),
         Clothing("dress", "outfit", "Платье"),
         Clothing("suit", "outfit", "Костюм"),
-        Clothing("vest", "outfit", "Жилет", award="year_together"),
-        Clothing("hero", "outfit", "Костюм героя", award="project_hero"),
+        Clothing("vest", "outfit", "Жилет"),
+        Clothing("hero", "outfit", "Супергерой", award="best_cooperation"),
         Clothing("gold_jacket", "outfit", "Золотой пиджак", award="employee_of_month"),
-        Clothing("none", "accessory", "Без аксессуара"),
-        Clothing("cap", "accessory", "Кепка"),
-        Clothing("headphones", "accessory", "Наушники"),
         Clothing("glasses", "accessory", "Очки"),
+        Clothing("headphones", "accessory", "Наушники"),
+        Clothing("cap", "accessory", "Кепка"),
+        Clothing("graduation_cap", "accessory", "Шапочка"),
+        Clothing("scarf", "accessory", "Шарф"),
+        Clothing("tie", "accessory", "Галстук"),
+        Clothing("badge", "accessory", "Бейдж"),
+        Clothing("backpack", "accessory", "Рюкзак"),
+        Clothing("jetpack", "accessory", "Ранец", award="team_spirit"),
         Clothing("medal", "accessory", "Медаль", award="year_together"),
-        Clothing("graduation_cap", "accessory", "Шапочка выпускника", award="learning_master"),
-        Clothing("blue", "color", "Синий"),
-        Clothing("green", "color", "Зелёный"),
-        Clothing("coral", "color", "Коралловый"),
-        Clothing("purple", "color", "Фиолетовый"),
-        Clothing("yellow", "color", "Жёлтый"),
     )
 }
+
+# Only one accessory of a group fits on a character.
+ACCESSORY_GROUPS = (
+    {"cap", "graduation_cap", "headphones"},
+    {"backpack", "jetpack"},
+    {"scarf", "tie", "medal"},
+)
 
 
 AwardLevel = Literal["company", "team", "personal"]
@@ -188,7 +194,7 @@ AWARDS = {
             "team_spirit",
             "company",
             "Командный дух",
-            "Гирлянды и сцена",
+            "Гирлянды, сцена и ранец",
             "Восемь праздников, на которых собрался весь город.",
             goal=8,
         ),
@@ -217,7 +223,7 @@ AWARDS = {
             "best_cooperation",
             "team",
             "Лучшее сотрудничество",
-            "Арт-объект «Вместе»",
+            "Арт-объект «Вместе» и костюм супергероя",
             "Команда четыре раза помогла соседям.",
             goal=4,
         ),
@@ -226,14 +232,14 @@ AWARDS = {
             "year_together",
             "personal",
             "Год вместе",
-            "Медаль и жилет",
+            "Медаль",
             "Вы работаете в компании уже год.",
         ),
         AwardInfo(
             "learning_master",
             "personal",
             "Мастер обучения",
-            "Шапочка выпускника",
+            "Награда в профиле",
             "Вы закончили пять уроков.",
             goal=5,
         ),
@@ -241,7 +247,7 @@ AWARDS = {
             "project_hero",
             "personal",
             "Герой проекта",
-            "Костюм героя",
+            "Награда в профиле",
             "Вы помогли запустить три проекта.",
             goal=3,
         ),

@@ -66,8 +66,15 @@ class TeamSeed(NamedTuple):
     people: tuple[Person, ...]  # the lead comes first
 
 
-BLACK, BROWN, FAIR, GREY, RED = "#2b211d", "#6b4226", "#c98d4b", "#9aa0a8", "#a8452c"
-LIGHT, MEDIUM, TAN, DARK = "#f3cfae", "#e8b98f", "#cf9668", "#a56f48"
+BLACK, BROWN, FAIR, GREY, RED = "#2b211d", "#5b3d2a", "#8a5a35", "#6e6a68", "#b4513a"
+LIGHT, MEDIUM, TAN, DARK = "#f3cdaa", "#eabb92", "#dca57a", "#c98d63"
+TOPS = {
+    "blue": "#5b8fc7",
+    "green": "#6fae7a",
+    "coral": "#e58a5f",
+    "purple": "#8c7ac4",
+    "yellow": "#d9b24c",
+}
 PM, FRONT, BACK, QA = (
     "Менеджер продукта",
     "Фронтенд-разработчик",
@@ -399,10 +406,13 @@ def _load(db: Session, teams: dict[str, Team], users: dict[str, User]) -> None:
                     "hair": person.hair,
                     "hair_color": person.hair_color,
                     "skin": person.skin,
+                    "face": "smile",
+                    "scarf_color": "#5fa8a0",
                 },
                 outfit=person.outfit,
-                accessory=person.accessory,
-                color=person.color,
+                accessories=[] if person.accessory == "none" else [person.accessory],
+                color=TOPS[person.color],
+                pants="#3b4654",
             )
             for person in seed.people
         )

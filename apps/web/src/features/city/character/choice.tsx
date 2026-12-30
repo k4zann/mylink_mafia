@@ -1,26 +1,102 @@
-import { CheckIcon } from "lucide-react";
+import { CheckIcon, LockIcon } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { keysOf } from "./options";
 
-/** A question with its current answer in words, so that the answer is not only a colour. */
-export function ChoiceGroup({
+const LEGEND = "text-[0.9375rem] text-muted-foreground";
+
+/** Round colours to choose one from. */
+export function Swatches<Key extends string>({
   legend,
+  options,
   value,
-  children,
+  onChoose,
 }: {
   legend: string;
-  value: string;
-  children: React.ReactNode;
+  /** The colours with their names for screen readers. */
+  options: Record<Key, string>;
+  value: Key;
+  onChoose: (key: Key) => void;
 }) {
   return (
     <fieldset className="min-w-0">
-      <legend className="mb-2.5 text-[0.9375rem] font-medium">
-        {legend}
-        <span className="ml-2 font-normal text-muted-foreground" aria-hidden>
-          {value}
-        </span>
-      </legend>
-      {children}
+      <legend className={LEGEND}>{legend}</legend>
+      <div className="mt-2.5 flex flex-wrap gap-2.5">
+        {keysOf(options).map((key) => (
+          <button
+            key={key}
+            type="button"
+            aria-label={options[key]}
+            aria-pressed={key === value}
+            title={options[key]}
+            onClick={() => onChoose(key)}
+            className="size-12 rounded-full inset-ring inset-ring-[#0b1220]/8 outline-offset-3 outline-brand focus-visible:outline-3 focus-visible:outline-ring aria-pressed:outline-3 aria-pressed:outline-brand"
+            style={{ backgroundColor: key }}
+          />
+        ))}
+      </div>
+    </fieldset>
+  );
+}
+
+/** Pictures to choose from: one of them, or several with `chosen` as a list. */
+export function Tiles<Key extends string>({
+  legend,
+  options,
+  chosen,
+  locks = {},
+  picture,
+  onChoose,
+}: {
+  legend: string;
+  options: Record<Key, string>;
+  chosen: Key | Key[];
+  /** Why a tile cannot be chosen yet. */
+  locks?: Partial<Record<Key, string>>;
+  /** The character with this option on. */
+  picture: (key: Key) => React.ReactNode;
+  onChoose: (key: Key) => void;
+}) {
+  const isChosen = (key: Key) =>
+    Array.isArray(chosen) ? chosen.includes(key) : key === chosen;
+  return (
+    <fieldset className="min-w-0">
+      <legend className={LEGEND}>{legend}</legend>
+      <div className="mt-2.5 grid grid-cols-3 gap-2 sm:grid-cols-4">
+        {keysOf(options).map((key) => {
+          const lock = locks[key];
+          return (
+            <button
+              key={key}
+              type="button"
+              aria-pressed={isChosen(key)}
+              disabled={lock !== undefined}
+              onClick={() => onChoose(key)}
+              className="relative flex flex-col items-center rounded-[26px] bg-muted p-2 pb-3 text-center text-[13px] leading-tight font-medium outline-none enabled:hover:bg-[#e4ebf5] focus-visible:ring-3 focus-visible:ring-ring aria-pressed:bg-foreground aria-pressed:text-white aria-pressed:enabled:hover:bg-foreground"
+            >
+              <span
+                className={cn(
+                  "block size-19",
+                  lock !== undefined && "opacity-35 grayscale",
+                )}
+              >
+                {picture(key)}
+              </span>
+              {options[key]}
+              {lock !== undefined && (
+                <>
+                  <LockIcon
+                    className="absolute top-2.5 right-2.5 size-4 text-muted-foreground"
+                    aria-hidden
+                  />
+                  <span className="mt-0.5 text-[11px] font-normal text-pretty text-muted-foreground">
+                    {lock}
+                  </span>
+                </>
+              )}
+            </button>
+          );
+        })}
+      </div>
     </fieldset>
   );
 }
@@ -64,44 +140,5 @@ export function Choice({
         <CheckIcon className="size-3" strokeWidth={3} />
       </span>
     </label>
-  );
-}
-
-export function Swatches<Key extends string>({
-  legend,
-  name,
-  options,
-  value,
-  paint = (key) => key,
-  onChoose,
-}: {
-  legend: string;
-  name: string;
-  options: Record<Key, string>;
-  value: Key;
-  /** The CSS colour of an option. */
-  paint?: (key: Key) => string;
-  onChoose: (key: Key) => void;
-}) {
-  return (
-    <ChoiceGroup legend={legend} value={options[value]}>
-      <div className="flex flex-wrap gap-1 sm:gap-3">
-        {keysOf(options).map((key) => (
-          <Choice
-            key={key}
-            name={name}
-            label={options[key]}
-            checked={key === value}
-            onChoose={() => onChoose(key)}
-            className="size-11 rounded-full p-1.5"
-          >
-            <span
-              className="block size-full rounded-full inset-ring inset-ring-black/10"
-              style={{ backgroundColor: paint(key) }}
-            />
-          </Choice>
-        ))}
-      </div>
-    </ChoiceGroup>
   );
 }

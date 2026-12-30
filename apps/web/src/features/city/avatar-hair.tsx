@@ -17,7 +17,7 @@ const CURLS = [
 
 /** The part behind the head. */
 export function HairBack({ hair, color }: { hair: Hair; color: string }) {
-  if (hair === "long")
+  if (hair === "long" || hair === "scarf")
     return (
       <rect
         x="20"
@@ -69,6 +69,38 @@ export function HairFront({ hair, color }: { hair: Hair; color: string }) {
           <path
             d="M22.5 39V27q0-15 15-15h25q15 0 15 15v12h-5.5v-6q0-3-3-3H45q-8 0-14-4-2 2-2.5 5v8z"
             fill={color}
+          />
+          <path
+            d="M34 17.5h22"
+            stroke={light}
+            strokeWidth="2.6"
+            strokeLinecap="round"
+          />
+        </>
+      );
+    case "side":
+      return (
+        <>
+          <path
+            d="M22.5 39V27q0-15 15-15h25q15 0 15 15v12h-5.5v-5q-4 1-9-1-16 2-26-9-3 5-3 10v7z"
+            fill={color}
+          />
+          <path
+            d="M36 18q10-3 22 1"
+            fill="none"
+            stroke={light}
+            strokeWidth="2.6"
+            strokeLinecap="round"
+          />
+        </>
+      );
+    case "scarf":
+      return (
+        <>
+          <path
+            d="M20 62V28q0-16 16-16h28q16 0 16 16v34q0 12-12 14H32q-12-2-12-14zm8-28v20q0 11 11 11h22q11 0 11-11V34q0-4-4-4H32q-4 0-4 4z"
+            fill={color}
+            fillRule="evenodd"
           />
           <path
             d="M34 17.5h22"

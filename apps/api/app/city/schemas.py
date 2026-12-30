@@ -11,18 +11,23 @@ from app.city.rules import TeamStatus
 # --- The city, the same for everyone except hidden statuses ---
 
 
+Hair = Literal["long", "bun", "curly", "side", "short", "bald", "scarf"]
+Face = Literal["smile", "laugh", "wink", "calm"]
+
+
 class LookOut(BaseModel):
     outfit: str
-    accessory: str
-    color: str
+    accessories: list[str]
+    color: str = Field(description="Of the top")
+    pants: str
 
 
 class AppearanceOut(BaseModel):
-    """What links cannot buy. The person can change it at any time."""
-
-    hair: Literal["short", "long", "bun", "curly", "bald"]
+    hair: Hair = Field(description="`scarf` is a headscarf of `scarf_color` over the hair")
     hair_color: str
     skin: str
+    face: Face
+    scarf_color: str
 
 
 class PersonOut(BaseModel):
@@ -354,18 +359,31 @@ class VoteIn(BaseModel):
 
 
 class AppearanceIn(BaseModel):
-    hair: Literal["short", "long", "bun", "curly", "bald"]
-    hair_color: Literal["#2b211d", "#6b4226", "#a8452c", "#c98d4b", "#e6c36a", "#9aa0a8", "#4aa79b"]
-    skin: Literal["#f3cfae", "#e8b98f", "#cf9668", "#a56f48", "#7a4c31"]
+    hair: Hair
+    hair_color: Literal[
+        "#2b211d", "#3a2a22", "#5b3d2a", "#1d1a1c", "#8a5a35",
+        "#6e6a68", "#d8b06a", "#b4513a", "#5b6fd6", "#d86fa3",
+    ]  # fmt: skip
+    skin: Literal["#f3cdaa", "#eabb92", "#dca57a", "#f0c6a0", "#c98d63", "#8d5a3c"]
+    face: Face
+    scarf_color: Literal["#5fa8a0", "#5b8fc7", "#cf6470", "#d9b24c", "#8c7ac4", "#f2f0ea"]
 
 
 class CharacterIn(BaseModel):
+    """The whole look of a character, as the creator and the editor send it."""
+
     appearance: AppearanceIn
-    color: Literal["blue", "green", "coral", "purple", "yellow"]
-
-
-class LookIn(BaseModel):
-    item: str
+    outfit: Literal["tshirt", "hoodie", "dress", "suit", "vest", "hero", "gold_jacket"]
+    color: Literal[
+        "#5b8fc7", "#e58a5f", "#6fae7a", "#d9b24c", "#8c7ac4", "#cf6470", "#f2f0ea", "#3b4654"
+    ]
+    pants: Literal["#3b4654", "#5a6678", "#2f3a45", "#7a6a5a", "#4a5c4f"]
+    accessories: list[
+        Literal[
+            "glasses", "headphones", "cap", "graduation_cap", "scarf",
+            "tie", "badge", "backpack", "jetpack", "medal",
+        ]
+    ]  # fmt: skip
 
 
 class SharingIn(BaseModel):

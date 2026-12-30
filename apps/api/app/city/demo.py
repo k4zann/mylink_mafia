@@ -98,8 +98,8 @@ def _give_first_anniversaries(db: Session, city: City, day: date) -> None:
         if year == day.year and rules.is_anniversary(person.started_on, rules.new_days(day)):
             now = rules.at(day, rules.DAY_START)
             grant_award(db, now, "year_together", person.user_id)
-            text = "Вы с нами уже год! Медаль и жилет ждут вас в гардеробе"
-            notify(db, now, [person.user_id], "award", text, "/city/growth?tab=wardrobe")
+            text = "Вы с нами уже год! Медаль ждёт вас в редакторе внешности"
+            notify(db, now, [person.user_id], "award", text, "/city/character")
 
 
 def _finish_week(city: City) -> None:
