@@ -85,9 +85,17 @@ def next_workday(day: date) -> date:
     return day
 
 
-def workweek(day: date) -> list[date]:
-    monday = day - timedelta(days=day.weekday())
-    return [monday + timedelta(days=n) for n in range(5)]
+def new_days(today: date) -> list[date]:
+    """Today and the days off just before it, so Monday also has the weekend's birthdays."""
+    days = [today]
+    while not is_workday(today - timedelta(days=1)):
+        today -= timedelta(days=1)
+        days.append(today)
+    return days
+
+
+def is_anniversary(of: date | None, days: list[date]) -> bool:
+    return of is not None and any((of.month, of.day) == (d.month, d.day) for d in days)
 
 
 def week_key(day: date) -> str:
@@ -109,3 +117,17 @@ def places(totals: dict[int, int]) -> dict[int, int]:
 
 def at(day: date, moment: time) -> datetime:
     return datetime.combine(day, moment, tzinfo=ALMATY)
+
+
+# About what a person brings on a workday: on time 9 days of 10, and 2 tasks every 3 days.
+USUAL_LINKS_A_DAY = 6
+
+
+def goal_target(people: int, workdays: int) -> int:
+    """Links for a company goal. It grows with the company, so a big one is not faster."""
+    return max(100, round(people * USUAL_LINKS_A_DAY * workdays / 100) * 100)
+
+
+def goal_workdays_left(missing: int, people: int) -> int:
+    """At the usual pace, at least one."""
+    return max(1, -(-missing // (max(1, people) * USUAL_LINKS_A_DAY)))

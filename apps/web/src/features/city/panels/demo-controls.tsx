@@ -17,6 +17,7 @@ import { cn } from "@/lib/utils";
 import { type City, cityActions, type DemoAction, useCityAction } from "../api";
 import { FLOATING, POPOVER } from "./look";
 import { useGoTo } from "./navigation";
+import { forgetNewsClosed } from "./news-day";
 
 const BUTTON = "h-10 w-full rounded-full text-[0.9375rem]";
 
@@ -53,7 +54,7 @@ export function DemoControls({
       <PopoverTrigger
         className={cn(
           FLOATING,
-          "flex h-12 items-center gap-2.5 rounded-full px-4 font-medium outline-none hover:bg-card focus-visible:ring-3 focus-visible:ring-ring max-lg:w-12 max-lg:justify-center max-lg:px-0",
+          "flex h-13 items-center gap-2.5 rounded-full px-4 font-medium outline-none hover:bg-card focus-visible:ring-3 focus-visible:ring-ring max-lg:w-13 max-lg:justify-center max-lg:px-0",
           className,
         )}
       >
@@ -66,7 +67,7 @@ export function DemoControls({
         sideOffset={12}
         className={cn(
           POPOVER,
-          "max-h-(--available-height) w-80 gap-4 overflow-y-auto p-5",
+          "max-h-(--available-height) w-[328px] gap-4 overflow-y-auto p-5",
         )}
       >
         <PopoverTitle className="text-lg font-semibold tracking-tight">
@@ -145,6 +146,7 @@ export function DemoControls({
                   disabled={demo.isPending}
                   onClick={() =>
                     run("reset", () => {
+                      forgetNewsClosed(city.viewer_id);
                       setOpen(false);
                       setAsking(false);
                       goTo("/city", { replace: true });

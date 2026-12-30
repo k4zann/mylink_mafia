@@ -1,7 +1,7 @@
 """grading and the shared links ledger
 
-Revision ID: 0008
-Revises: 0007
+Revision ID: 0011
+Revises: 0010
 Create Date: 2026-12-30 17:46:07.144625
 
 """
@@ -12,13 +12,13 @@ import sqlalchemy as sa
 
 
 # revision identifiers, used by Alembic.
-revision: str = '0008'
-down_revision: Union[str, Sequence[str], None] = '0007'
+revision: str = '0011'
+down_revision: Union[str, Sequence[str], None] = '0010'
 branch_labels: Union[str, Sequence[str], None] = None
 depends_on: Union[str, Sequence[str], None] = None
 
 CONSTRAINTS = ("pk_{}", "uq_{}_key", "ck_{}_amount_not_zero", "ck_{}_one_owner")
-INDEXES = ("ix_{}_team_id", "ix_{}_user_id")
+INDEXES = ("ix_{}_team_id", "ix_{}_user_id", "ix_{}_goal_id")
 
 
 def _rename_ledger(old: str, new: str) -> None:
@@ -28,6 +28,8 @@ def _rename_ledger(old: str, new: str) -> None:
         op.execute(f"ALTER TABLE {new} RENAME CONSTRAINT {name.format(old)} TO {name.format(new)}")
     for name in INDEXES:
         op.execute(f"ALTER INDEX {name.format(old)} RENAME TO {name.format(new)}")
+    goal = "fk_{}_goal_id_city_company_goals"
+    op.execute(f"ALTER TABLE {new} RENAME CONSTRAINT {goal.format(old)} TO {goal.format(new)}")
 
 
 def upgrade() -> None:

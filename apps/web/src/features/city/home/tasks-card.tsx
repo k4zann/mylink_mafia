@@ -67,7 +67,12 @@ export function TasksCard({ tasks }: { tasks: Task[] }) {
               onComplete={onComplete}
             />
           ) : (
-            <NoTasks icon={PartyPopperIcon} title="Все задачи выполнены">
+            <NoTasks
+              icon={completed.length > 0 ? PartyPopperIcon : FileTextIcon}
+              title={
+                completed.length > 0 ? "Все задачи выполнены" : "Задач пока нет"
+              }
+            >
               Новые появятся здесь.
             </NoTasks>
           )}
@@ -154,7 +159,7 @@ function TaskCard({ task, busy, onComplete }: { task: Task } & TaskActions) {
               <Button
                 variant={task.overdue_days > 0 ? "brand" : "secondary"}
                 className={cn(
-                  "h-11 rounded-full px-5 max-sm:w-full sm:h-10",
+                  "h-11 rounded-full px-5 max-sm:w-full sm:h-10 sm:px-4",
                   task.overdue_days > 0 && MAIN_BUTTON,
                 )}
                 aria-label={`${task.action}: ${task.title}`}

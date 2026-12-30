@@ -17,9 +17,10 @@ import { personHref, placeHref, teamHref } from "./address";
 import { placeOf } from "./city-view";
 import { Dot, POPOVER } from "./look";
 import { useGoTo } from "./navigation";
-import { statusOf } from "./person-row";
+import { statusOf, WAITING } from "./person-row";
 import { PLACES } from "./places";
 import { TOOL_BUTTON, toolWindowOffset } from "./tool-button";
+import { useWide } from "./use-wide";
 
 type Found = {
   href: string;
@@ -36,6 +37,8 @@ export function CitySearch() {
   const city = useCity().data;
   const [open, setOpen] = useState(false);
   const button = useRef<HTMLButtonElement>(null);
+  // Beside the city the window starts where the panels do.
+  const wide = useWide();
   const groups = useMemo(() => (city ? searchGroups(city) : []), [city]);
 
   return (
@@ -51,7 +54,7 @@ export function CitySearch() {
       <PopoverContent
         align="end"
         alignOffset={() => toolWindowOffset(button.current)}
-        sideOffset={14}
+        sideOffset={wide ? 26 : 14}
         aria-label="Поиск по городу"
         className={cn(
           POPOVER,
@@ -156,7 +159,7 @@ function searchGroups(city: City): Group[] {
         .map((person) => ({
           href: personHref(person.id),
           title: person.name,
-          subtitle: `${teamNames.get(person.team_id)}, ${person.position}`,
+          subtitle: `${person.team_id === null ? WAITING : teamNames.get(person.team_id)}, ${person.position}`,
           color: statusOf(person).color,
           person,
         })),

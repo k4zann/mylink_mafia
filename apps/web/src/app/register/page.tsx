@@ -11,7 +11,8 @@ export default async function RegisterPage({
 }: {
   searchParams: Promise<{ next?: string | string[] }>;
 }) {
-  const next = safeNextPath((await searchParams).next);
+  const asked = (await searchParams).next;
+  const next = safeNextPath(asked);
   await redirectIfSignedIn(next);
   return (
     <AuthPage
@@ -20,7 +21,8 @@ export default async function RegisterPage({
       linkLabel="Войти"
       linkHref={withNext("/login", next)}
     >
-      <RegisterForm next={next} />
+      {/* New people start with a character, unless they were on their way somewhere. */}
+      <RegisterForm next={asked === undefined ? "/city/character" : next} />
     </AuthPage>
   );
 }

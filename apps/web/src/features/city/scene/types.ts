@@ -26,12 +26,11 @@ export type TeamLabel = {
   own?: boolean;
 };
 
-/** A round button above a place, for a daily quest. */
+/** A round button above a building, for a birthday or work anniversary. */
 export type SceneMarker = {
   key: string;
-  icon: "coffee" | "question" | "role";
-  /** "team" is the viewer's own building. */
-  place: "cafe" | "square" | "team";
+  icon: "birthday" | "anniversary";
+  teamId: number;
   label: string;
 };
 
@@ -43,16 +42,11 @@ export type CitySceneProps = {
   markers?: SceneMarker[];
   /** Keys of collected company awards; each adds something to the city. */
   companyAwards: string[];
-  /** The three best teams, for the board in the square. */
-  leaders: { name: string; score: number }[];
   residents: number;
   residentsGoal: number;
   celebration: boolean;
   night: boolean;
   viewerId: number | null;
-  viewerTeamId: number | null;
-  /** Walks people somewhere other than their status says, such as the viewer to the café. */
-  visits?: Record<number, "cafe" | "square" | "team">;
   /** What the camera looks at. Null shows the whole city. */
   focus: SceneFocus | null;
   /** Pixels covered by panels, so that the focus stays in the free part. */

@@ -1,4 +1,4 @@
-import { CircleQuestionMark, Coffee, Wrench } from "lucide-react";
+import { Cake, Medal } from "lucide-react";
 import {
   type ComponentProps,
   type RefObject,
@@ -9,14 +9,7 @@ import {
 import { cn } from "@/lib/utils";
 import type { Person } from "../../api";
 import { WORK_STATUS } from "../../statuses";
-import {
-  cellCenter,
-  OFFICE,
-  PLACE_CELLS,
-  PLACES,
-  placeCenter,
-  TEAM_CELLS,
-} from "../layout";
+import { cellCenter, OFFICE, PLACES, placeCenter, TEAM_CELLS } from "../layout";
 import type { LabelEntry, Runtime } from "../runtime";
 import type {
   CitySceneProps,
@@ -46,14 +39,18 @@ const PLACE_HEIGHTS: Record<PlaceKey, number> = {
   new_district: 4.4,
 };
 
-const MARKER_ICONS: Record<SceneMarker["icon"], typeof Coffee> = {
-  coffee: Coffee,
-  question: CircleQuestionMark,
-  role: Wrench,
+const MARKERS: Record<
+  SceneMarker["icon"],
+  { Icon: typeof Cake; colors: string }
+> = {
+  birthday: { Icon: Cake, colors: "bg-[#e5484d] text-white" },
+  anniversary: { Icon: Medal, colors: "bg-[#ffc93d] text-[#0d1428]" },
 };
 
 /** Names of people and places appear at this many pixels per unit. */
 const NEAR = 21;
+/** In an open office there are few people, so their names appear earlier. */
+const NEAR_OFFICE = 14;
 
 type Data = Pick<
   CitySceneProps,
@@ -65,7 +62,6 @@ type Data = Pick<
   | "residents"
   | "residentsGoal"
   | "viewerId"
-  | "viewerTeamId"
   | "onSelectTeam"
   | "onSelectPerson"
   | "onSelectPlace"
@@ -92,19 +88,21 @@ export function Labels({
   runtime,
   layer,
   focusedTeamId,
+  focusedPersonId,
   ...data
 }: Data & {
   runtime: Runtime;
   layer: RefObject<HTMLDivElement | null>;
   focusedTeamId: number | null;
+  focusedPersonId: number | null;
 }) {
-  const { teams, people, labels, markers = [], viewerId, viewerTeamId } = data;
+  const { teams, people, labels, markers = [], viewerId } = data;
   const isNear = () => runtime.view.scale < 1 / NEAR;
 
   return (
     <div
       ref={layer}
-      className="group/labels pointer-events-none absolute inset-0 overflow-hidden"
+      className="group/labels pointer-events-none absolute inset-0 overflow-clip"
     >
       {teams.map((team) => {
         const label = labels[team.id];
@@ -142,39 +140,37 @@ export function Labels({
       })}
 
       {markers.map((marker) => {
-        const Icon = MARKER_ICONS[marker.icon];
-        const viewerTeam = teams.find((team) => team.id === viewerTeamId);
-        const cell =
-          marker.place === "team"
-            ? TEAM_CELLS[viewerTeam?.key ?? ""]
-            : PLACE_CELLS[marker.place][0];
-        if (!cell) return null;
+        const team = teams.find(({ id }) => id === marker.teamId);
+        const cell = TEAM_CELLS[team?.key ?? ""];
+        if (!team || !cell) return null;
         const { x, z } = cellCenter(cell);
-        const [right, height, left] = {
-          cafe: [-2.4, 3.9, -2.2],
-          square: [0, 4.4, 0],
-          team: [4.4, 2.6, 1.4],
-        }[marker.place];
+        const { Icon, colors } = MARKERS[marker.icon];
+        const neighbours = markers.filter(
+          ({ teamId }) => teamId === marker.teamId,
+        );
         return (
           <Floating
             key={marker.key}
             runtime={runtime}
             id={`marker ${marker.key}`}
+            shift={neighbours.indexOf(marker) - (neighbours.length - 1) / 2}
             anchor={(target) => {
-              // Over an open office it would hide people, so it waits at the door.
-              const open =
-                marker.place === "team"
-                  ? (runtime.openness.get(viewerTeam?.key ?? "") ?? 0)
-                  : 0;
-              target.x = x + right + open * 1.3;
-              target.y = height;
-              target.z = z + left;
+              const open = runtime.openness.get(team.key) ?? 0;
+              const roof = runtime.roofs.get(team.key) ?? 6;
+              // A little higher than the team's label, which then pushes it up.
+              // In an open office it moves to the right corner of the walls.
+              target.x = x + open * OFFICE;
+              target.y = roof + 0.1 + (2.7 - roof) * open;
+              target.z = z - open * OFFICE;
               return true;
             }}
             aria-label={marker.label}
             title={marker.label}
             onClick={() => data.onSelectMarker?.(marker.key)}
-            className="grid size-10 place-items-center rounded-full bg-[#0d1428] text-white shadow-[0_6px_16px_rgba(20,32,80,0.35)] hover:bg-[#008eff] group-data-[far]/labels:size-7"
+            className={cn(
+              "grid size-10 place-items-center rounded-full shadow-[0_6px_16px_rgba(20,32,80,0.3)] outline-2 outline-white group-data-[far]/labels:size-7",
+              colors,
+            )}
           >
             <Icon
               className="size-5 group-data-[far]/labels:size-4"
@@ -213,17 +209,23 @@ export function Labels({
 
       {people.map((person) => {
         const isViewer = person.id === viewerId;
+        const isFocused = person.id === focusedPersonId;
         return (
           <Floating
             key={person.id}
             runtime={runtime}
             id={`person ${person.id}`}
-            rank={isViewer ? 1 : 3}
+            rank={isFocused ? 1 : isViewer ? 2 : 3}
+            guardsFace={isFocused}
             anchor={(target) => {
               const walker = runtime.walkers.get(person.id);
-              if (!walker || walker.presence < 0.5 || !isNear()) return false;
+              if (!walker || walker.size < 0.5) return false;
+              const near = walker.office ? NEAR_OFFICE : NEAR;
+              if (!isFocused && runtime.view.scale > 1 / near) return false;
               target.x = walker.x;
-              target.y = walker.y + 2.05;
+              // Over a party hat, too.
+              target.y =
+                walker.y + (person.occasion === "birthday" ? 2.4 : 2.05);
               target.z = walker.z;
               return true;
             }}
@@ -305,6 +307,8 @@ function Floating({
   id,
   anchor,
   rank = 0,
+  shift = 0,
+  guardsFace = false,
   className,
   ...props
 }: ComponentProps<"button"> & {
@@ -312,12 +316,15 @@ function Floating({
   id: string;
   anchor: LabelEntry["anchor"];
   rank?: number;
+  shift?: number;
+  guardsFace?: boolean;
 }) {
   const button = useRef<HTMLButtonElement>(null);
   const entry = useRef<LabelEntry>(null);
 
   useLayoutEffect(() => {
-    if (entry.current) Object.assign(entry.current, { anchor, rank });
+    if (entry.current)
+      Object.assign(entry.current, { anchor, rank, shift, guardsFace });
   });
 
   // biome-ignore lint/correctness/useExhaustiveDependencies: the effect above keeps the anchor fresh
@@ -328,6 +335,8 @@ function Floating({
       element,
       anchor,
       rank,
+      shift,
+      guardsFace,
       width: element.offsetWidth,
       height: element.offsetHeight,
       left: 0,

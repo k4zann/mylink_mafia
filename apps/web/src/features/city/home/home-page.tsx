@@ -6,6 +6,7 @@ import { LogoutButton } from "@/features/auth/logout-button";
 import type { User } from "@/features/auth/session";
 import { type City, type Me, useCity, useMe } from "../api";
 import { Avatar } from "../avatar";
+import { Invitation } from "../character/invitation";
 import { useWide } from "../panels/use-wide";
 import { AttendanceCard, WorkdayCard } from "./attendance-card";
 import { CityPreview, Coin } from "./city-preview";
@@ -16,6 +17,7 @@ import { CharacterBanner, ProfileCard } from "./profile-card";
 import { ServicesGrid } from "./services-grid";
 import { HomeShell, type HomeTab } from "./shell";
 import { TasksCard } from "./tasks-card";
+import { WaitingCard } from "./waiting-card";
 
 export function HomePage({
   user,
@@ -100,11 +102,14 @@ function Content({
   tab: HomeTab | null;
 }) {
   const team = city.teams.find((team) => team.id === me?.person.team_id);
-  const visitor = !me && (
-    <p className={`${CARD} p-4 text-pretty text-[#757575]`}>
-      Вы пока не живёте в городе, поэтому задач и отметок о приходе здесь нет.
-      Город можно посмотреть.
-    </p>
+  // Without a character there is nothing of their own to show; without a team, little.
+  const visitor = me ? (
+    !team && <WaitingCard className="rounded-2xl" />
+  ) : (
+    <Invitation className="rounded-2xl">
+      Пока вы в гостях. С персонажем здесь появятся ваши задачи, график и
+      коллеги.
+    </Invitation>
   );
   const profile = (
     <ProfileCard
@@ -114,7 +119,7 @@ function Content({
       email={me?.email ?? user.email}
       person={me?.person}
     >
-      {me && <CharacterBanner />}
+      <CharacterBanner created={Boolean(me)} />
     </ProfileCard>
   );
   const preview = <CityPreview city={city} me={me} team={team} />;

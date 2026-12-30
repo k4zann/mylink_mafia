@@ -3,6 +3,7 @@ import { shade } from "./avatar-colors";
 const TORSO = "M30 100V79q0-9 9-9h22q9 0 9 9v21z";
 const WHITE = "#f7f9fc";
 const NAVY = "#25304a";
+const GOLD = "#e2a92c";
 
 type OutfitProps = { outfit: string; color: string; skin: string };
 
@@ -49,16 +50,21 @@ export function Outfit({ outfit, color, skin }: OutfitProps) {
       );
     case "suit":
       return (
-        <>
-          <Arms color={shade(NAVY, -0.25)} />
-          <path d={TORSO} fill={NAVY} />
-          <path d="M39.5 70h21L50 96z" fill={WHITE} />
+        <Suit cloth={NAVY} lapels={shade(NAVY, 0.18)}>
           <path d="M47 72h6l-1.5 5 3 14-4.5 6-4.5-6 3-14z" fill={color} />
+        </Suit>
+      );
+    case "gold_jacket":
+      return (
+        <Suit cloth={GOLD} lapels="#c98a14">
+          <path d="M50 74.5l-7-3.5v8zM50 74.5l7-3.5v8z" fill={NAVY} />
+          <circle cx="50" cy="75" r="1.8" fill={shade(NAVY, 0.2)} />
           <path
-            d="M39 69l-5 8 5 3-2 3 13 16-8-28zM61 69l5 8-5 3 2 3-13 16 8-28z"
-            fill={shade(NAVY, 0.18)}
+            d="M37.5 82l1.6 3.3 3.6.5-2.6 2.5.6 3.6-3.2-1.7-3.2 1.7.6-3.6-2.6-2.5 3.6-.5z"
+            fill={WHITE}
           />
-        </>
+          <path d="M60 86.5l2-2 2 2 2-2v4h-6z" fill={color} />
+        </Suit>
       );
     case "vest":
       return (
@@ -124,6 +130,30 @@ export function Outfit({ outfit, color, skin }: OutfitProps) {
         </>
       );
   }
+}
+
+/** A jacket over a white shirt. The children are its tie and pins. */
+function Suit({
+  cloth,
+  lapels,
+  children,
+}: {
+  cloth: string;
+  lapels: string;
+  children: React.ReactNode;
+}) {
+  return (
+    <>
+      <Arms color={shade(cloth, -0.25)} />
+      <path d={TORSO} fill={cloth} />
+      <path d="M39.5 70h21L50 96z" fill={WHITE} />
+      <path
+        d="M39 69l-5 8 5 3-2 3 13 16-8-28zM61 69l5 8-5 3 2 3-13 16 8-28z"
+        fill={lapels}
+      />
+      {children}
+    </>
+  );
 }
 
 function Arms({ color }: { color: string }) {

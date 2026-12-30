@@ -7,13 +7,13 @@ import {
   type TeamPlace,
   teamSpot,
 } from "./layout";
-import type { CitySceneProps } from "./types";
 
 export type Placement = Spot & {
   /** Changes only when the person has to go somewhere else. */
   key: string;
   place: SharedPlace | TeamPlace;
-  /** The seat's number in a shared place. */
+  teamId: number | null;
+  /** The person's own seat in the team's office, wherever they are now. */
   seat: number;
 };
 
@@ -21,7 +21,6 @@ type Input = {
   people: Person[];
   /** Team keys by id. */
   teamKeys: Map<number, string>;
-  visits: CitySceneProps["visits"];
   celebration: boolean;
   viewerId: number | null;
   /** Where people are now. They keep their seats while the place is the same. */
@@ -32,17 +31,16 @@ const GUESTS = new Set(["working", "meeting", "on_break", "away"]);
 
 /** Where a person should be, or null when nobody should see them. */
 function placeOf(
-  person: Person,
-  { visits, celebration, viewerId }: Input,
+  { id, status, team_id }: Person,
+  { celebration, viewerId }: Input,
 ): SharedPlace | TeamPlace | null {
-  const isViewer = person.id === viewerId;
-  if (person.status === "off_work") return null;
-  if (person.status === null && !isViewer) return null;
-  if (celebration && (isViewer || GUESTS.has(person.status ?? "")))
+  const isViewer = id === viewerId;
+  if (status === "off_work" || (status === null && !isViewer)) return null;
+  if (celebration && (isViewer || GUESTS.has(status ?? "")))
     return "celebration";
-  const visit = visits?.[person.id];
-  if (visit) return visit === "team" ? "doorstep" : visit;
-  switch (person.status) {
+  // Somebody new waits in the square until an admin gives them a team.
+  if (team_id === null && status !== "vacation") return "square";
+  switch (status) {
     case "working":
       return "desk";
     case "meeting":
@@ -58,52 +56,75 @@ function placeOf(
   }
 }
 
-const isShared = (place: SharedPlace | TeamPlace): place is SharedPlace =>
-  place in SHARED_SPOTS;
+const isInOffice = (place: SharedPlace | TeamPlace): place is TeamPlace =>
+  place === "desk" || place === "meeting";
+
+/** Gives every member a number in their team. Nobody moves when others join. */
+function numberMembers(people: Person[], previous: Input["previous"]) {
+  const seats = new Map<number, number>();
+  const taken = new Set<string>();
+  for (const { id, team_id } of people) {
+    const before = previous?.get(id);
+    if (!before || before.teamId !== team_id) continue;
+    seats.set(id, before.seat);
+    taken.add(`${team_id} ${before.seat}`);
+  }
+  for (const { id, team_id } of people) {
+    if (seats.has(id)) continue;
+    let seat = 0;
+    while (taken.has(`${team_id} ${seat}`)) seat++;
+    seats.set(id, seat);
+    taken.add(`${team_id} ${seat}`);
+  }
+  return seats;
+}
 
 /** Gives everybody visible a place of their own. */
 export function placePeople(input: Input): Map<number, Placement> {
-  const { people, teamKeys, previous } = input;
+  const { teamKeys, previous } = input;
+  const people = [...input.people].sort((a, b) => a.id - b.id);
+  const seats = numberMembers(people, previous);
   const result = new Map<number, Placement>();
   const taken = new Set<string>();
-  const waiting: { id: number; place: SharedPlace }[] = [];
-  const membersSeen = new Map<number, number>();
+  const waiting: { person: Person; place: SharedPlace; seat: number }[] = [];
 
-  for (const person of [...people].sort((a, b) => a.id - b.id)) {
-    const seat = membersSeen.get(person.team_id) ?? 0;
-    membersSeen.set(person.team_id, seat + 1);
+  for (const person of people) {
     const place = placeOf(person, input);
     if (!place) continue;
-    if (!isShared(place)) {
-      const team = teamKeys.get(person.team_id);
-      if (!team || !(team in TEAM_CELLS)) continue;
+    const { id, team_id: teamId } = person;
+    const seat = seats.get(id) ?? 0;
+    if (isInOffice(place)) {
+      const team = teamKeys.get(teamId ?? 0) ?? "";
+      if (!(team in TEAM_CELLS)) continue;
       const key = `${team} ${place} ${seat}`;
-      result.set(person.id, {
-        ...teamSpot(team, place, seat),
-        key,
-        place,
-        seat,
-      });
+      const spot = teamSpot(team, place, seat);
+      result.set(id, { ...spot, key, place, teamId, seat });
       continue;
     }
-    const before = previous?.get(person.id);
+    const before = previous?.get(id);
     if (before?.place === place) {
-      result.set(person.id, before);
+      result.set(id, { ...before, teamId, seat });
       taken.add(before.key);
     } else {
-      waiting.push({ id: person.id, place });
+      waiting.push({ person, place, seat });
     }
   }
 
-  for (const { id, place } of waiting) {
+  for (const { person, place, seat } of waiting) {
     const spots = SHARED_SPOTS[place];
-    let seat = 0;
-    while (seat < spots.length && taken.has(`${place} ${seat}`)) seat++;
-    const key = `${place} ${seat}`;
+    let free = 0;
+    while (free < spots.length && taken.has(`${place} ${free}`)) free++;
+    const key = `${place} ${free}`;
     taken.add(key);
     // A full place is not expected; latecomers then stand close to somebody.
-    const spot = spots[seat % spots.length];
-    result.set(id, { ...spot, key, place, seat });
+    const spot = spots[free % spots.length];
+    result.set(person.id, {
+      ...spot,
+      key,
+      place,
+      teamId: person.team_id,
+      seat,
+    });
   }
   return result;
 }

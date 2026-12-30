@@ -13,8 +13,9 @@ import {
 } from "../layout";
 import { ROADS } from "../walk";
 import { roundedRect, sweepGeometry, transformOutline } from "./geometry";
-import { bench, lamp, pine, planter, roundTree, seededRandom } from "./nature";
+import { bench, lamp, pine, planter, roundTree } from "./nature";
 import { CLAY, ROAD, ROAD_LINE, TERRAIN, TERRAIN_STEP } from "./palette";
+import { seededRandom } from "./random";
 import { Shapes } from "./shapes";
 
 const SEA = -1.5;

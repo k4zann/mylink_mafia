@@ -127,20 +127,24 @@ export function ProfileCard({
 }
 
 /** The blue strip in the profile that leads to the character. */
-export function CharacterBanner() {
+export function CharacterBanner({ created }: { created: boolean }) {
   return (
     <div className="mt-4 flex items-center gap-4 rounded-[22px] bg-[#e8f3ff] p-4 max-sm:flex-col max-sm:items-stretch">
       <div className="min-w-0 flex-1">
-        <p className="font-semibold">Ваш персонаж живёт в MyCity</p>
+        <p className="font-semibold">
+          {created
+            ? "Ваш персонаж живёт в MyCity"
+            : "Создайте своего персонажа"}
+        </p>
         <p className="text-[13px] text-[#0a4676]">
           Имя, должность и команда берутся из профиля, меняется только внешность
         </p>
       </div>
       <Link
-        href="/city/growth"
+        href="/city/character"
         className="grid h-9 place-items-center rounded-full bg-brand px-5 font-medium whitespace-nowrap text-white outline-none hover:bg-[#0680e0] focus-visible:ring-3 focus-visible:ring-brand/40"
       >
-        Изменить внешность
+        {created ? "Изменить внешность" : "Создать"}
       </Link>
     </div>
   );

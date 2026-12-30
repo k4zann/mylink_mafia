@@ -43,7 +43,7 @@ export function WorkdayCard({
         <div>
           <h1 className={HEADING}>{formatDay(now)}</h1>
           <p className="text-[13px] text-[#757575]">
-            {hours ? `График работы: ${hours}` : "Сегодня смены нет"}
+            {hours ? `График работы: ${hours}` : "Свободный график"}
           </p>
         </div>
       </div>

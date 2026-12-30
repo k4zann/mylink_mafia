@@ -94,11 +94,10 @@ function Stage() {
 
 function Actor({ person, still }: { person: CharacterLook; still: boolean }) {
   const group = useRef<Group>(null);
+  // Without the party hat, which would not fit under the picture's top.
+  const look = { appearance: person.appearance, look: person.look };
   // biome-ignore lint/correctness/useExhaustiveDependencies: equal looks from newer data keep the geometry
-  const geometry = useMemo(
-    () => characterGeometry(person, 5),
-    [lookKey(person)],
-  );
+  const geometry = useMemo(() => characterGeometry(look, 5), [lookKey(look)]);
   // biome-ignore lint/correctness/useExhaustiveDependencies: the rig stays when the clothes change
   const rig = useMemo(() => new CharacterRig(geometry, 1), []);
   useDisposed(geometry);

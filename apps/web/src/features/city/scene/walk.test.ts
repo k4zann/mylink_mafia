@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  AISLE,
   cellAt,
   cellCenter,
   GRID,
@@ -55,6 +56,14 @@ describe("findWalk", () => {
     const center = cellCenter(TEAM_CELLS.myteam);
     const outside = steps(path).find((point) => officeAt(point) === null);
     expect(outside?.x).toBeGreaterThan(center.x);
+  });
+
+  it("goes between the garden and the room through the door", () => {
+    const center = cellCenter(TEAM_CELLS.myteam);
+    const garden = { x: center.x + 4.85, z: center.z - 0.8 };
+    const path = steps(findWalk(garden, teamSpot("myteam", "meeting", 0)));
+    const entered = path.find((point) => officeAt(point) !== null);
+    expect(entered?.z).toBeCloseTo(center.z + AISLE);
   });
 
   it("stays inside when the person only changes seats", () => {

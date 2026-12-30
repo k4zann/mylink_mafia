@@ -1,18 +1,16 @@
-import type { QuestKey } from "../api";
 import type { PlaceKey } from "../scene";
 
 /** The open panel lives in the address of /city, so links and Back work. */
 export type TeamTab = "now" | "goals" | "shop";
-export type RankingTab = "score" | "growth";
 export type CityPanel =
   | { kind: "team"; key: string; tab: TeamTab }
   | { kind: "person"; id: number }
   | { kind: "place"; place: PlaceKey }
-  | { kind: "quest"; quest: QuestKey }
-  | { kind: "ranking"; tab: RankingTab };
+  /** The news of today, and the goal of the whole company. */
+  | { kind: "news" }
+  | { kind: "goal" };
 
 const TEAM_TABS: readonly string[] = ["now", "goals", "shop"];
-const QUESTS: readonly string[] = ["coffee", "question", "role"];
 const PLACES: readonly string[] = [
   "square",
   "cafe",
@@ -42,14 +40,9 @@ export function readPanel(query: {
   const place = query.get("place") ?? "";
   if (PLACES.includes(place))
     return { kind: "place", place: place as PlaceKey };
-  const quest = query.get("quest") ?? "";
-  if (QUESTS.includes(quest))
-    return { kind: "quest", quest: quest as QuestKey };
-  if (query.get("view") !== "ranking") return null;
-  return {
-    kind: "ranking",
-    tab: query.get("tab") === "growth" ? "growth" : "score",
-  };
+  const panel = query.get("panel");
+  if (panel === "news" || panel === "goal") return { kind: panel };
+  return null;
 }
 
 export function teamHref(key: string, tab: TeamTab = "now") {
@@ -58,8 +51,7 @@ export function teamHref(key: string, tab: TeamTab = "now") {
   return `/city?${query}`;
 }
 
-export const rankingHref = (tab: RankingTab) =>
-  tab === "growth" ? "/city?view=ranking&tab=growth" : "/city?view=ranking";
 export const personHref = (id: number) => `/city?person=${id}`;
 export const placeHref = (place: PlaceKey) => `/city?place=${place}`;
-export const questHref = (quest: QuestKey) => `/city?quest=${quest}`;
+export const NEWS_HREF = "/city?panel=news";
+export const GOAL_HREF = "/city?panel=goal";

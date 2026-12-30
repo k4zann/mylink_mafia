@@ -13,7 +13,8 @@ export default function RootLayout({
 }) {
   return (
     <html lang="ru" className="h-full antialiased">
-      <body className="flex min-h-full flex-col">
+      {/* Browser extensions add attributes to the body before React starts. */}
+      <body className="flex min-h-full flex-col" suppressHydrationWarning>
         <Providers>{children}</Providers>
       </body>
     </html>

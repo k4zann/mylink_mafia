@@ -3,7 +3,6 @@ import { Fragment, useEffect, useMemo, useRef } from "react";
 import type { BufferGeometry, Group, InstancedMesh, Mesh } from "three";
 import { cellCenter, PLACE_CELLS, PLACES, PLOT, PLOT_HEIGHT } from "../layout";
 import { clayMaterial } from "../model/material";
-import { CLAY } from "../model/palette";
 import {
   balloonGeometry,
   buildingSiteGeometry,
@@ -18,7 +17,6 @@ import {
   wheelGeometry,
 } from "../model/places";
 import { terrainGeometry } from "../model/terrain";
-import { leadersTexture } from "../model/textures";
 import type { Runtime } from "../runtime";
 import type { PlaceKey } from "../types";
 import { hideHand, showHand } from "./building";
@@ -84,7 +82,6 @@ const inDistrict: At = [DISTRICT.x, PLOT_HEIGHT, DISTRICT.z];
 /** The island with its shared places, and what company awards add to them. */
 export function Landmarks({
   awards,
-  leaders,
   still,
   runtime,
   onSelectPlace,
@@ -92,7 +89,6 @@ export function Landmarks({
   runtime: Runtime;
   /** Award keys joined with a space. */
   awards: string;
-  leaders: { name: string; score: number }[];
   still: boolean;
   onSelectPlace?: (place: PlaceKey) => void;
 }) {
@@ -109,7 +105,6 @@ export function Landmarks({
         version={sevenYears}
         at={inSquare}
       />
-      <LeadersBoard leaders={leaders} />
       {received.includes("record_year") && (
         <Built {...scene} create={goldenArchGeometry} at={inSquare} />
       )}
@@ -151,41 +146,6 @@ function PlaceTargets({ onSelect }: { onSelect: (place: PlaceKey) => void }) {
       })}
     </Fragment>
   ));
-}
-
-const BOARD: At = [SQUARE.x + 3.8, PLOT_HEIGHT, SQUARE.z - 3.8];
-
-/** The three best teams of the week on a board in the square. */
-function LeadersBoard({
-  leaders,
-}: {
-  leaders: { name: string; score: number }[];
-}) {
-  const invalidate = useThree((state) => state.invalidate);
-  const text = JSON.stringify(leaders);
-  const texture = useMemo(() => leadersTexture(JSON.parse(text)), [text]);
-  useDisposed(texture);
-  // biome-ignore lint/correctness/useExhaustiveDependencies: a still picture is drawn again with new leaders
-  useEffect(() => invalidate(), [invalidate, texture]);
-  if (leaders.length === 0) return null;
-  return (
-    <group position={BOARD} rotation-y={Math.PI / 4} scale={1.12}>
-      {[-1.15, 1.15].map((x) => (
-        <mesh key={x} position={[x, 0.75, -0.04]} castShadow>
-          <boxGeometry args={[0.1, 1.5, 0.1]} />
-          <meshLambertMaterial color={CLAY.deep} />
-        </mesh>
-      ))}
-      <mesh position={[0, 2.2, -0.02]} castShadow>
-        <boxGeometry args={[2.95, 2.25, 0.14]} />
-        <meshLambertMaterial color={CLAY.navy} />
-      </mesh>
-      <mesh position={[0, 2.2, 0.06]}>
-        <planeGeometry args={[2.75, 2.06]} />
-        <meshBasicMaterial map={texture} />
-      </mesh>
-    </group>
-  );
 }
 
 function NewDistrict(scene: { runtime: Runtime; still: boolean }) {

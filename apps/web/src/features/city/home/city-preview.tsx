@@ -1,7 +1,6 @@
 import { ArrowUpRightIcon } from "lucide-react";
 import Link from "next/link";
 import type { City, Me, Team } from "../api";
-import { leaders } from "../panels/city-view";
 import { CityScene } from "../scene";
 import { plural } from "../statuses";
 import { formatClock } from "./dates";
@@ -37,13 +36,11 @@ export function CityPreview({
           people={city.people}
           labels={{}}
           companyAwards={city.company_awards}
-          leaders={leaders(city.teams)}
           residents={city.residents}
           residentsGoal={city.residents_goal}
           celebration={city.celebration}
           night={false}
           viewerId={city.viewer_id}
-          viewerTeamId={city.viewer_team_id}
           focus={null}
         />
       </div>
@@ -81,12 +78,20 @@ export function CityPreview({
         </p>
       )}
       <Link
-        href="/city"
-        aria-label="Войти в MyCity"
+        href={me ? "/city" : "/city/character"}
+        aria-label={
+          me ? "Войти в MyCity" : "Создать персонажа и войти в MyCity"
+        }
         className="absolute inset-0 rounded-[28px] outline-none focus-visible:ring-3 focus-visible:ring-brand focus-visible:ring-inset"
       />
       <span className="pointer-events-none absolute top-4 right-4 inline-flex h-12 items-center gap-2 rounded-full bg-brand pr-4 pl-5 text-sm font-medium text-white transition-colors group-hover:bg-[#0680e0]">
-        Войти в город
+        {me ? (
+          "Войти в город"
+        ) : (
+          <>
+            Создать<span className="max-sm:hidden"> персонажа</span>
+          </>
+        )}
         <ArrowUpRightIcon
           className="size-5 transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5 motion-reduce:transition-none"
           aria-hidden

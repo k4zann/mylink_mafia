@@ -74,6 +74,9 @@ class LinkEntry(Base):
     id: Mapped[int] = mapped_column(primary_key=True)
     team_id: Mapped[int | None] = mapped_column(ForeignKey("teams.id"), index=True)
     user_id: Mapped[int | None] = mapped_column(ForeignKey("users.id"), index=True)
+    # MyCity's company goal that a person's links count towards. Null for a team's
+    # links, and for a person's links that wait for the next goal.
+    goal_id: Mapped[int | None] = mapped_column(ForeignKey("city_company_goals.id"), index=True)
     amount: Mapped[int]
     key: Mapped[str] = mapped_column(String(150), unique=True)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))

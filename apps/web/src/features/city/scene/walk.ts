@@ -6,11 +6,13 @@ import {
   cellCenter,
   cellIndex,
   GRID,
+  OFFICE,
   officeAt,
   PLACE_CELLS,
   PLOT,
   type Point,
   TEAM_CELLS,
+  wayToAisle,
 } from "./layout";
 
 /**
@@ -115,16 +117,24 @@ const distance = (a: Point, b: Point) => Math.hypot(a.x - b.x, a.z - b.z);
 
 /** Inside an office people step into the aisle first and then go to the door. */
 function wayOut(from: Point): Point[] {
-  if (!officeAt(from)) return [];
-  const cell = cellAt(from);
-  return cell ? [{ x: from.x, z: cellCenter(cell).z + AISLE }] : [];
+  const cell = officeAt(from) && cellAt(from);
+  if (!cell) return [];
+  const center = cellCenter(cell);
+  return wayToAisle({ x: from.x - center.x, z: from.z - center.z }).map(
+    ({ x, z }) => ({ x: x + center.x, z: z + center.z }),
+  );
 }
+
+const doorstep = (cell: Cell): Point => {
+  const center = cellCenter(cell);
+  return { x: center.x + OFFICE + 0.4, z: center.z + AISLE };
+};
 
 /** The graph's points that can be reached directly, with the distance to each. */
 function entries(from: Point): Map<number, number> {
   const cell = cellAt(from);
   if (cell) {
-    const exit = wayOut(from)[0] ?? from;
+    const exit = wayOut(from).at(-1) ?? from;
     return new Map(
       (graph.gates.get(cellIndex(cell)) ?? []).map((gate) => [
         gate,
@@ -145,7 +155,14 @@ export function findWalk(from: Point, to: Point): Point[] {
   const fromCell = cellAt(from);
   const toCell = cellAt(to);
   if (fromCell && toCell && cellIndex(fromCell) === cellIndex(toCell))
-    return [from, ...wayOut(from), ...wayOut(to), to];
+    return [
+      from,
+      ...wayOut(from),
+      // Between a room and its garden there is only the door.
+      ...(officeAt(from) === officeAt(to) ? [] : [doorstep(fromCell)]),
+      ...wayOut(to).reverse(),
+      to,
+    ];
 
   const { nodes } = graph;
   const reached = nodes.map(() => Number.POSITIVE_INFINITY);
@@ -179,7 +196,7 @@ export function findWalk(from: Point, to: Point): Point[] {
   const path: Point[] = [];
   for (let node = last; node >= 0; node = previous[node])
     path.unshift({ x: nodes[node].x, z: nodes[node].z });
-  return [from, ...wayOut(from), ...path, ...wayOut(to), to];
+  return [from, ...wayOut(from), ...path, ...wayOut(to).reverse(), to];
 }
 
 export const walkLength = (path: Point[]) =>

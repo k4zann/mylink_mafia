@@ -8,7 +8,7 @@ Items marked **(default)** were chosen while writing this spec and not discussed
 
 Employees do not know what they must do to reach the next grade, and their growth is invisible to them and to the company.
 
-**Goal:** an employee sees their grade, the tasks that lead to the next one and the links they earned for them. The links are the same ones [MyCity](my-city.md) uses, so career growth dresses the character and helps the team's building.
+**Goal:** an employee sees their grade, the tasks that lead to the next one and the links they earned for them. The links are the same ones [MyCity](my-city.md) uses: a person's links count towards the company's goal there, or wait for the next goal when none is open.
 
 Grading is the career track. In the web app it takes the place of MyCity's skills and growth steps, which are no longer shown; MyCity's API, level, score and awards are unchanged.
 

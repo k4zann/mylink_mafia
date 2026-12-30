@@ -8,8 +8,8 @@ import {
   ShaderMaterial,
 } from "three";
 import { cellCenter, PLACE_CELLS, PLOT_HEIGHT } from "../layout";
-import { seededRandom } from "../model/nature";
 import { TOY } from "../model/palette";
+import { seededRandom } from "../model/random";
 import type { Runtime } from "../runtime";
 import { useDisposed } from "./use-disposed";
 

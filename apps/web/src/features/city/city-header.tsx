@@ -1,33 +1,39 @@
 "use client";
 
-import { Building2Icon, ChevronLeftIcon } from "lucide-react";
+import {
+  Building2Icon,
+  ChevronLeftIcon,
+  UserRoundPlusIcon,
+} from "lucide-react";
 import Link from "next/link";
-import { usePathname, useSearchParams } from "next/navigation";
+import { usePathname } from "next/navigation";
+import { canManageCity } from "@/features/auth/roles";
 import { cn } from "@/lib/utils";
-import { useMe } from "./api";
+import { type CompanyGoal, useCity, useMe } from "./api";
 import { Avatar } from "./avatar";
 import { Links } from "./links";
+import { GOAL_HREF } from "./panels/address";
+import { waitingPeople } from "./panels/city-view";
 import { HeaderTools } from "./panels/header-tools";
 import { CITY_COLORS } from "./panels/look";
 import { CityLink } from "./panels/navigation";
+import { ToastPlace } from "./panels/toast-place";
+import { useUser } from "./panels/use-user";
 
 /** MyCity's own bar. It floats over the city, so its three parts are separate pills. */
 export function CityHeader() {
   const pathname = usePathname();
-  const ranking = useSearchParams().get("view") === "ranking";
   const me = useMe().data;
+  const user = useUser().data;
+  const city = useCity().data;
+  const waiting = city ? waitingPeople(city.people).length : 0;
   const awardsReady = me?.awards.some((award) => award.state === "ready");
 
   const tabs = [
     {
       href: "/city",
       label: "Город",
-      current: pathname === "/city" && !ranking,
-    },
-    {
-      href: "/city?view=ranking",
-      label: "Рейтинг",
-      current: pathname === "/city" && ranking,
+      current: pathname === "/city",
     },
     {
       href: "/city/achievements",
@@ -35,11 +41,26 @@ export function CityHeader() {
       current: pathname === "/city/achievements",
       dot: awardsReady,
     },
-    {
-      href: "/city/growth",
-      label: "Мой рост",
-      current: pathname === "/city/growth",
-    },
+    // Guests have no character to grow.
+    ...(me === null
+      ? []
+      : [
+          {
+            href: "/city/growth",
+            label: "Мой рост",
+            current: pathname === "/city/growth",
+          },
+        ]),
+    ...(user && canManageCity(user)
+      ? [
+          {
+            href: "/city/admin",
+            label: "Админ",
+            current: pathname === "/city/admin",
+            count: waiting,
+          },
+        ]
+      : []),
   ];
 
   return (
@@ -57,7 +78,7 @@ export function CityHeader() {
         >
           <ChevronLeftIcon className="size-5" />
         </Link>
-        <span className="grid size-8 place-items-center rounded-full bg-primary text-primary-foreground max-[24rem]:hidden">
+        <span className="grid size-8 place-items-center rounded-full bg-primary text-primary-foreground max-[28rem]:hidden">
           <Building2Icon className="size-4" aria-hidden />
         </span>
         <span className="ml-1 font-semibold tracking-tight">MyCity</span>
@@ -72,7 +93,7 @@ export function CityHeader() {
             href={tab.href}
             aria-current={tab.current ? "page" : undefined}
             className={cn(
-              "flex h-10 shrink-0 items-center gap-1.5 rounded-full px-2.5 text-sm font-medium outline-none hover:bg-muted focus-visible:ring-3 focus-visible:ring-ring sm:px-4",
+              "flex h-10 shrink-0 items-center gap-1.5 rounded-full px-2 text-sm font-medium outline-none hover:bg-muted focus-visible:ring-3 focus-visible:ring-ring sm:px-4",
               tab.current &&
                 "bg-primary text-primary-foreground hover:bg-primary",
             )}
@@ -83,25 +104,60 @@ export function CityHeader() {
                 <span className="sr-only">Есть награда</span>
               </span>
             )}
+            {tab.count !== undefined && tab.count > 0 && (
+              <span className="grid h-5 min-w-5 place-items-center rounded-full bg-[#d5291a] px-1.5 text-xs font-bold text-white tabular-nums">
+                <span className="sr-only">ждут команду: </span>
+                {tab.count}
+              </span>
+            )}
           </CityLink>
         ))}
       </nav>
       <div
         data-header-tools
-        className="flex h-12 items-center gap-1 justify-self-end rounded-full bg-card px-1.5 shadow-sm"
+        className="flex h-12 items-center gap-1 justify-self-end rounded-full bg-card px-1.5 shadow-sm max-[24rem]:gap-0"
       >
         <HeaderTools />
+        {city?.goal && <HeaderGoal goal={city.goal} />}
         {me && (
           <Link
             href="/city/growth"
-            aria-label={`Мой персонаж, ${me.links} линков`}
-            className="flex h-9 items-center gap-2.5 rounded-full pl-2.5 outline-none hover:bg-muted focus-visible:ring-3 focus-visible:ring-ring"
+            aria-label="Мой персонаж"
+            className="shrink-0 rounded-full outline-none focus-visible:ring-3 focus-visible:ring-ring"
           >
-            <Links amount={me.links} />
             <Avatar person={me.person} className="size-9 rounded-full" />
           </Link>
         )}
+        {me === null && pathname !== "/city/character" && (
+          <Link
+            href="/city/character"
+            className="flex h-9 items-center gap-2 rounded-full bg-primary px-3.5 text-sm font-medium text-primary-foreground outline-none hover:bg-primary/85 focus-visible:ring-3 focus-visible:ring-ring max-lg:w-9 max-lg:justify-center max-lg:px-0"
+          >
+            <UserRoundPlusIcon className="size-4.5" aria-hidden />
+            <span className="max-lg:sr-only">Создать персонажа</span>
+          </Link>
+        )}
       </div>
+      <ToastPlace />
     </header>
+  );
+}
+
+const number = new Intl.NumberFormat("ru");
+
+/** The company's goal: a percentage where there is little room. */
+function HeaderGoal({ goal }: { goal: CompanyGoal }) {
+  const [links, target] = [goal.links, goal.target].map(number.format);
+  // Rounded down, so that 100% always means reached.
+  const percent = Math.floor((goal.links / goal.target) * 100);
+  return (
+    <CityLink
+      href={GOAL_HREF}
+      aria-label={`Цель компании, ${goal.name.toLowerCase()}: собрано ${links} из ${target} линков`}
+      className="flex h-9 items-center rounded-full px-1.5 whitespace-nowrap outline-none hover:bg-muted focus-visible:ring-3 focus-visible:ring-ring max-[24rem]:hidden sm:px-2.5"
+    >
+      <Links amount={`${percent}%`} className="max-sm:text-sm xl:hidden" />
+      <Links amount={`${links} / ${target}`} className="max-xl:hidden" />
+    </CityLink>
   );
 }

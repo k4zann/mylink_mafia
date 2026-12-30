@@ -36,12 +36,9 @@ function Scene({
   teams,
   people,
   companyAwards,
-  leaders,
   celebration,
   night,
   viewerId,
-  viewerTeamId,
-  visits,
   focus,
   insets: { top = 0, right = 0, bottom = 0, left = 0 } = {},
   interactive = true,
@@ -88,7 +85,6 @@ function Scene({
   const isIndoors =
     focusedPerson !== undefined &&
     !celebration &&
-    !visits?.[focusedPerson.id] &&
     (focusedPerson.status === "working" || focusedPerson.status === "meeting");
   const openTeamId =
     focus?.kind === "team"
@@ -141,7 +137,6 @@ function Scene({
         <Landmarks
           runtime={runtime}
           awards={companyAwards.join(" ")}
-          leaders={leaders}
           still={still}
           onSelectPlace={interactive ? onSelectPlace : undefined}
         />
@@ -169,7 +164,6 @@ function Scene({
           runtime={runtime}
           people={people}
           teamKeys={teamKeys}
-          visits={visits}
           celebration={celebration}
           viewerId={viewerId}
           still={still}
@@ -183,7 +177,9 @@ function Scene({
         {interactive && sharpness > 1 && (
           <KeepPace onSlow={() => setSharpness((now) => now - 0.5)} />
         )}
-        {interactive && <LabelLayout runtime={runtime} layer={layer} />}
+        {interactive && (
+          <LabelLayout runtime={runtime} layer={layer} insets={insets} />
+        )}
       </Canvas>
       <div
         className={cn(
@@ -204,13 +200,13 @@ function Scene({
           people={people}
           companyAwards={companyAwards}
           viewerId={viewerId}
-          viewerTeamId={viewerTeamId}
           onSelectTeam={onSelectTeam}
           onSelectPerson={onSelectPerson}
           onSelectPlace={onSelectPlace}
           runtime={runtime}
           layer={layer}
           focusedTeamId={focus?.kind === "team" ? focus.teamId : null}
+          focusedPersonId={focus?.kind === "person" ? focus.personId : null}
         />
       )}
     </div>

@@ -1,6 +1,6 @@
 import type { LucideIcon } from "lucide-react";
 import type { ComponentProps } from "react";
-import { Button } from "@/components/ui/button";
+import { Button, buttonVariants } from "@/components/ui/button";
 import { Spinner } from "@/components/ui/spinner";
 import { cn } from "@/lib/utils";
 
@@ -20,6 +20,11 @@ export const POPOVER = cn(
 );
 
 /** The main button of a panel. White on brand is faint, so the text is large and bold. */
+export const MAIN_BUTTON = cn(
+  buttonVariants({ variant: "brand" }),
+  "h-11 w-full rounded-full px-5 text-base font-bold text-white",
+);
+
 export function MainButton({
   pending = false,
   className,
@@ -30,10 +35,7 @@ export function MainButton({
   return (
     <Button
       variant="brand"
-      className={cn(
-        "h-11 w-full rounded-full px-5 text-base font-bold text-white",
-        className,
-      )}
+      className={cn(MAIN_BUTTON, className)}
       disabled={disabled || pending}
       {...props}
     >

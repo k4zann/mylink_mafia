@@ -3,12 +3,20 @@
 import { ArrowUpRightIcon } from "lucide-react";
 import Link from "next/link";
 import { useState } from "react";
-import { type City, type Clothing, type Me, useCity, useMe } from "../api";
+import {
+  type City,
+  type Clothing,
+  cityActions,
+  type Me,
+  useCity,
+  useCityAction,
+  useMe,
+} from "../api";
+import { Invitation } from "../character/invitation";
 import { CityHeader } from "../city-header";
 import { CardSkeleton, GreyPage, LoadError, Panel } from "../home/parts";
-import { Links } from "../links";
 import { CharacterCard } from "./character-card";
-import { withItem } from "./look";
+import { type Look, withItem } from "./look";
 import { StatusSharing } from "./status-sharing";
 import { Wardrobe } from "./wardrobe";
 
@@ -35,13 +43,9 @@ function Content() {
     return me.data ? (
       <Growth city={city.data} me={me.data} />
     ) : (
-      <Panel className="mx-auto max-w-xl py-14 text-center text-balance sm:py-16">
-        <h2 className="text-lg font-semibold">Персонажа пока нет</h2>
-        <p className="mt-1 text-sm text-muted-foreground">
-          Он появится, когда вас добавят в команду. Тогда здесь будет ваш
-          гардероб.
-        </p>
-      </Panel>
+      <Invitation className="mx-auto max-w-2xl" title="Персонажа пока нет">
+        Создайте его, и здесь появится ваш гардероб.
+      </Invitation>
     );
   const failed = [city, me].filter((query) => query.isError);
   if (failed.length > 0)
@@ -62,13 +66,15 @@ function Content() {
 }
 
 function Growth({ city, me }: { city: City; me: Me }) {
-  // An item the character tries on before it is worn or bought.
-  const [trying, setTrying] = useState<Clothing | null>(null);
-  const { look } = me.person;
-  const person = {
-    ...me.person,
-    look: trying ? withItem(look, trying) : look,
-  };
+  const wear = useCityAction(cityActions.wear, { quiet: true });
+  // The clothes change at once; an error changes them back.
+  const [nextLook, setNextLook] = useState<Look | null>(null);
+  const person = { ...me.person, look: nextLook ?? me.person.look };
+
+  function putOn(item: Pick<Clothing, "slot" | "key">) {
+    setNextLook(withItem(person.look, item));
+    wear.mutate(item.key, { onSettled: () => setNextLook(null) });
+  }
 
   return (
     <div className={COLUMNS}>
@@ -76,17 +82,13 @@ function Growth({ city, me }: { city: City; me: Me }) {
         me={me}
         person={person}
         team={city.teams.find((team) => team.id === me.person.team_id)}
-        trying={trying && !trying.owned ? trying.name : null}
       />
       <div className="grid min-w-0 gap-3 md:gap-4">
         <Panel className="sm:p-7" aria-labelledby="wardrobe">
-          <div className="mb-5 flex items-center justify-between gap-3">
-            <h2 id="wardrobe" className="text-xl font-medium tracking-tight">
-              Гардероб
-            </h2>
-            <Links amount={me.links} className="text-base" />
-          </div>
-          <Wardrobe me={me} trying={trying} onTry={setTrying} />
+          <h2 id="wardrobe" className="mb-5 text-xl font-medium tracking-tight">
+            Гардероб
+          </h2>
+          <Wardrobe person={person} clothes={me.clothes} onWear={putOn} />
         </Panel>
         {/* Skills and their steps gave way to grades, which have a page of their own. */}
         <Link

@@ -34,6 +34,10 @@ export type LabelEntry = {
   anchor: (target: { x: number; y: number; z: number }) => boolean;
   /** Labels above 0 give way to others: the smaller number is placed first. */
   rank: number;
+  /** Moves it sideways by its own width, for labels that stand in a row. */
+  shift: number;
+  /** Other labels stay off the face under this one. */
+  guardsFace: boolean;
   width: number;
   height: number;
   /** Where it was last drawn. `lift` keeps it off other labels. */

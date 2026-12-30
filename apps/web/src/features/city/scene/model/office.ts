@@ -1,5 +1,14 @@
 import { shade } from "../../avatar-colors";
-import { AISLE, DESK_Z, DESKS, MEETING, OFFICE } from "../layout";
+import {
+  AISLE,
+  BAR,
+  BAR_STOOLS,
+  DESK_Z,
+  DESKS,
+  MEETING,
+  OFFICE,
+  POUF,
+} from "../layout";
 import { pine, roundTree } from "./nature";
 import { CLAY, GLASS, GLOW, TOY, teamAccent } from "./palette";
 import { Shapes, type Triple } from "./shapes";
@@ -85,15 +94,7 @@ function desk(s: Shapes, x: number, accent: string, index: number) {
     for (const side of [-1, 1])
       s.box([0.08, 0.6, 0.5], [side * 0.47, 0.3, 0], CLAY.shade);
     s.box([0.96, 0.34, 0.04], [0, 0.42, 0.27], CLAY.shade);
-    // The laptop's back is what the viewer sees, so it carries the colour.
-    s.slab([0.44, 0.03, 0.3], [0.06, 0.68, 0.02], "#c5d0ee", {
-      radius: 0.03,
-      bevel: 0.01,
-    });
-    s.pillow([0.44, 0.3, 0.03], [0.06, 0.85, 0.2], CLAY.navy, {
-      radius: 0.014,
-      turn: [0.22, 0, 0],
-    });
+    laptop(s, [0.06, 0.68, 0.02]);
     s.cylinder(
       0.055,
       0.12,
@@ -122,6 +123,31 @@ function desk(s: Shapes, x: number, accent: string, index: number) {
   });
 }
 
+/** The laptops' backs are what the viewer sees, so they carry the colour. */
+function laptop(s: Shapes, [x, y, z]: Triple) {
+  s.slab([0.44, 0.03, 0.3], [x, y, z], "#c5d0ee", {
+    radius: 0.03,
+    bevel: 0.01,
+  });
+  s.pillow([0.44, 0.3, 0.03], [x, y + 0.17, z + 0.18], CLAY.navy, {
+    radius: 0.014,
+    turn: [0.22, 0, 0],
+  });
+}
+
+/** A long table by the glass for those who have no desk of their own. */
+function bar(s: Shapes, accent: string) {
+  s.at([BAR.x, FLOOR, BAR.z], 0, () => {
+    s.slab([BAR.width, 0.08, 0.46], [0, 0.6, 0], "#ffffff", { radius: 0.12 });
+    for (const side of [-1, 1])
+      s.box([0.08, 0.6, 0.34], [side * (BAR.width / 2 - 0.2), 0.3, 0], accent);
+  });
+  for (const x of BAR_STOOLS) {
+    laptop(s, [x + 0.05, FLOOR + 0.68, BAR.z - 0.05]);
+    s.cylinder(0.24, 0.42, [x, FLOOR, BAR.stoolZ], accent, { bevel: 0.06 });
+  }
+}
+
 function lounge(s: Shapes, accent: string) {
   s.slab([2.5, 0.03, 1.5], [-1.9, FLOOR, -2.6], shade(accent, 0.72), {
     radius: 0.35,
@@ -142,6 +168,7 @@ function lounge(s: Shapes, accent: string) {
       turn: [-0.3, 0.2, 0],
     });
   });
+  s.cylinder(0.34, 0.34, [POUF.x, FLOOR, POUF.z], accent, { bevel: 0.1 });
   s.cylinder(0.42, 0.28, [-1.9, FLOOR, -2.2], "#ffffff", { bevel: 0.05 });
   s.slab([0.3, 0.05, 0.22], [-1.86, FLOOR + 0.28, -2.2], GLASS.blue, {
     radius: 0.02,
@@ -217,6 +244,7 @@ export function officeGeometry(key: string) {
   farWall(s, accent);
   lounge(s, accent);
   meetingCorner(s, accent);
+  bar(s, accent);
   counter(s);
   whiteboard(s, accent);
   DESKS.forEach((x, index) => {
@@ -226,8 +254,8 @@ export function officeGeometry(key: string) {
   roundTree(s, [-3.4, FLOOR + 0.2, 1.75], 0.46, TOY.mint);
   s.cylinder(0.24, 0.3, [0.35, FLOOR, -3.35], "#ffffff", { bevel: 0.05 });
   pine(s, [0.35, FLOOR + 0.2, -3.35], 0.5, "#7fd3b4");
-  s.cylinder(0.24, 0.3, [3.4, FLOOR, 0.15], "#ffffff", { bevel: 0.05 });
-  pine(s, [3.4, FLOOR + 0.2, 0.15], 0.46, "#7fd3b4");
+  s.cylinder(0.24, 0.3, [3.52, FLOOR, 0.15], "#ffffff", { bevel: 0.05 });
+  pine(s, [3.52, FLOOR + 0.2, 0.15], 0.4, "#7fd3b4");
   return s.build();
 }
 

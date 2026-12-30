@@ -16,14 +16,21 @@ export type TeamDetails = Schemas["TeamDetailsOut"];
 export type Person = Schemas["PersonOut"];
 export type Me = Schemas["MeOut"];
 export type Task = Schemas["TaskOut"];
-export type Quest = Schemas["QuestOut"];
-export type QuestKey = Schemas["QuestKey"];
+export type News = Schemas["NewsOut"];
+export type NewsDay = Schemas["NewsDayOut"];
+export type Reward = Schemas["RewardOut"];
+export type CompanyGoal = Schemas["CompanyGoalOut"];
+export type Thanks = Schemas["ThanksOut"];
+export type ThanksReason = Schemas["ThanksIn"]["reason"];
+export type Admin = Schemas["AdminOut"];
 export type Skill = Schemas["SkillOut"];
 export type Clothing = Schemas["ClothingOut"];
 export type Award = Schemas["AwardOut"];
 export type Notification = Schemas["NotificationOut"];
 export type Result = Schemas["ResultOut"];
 export type DemoAction = Schemas["DemoAction"];
+export type Appearance = Schemas["AppearanceIn"];
+export type Character = Schemas["CharacterIn"];
 export type WorkStatus = Schemas["WorkStatus"];
 
 /** Colleagues change the city too, so it is loaded again while a page is open. */
@@ -59,6 +66,20 @@ export const notificationsQuery = queryOptions({
   queryFn: () => unwrap(api.GET("/api/city/notifications")),
 });
 
+/** "Сегодня": the news of today and the previous workday. */
+export const newsQuery = queryOptions({
+  queryKey: ["city", "news"],
+  queryFn: () => unwrap(api.GET("/api/city/news")),
+  refetchInterval: REFRESH,
+});
+
+/** Only for admins; the API refuses everyone else. */
+export const adminQuery = queryOptions({
+  queryKey: ["city", "admin"],
+  queryFn: () => unwrap(api.GET("/api/city/admin")),
+  refetchInterval: REFRESH,
+});
+
 export const useCity = () => useQuery(cityQuery);
 export const useMe = () => useQuery(meQuery);
 
@@ -89,13 +110,10 @@ export const cityActions = {
         params: { path: { team_id: teamId } },
       }),
     ),
-  answerQuest: ({ quest, option }: { quest: QuestKey; option: number }) =>
-    unwrap(
-      api.POST("/api/city/quests/{quest}/answer", {
-        params: { path: { quest } },
-        body: { option },
-      }),
-    ),
+  thank: (body: Schemas["ThanksIn"]) =>
+    unwrap(api.POST("/api/city/thanks", { body })),
+  wish: (body: Schemas["WishIn"]) =>
+    unwrap(api.POST("/api/city/wishes", { body })),
   completeStep: (stepKey: string) =>
     unwrap(
       api.POST("/api/city/steps/{step_key}/complete", {
@@ -108,17 +126,31 @@ export const cityActions = {
         params: { path: { award_id: awardId } },
       }),
     ),
-  buyClothing: (item: string) =>
-    unwrap(
-      api.POST("/api/city/clothes/{item}/buy", { params: { path: { item } } }),
-    ),
   wear: (item: string) =>
     unwrap(api.PUT("/api/city/me/look", { body: { item } })),
+  createCharacter: (body: Schemas["CharacterIn"]) =>
+    unwrap(api.POST("/api/city/me", { body })),
+  changeAppearance: (body: Schemas["AppearanceIn"]) =>
+    unwrap(api.PUT("/api/city/me/appearance", { body })),
   shareStatus: (shares: boolean) =>
     unwrap(
       api.PUT("/api/city/me/sharing", { body: { shares_status: shares } }),
     ),
   readNotifications: () => unwrap(api.POST("/api/city/notifications/read")),
+  setTeam: ({ personId, teamId }: { personId: number; teamId: number }) =>
+    unwrap(
+      api.PUT("/api/city/admin/people/{person_id}/team", {
+        params: { path: { person_id: personId } },
+        body: { team_id: teamId },
+      }),
+    ),
+  startCompanyGoal: (reward: string) =>
+    unwrap(api.POST("/api/city/admin/goal", { body: { reward } })),
+  giveCompanyGoal: () => unwrap(api.POST("/api/city/admin/goal/give")),
+  nameEmployeeOfMonth: (body: Schemas["EmployeeOfMonthIn"]) =>
+    unwrap(api.PUT("/api/city/admin/employee-of-month", { body })),
+  addNews: (body: Schemas["NewsIn"]) =>
+    unwrap(api.POST("/api/city/admin/news", { body })),
   demo: ({ action, teamId }: { action: DemoAction; teamId?: number }) =>
     unwrap(
       api.POST("/api/city/demo/{action}", {

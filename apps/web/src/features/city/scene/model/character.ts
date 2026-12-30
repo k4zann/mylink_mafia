@@ -4,7 +4,8 @@ import { lookColor, shade } from "../../avatar-colors";
 import { CLAY, TOY } from "./palette";
 import { Shapes, type Triple } from "./shapes";
 
-export type CharacterLook = Pick<Person, "appearance" | "look">;
+export type CharacterLook = Pick<Person, "appearance" | "look"> &
+  Partial<Pick<Person, "occasion">>;
 
 /** The moving parts of a character, in the order of its skeleton. */
 export const BONES = {
@@ -29,6 +30,7 @@ export const JOINTS: Record<keyof typeof BONES, Triple> = {
 const PANTS = "#2f3c53";
 const SHOES = "#f1f3f9";
 const INK = "#1d2333";
+const GOLD = { cloth: "#f0b429", lapel: "#c4831a" } as const;
 const NIGHT_SHINE = 0.24;
 
 type Outfit = {
@@ -53,6 +55,38 @@ function badge(s: Shapes, [x, y, z]: Triple = [0.13, 0.76, 0.188]) {
     steps: 1,
   });
   s.box([0.14, 0.045, 0.028], [x, y + 0.025, z + 0.001], TOY.blue);
+}
+
+/** A jacket with a shirt and lapels; what else is on it differs. */
+function jacketTorso(
+  s: Shapes,
+  jacket: string,
+  lapel: string,
+  pocket: string,
+  steps: number,
+) {
+  plainTorso(s, jacket, steps);
+  s.pillow([0.22, 0.42, 0.03], [0, 0.88, 0.175], "#ffffff", {
+    radius: 0.012,
+    steps: 1,
+  });
+  for (const side of [-1, 1])
+    s.pillow([0.12, 0.42, 0.03], [side * 0.145, 0.88, 0.19], lapel, {
+      radius: 0.012,
+      steps: 1,
+      turn: [0, 0, side * -0.18],
+    });
+  s.box([0.1, 0.05, 0.015], [0.19, 0.94, 0.215], pocket);
+}
+
+function star(s: Shapes, at: Triple, size: number, color: string) {
+  for (let index = 0; index < 5; index++)
+    s.at(at, [0, 0, (index * Math.PI * 2) / 5], () => {
+      s.cone(0.042 * size, 0.11 * size, [0, 0, 0], color, {
+        steps: 4,
+        scale: [1, 1, 0.35],
+      });
+    });
 }
 
 function outfit(kind: string, color: string, skin: string, steps: number) {
@@ -147,11 +181,7 @@ function outfit(kind: string, color: string, skin: string, steps: number) {
       legs: "#26324e",
       shoes: "#151b2b",
       torso(s) {
-        plainTorso(s, "#26324e", steps);
-        s.pillow([0.22, 0.42, 0.03], [0, 0.88, 0.175], "#ffffff", {
-          radius: 0.012,
-          steps: 1,
-        });
+        jacketTorso(s, "#26324e", "#3a4a70", color, steps);
         s.pillow([0.08, 0.34, 0.03], [0, 0.88, 0.195], color, {
           radius: 0.012,
           steps: 1,
@@ -160,13 +190,29 @@ function outfit(kind: string, color: string, skin: string, steps: number) {
           radius: 0.014,
           steps: 1,
         });
+      },
+    },
+    // Only the employee of the month wears it.
+    gold_jacket: {
+      sleeves: GOLD.cloth,
+      cuffs: GOLD.cloth,
+      legs: "#26324e",
+      shoes: "#151b2b",
+      torso(s) {
+        jacketTorso(s, GOLD.cloth, GOLD.lapel, color, steps);
+        s.pillow([0.6, 0.07, 0.38], [0, 0.57, 0], GOLD.lapel, {
+          radius: 0.03,
+        });
+        // A bow tie, and a star where others wear their badge.
         for (const side of [-1, 1])
-          s.pillow([0.12, 0.42, 0.03], [side * 0.145, 0.88, 0.19], "#3a4a70", {
-            radius: 0.012,
-            steps: 1,
-            turn: [0, 0, side * -0.18],
+          s.pillow([0.1, 0.1, 0.05], [side * 0.055, 1.0, 0.205], CLAY.ink, {
+            radius: 0.02,
+            turn: [0, 0, (side * Math.PI) / 4],
           });
-        s.box([0.1, 0.05, 0.015], [0.19, 0.94, 0.215], color);
+        s.sphere(0.03, [0, 1.0, 0.225], CLAY.ink, { steps: 8 });
+        star(s, [-0.2, 0.93, 0.215], 0.95, "#ffffff");
+        for (const y of [0.66, 0.76])
+          s.sphere(0.022, [0, y, 0.2], GOLD.lapel, { steps: 8 });
       },
     },
     vest: {
@@ -207,13 +253,7 @@ function outfit(kind: string, color: string, skin: string, steps: number) {
           steps: 20,
           bevel: 0.01,
         });
-        for (let index = 0; index < 5; index++)
-          s.at([0, 0.86, 0.2], [0, 0, (index * Math.PI * 2) / 5], () => {
-            s.cone(0.042, 0.11, [0, 0, 0], TOY.gold, {
-              steps: 4,
-              scale: [1, 1, 0.35],
-            });
-          });
+        star(s, [0, 0.86, 0.2], 1, TOY.gold);
         s.at([0, 1.04, -0.2], [0.17, 0, 0], () => {
           s.pillow([0.6, 0.86, 0.05], [0, -0.42, 0], cape, {
             radius: 0.024,
@@ -227,7 +267,14 @@ function outfit(kind: string, color: string, skin: string, steps: number) {
   return outfits[kind] ?? outfits.tshirt;
 }
 
-function hair(s: Shapes, kind: string, color: string, steps: number) {
+/** `covered` hair leaves room for a cap: curls and a bun stay below it. */
+function hair(
+  s: Shapes,
+  kind: string,
+  color: string,
+  steps: number,
+  covered: boolean,
+) {
   const light = shade(color, 0.08);
   const cap = (height = 0.2) => {
     s.pillow([0.64, height, 0.6], [0, 1.62, -0.02], color, {
@@ -258,11 +305,14 @@ function hair(s: Shapes, kind: string, color: string, steps: number) {
       break;
     case "bun":
       cap();
-      s.sphere(0.17, [0, 1.8, -0.14], color, { steps: 16 });
-      s.ring(0.1, 0.035, [0, 1.71, -0.12], light, {
-        turn: [Math.PI / 2, 0, 0],
-        steps: 14,
+      s.sphere(0.17, covered ? [0, 1.45, -0.4] : [0, 1.8, -0.14], color, {
+        steps: 16,
       });
+      if (!covered)
+        s.ring(0.1, 0.035, [0, 1.71, -0.12], light, {
+          turn: [Math.PI / 2, 0, 0],
+          steps: 14,
+        });
       s.pillow([0.6, 0.1, 0.09], [0, 1.61, 0.265], color, { radius: 0.04 });
       break;
     case "curly":
@@ -282,8 +332,10 @@ function hair(s: Shapes, kind: string, color: string, steps: number) {
         [0, 1.56, -0.31, 0.14],
         [-0.31, 1.48, -0.12, 0.1],
         [0.31, 1.48, -0.12, 0.1],
-      ])
-        s.sphere(size, [x, y, z], color, { steps: 10 });
+      ]) {
+        if (covered && y > 1.6) continue;
+        s.sphere(size, [x, covered ? y - 0.12 : y, z], color, { steps: 10 });
+      }
       break;
     case "bald":
       for (const side of [-1, 1])
@@ -351,6 +403,25 @@ function accessory(s: Shapes, kind: string, color: string) {
   }
 }
 
+/** Stands on whatever is on the head, a little to one side. */
+function partyHat(s: Shapes, hairKind: string, wears: string) {
+  const hats: Record<string, number> = { cap: 1.74, graduation_cap: 1.8 };
+  const tops: Record<string, number> = { curly: 1.8, bald: 1.59 };
+  const height = Math.max(hats[wears] ?? 0, tops[hairKind] ?? 1.68);
+  s.at([hairKind === "bald" ? 0.05 : 0.1, height, 0.06], [0.1, 0, -0.2], () => {
+    s.cone(0.17, 0.42, [0, 0, 0], TOY.coral, { steps: 20 });
+    s.ring(0.155, 0.028, [0, 0.03, 0], "#ffffff", {
+      turn: [Math.PI / 2, 0, 0],
+      steps: 20,
+    });
+    s.ring(0.096, 0.026, [0, 0.19, 0], TOY.yellow, {
+      turn: [Math.PI / 2, 0, 0],
+      steps: 16,
+    });
+    s.sphere(0.065, [0, 0.42, 0], TOY.yellow, { steps: 10 });
+  });
+}
+
 function medal(s: Shapes, front: number) {
   for (const side of [-1, 1])
     s.box([0.035, 0.26, 0.014], [side * 0.05 - 0.09, 0.95, front], TOY.coral, {
@@ -397,7 +468,7 @@ function face(s: Shapes, skin: string, steps: number) {
 
 /** `steps` is how smooth the corners are: 2 in the city, more close up. */
 export function characterGeometry(
-  { appearance, look }: CharacterLook,
+  { appearance, look, occasion }: CharacterLook,
   steps = 2,
 ): BufferGeometry {
   const { skin, hair: hairKind, hair_color: hairColor } = appearance;
@@ -413,10 +484,10 @@ export function characterGeometry(
   });
   s.onBone(BONES.head, () => {
     face(s, skin, steps);
-    if (look.accessory === "graduation_cap" && hairKind === "bun")
-      hair(s, "short", hairColor, steps);
-    else hair(s, hairKind, hairColor, steps);
+    const covered = ["cap", "graduation_cap"].includes(look.accessory);
+    hair(s, hairKind, hairColor, steps, covered);
     accessory(s, look.accessory, color);
+    if (occasion === "birthday") partyHat(s, hairKind, look.accessory);
   });
   for (const side of [1, -1] as const) {
     s.onBone(side > 0 ? BONES.leftArm : BONES.rightArm, () => {
@@ -452,7 +523,7 @@ export function characterGeometry(
 
 const cityGeometries = new Map<string, BufferGeometry>();
 
-export const lookKey = ({ appearance, look }: CharacterLook) =>
+export const lookKey = ({ appearance, look, occasion }: CharacterLook) =>
   [
     appearance.hair,
     appearance.hair_color,
@@ -460,6 +531,7 @@ export const lookKey = ({ appearance, look }: CharacterLook) =>
     look.outfit,
     look.accessory,
     look.color,
+    occasion === "birthday",
   ].join(" ");
 
 /** People who look the same share one geometry, and a look is built only once. */

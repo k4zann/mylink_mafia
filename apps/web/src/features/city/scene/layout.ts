@@ -1,3 +1,4 @@
+import { seededRandom } from "./model/random";
 import type { PlaceKey } from "./types";
 
 /**
@@ -85,6 +86,20 @@ export const OFFICE = 3.95;
 /** People enter an office on its right side and walk behind the desks. */
 export const AISLE = 1.4;
 
+/** Two gaps in the furniture: beside the tennis table and beside the glass. */
+const PASSAGES = { left: -2.68, right: 2.92 } as const;
+
+/** From a seat in an office, given from its middle, to the aisle. */
+export function wayToAisle({ x, z }: Point): Point[] {
+  if (z > AISLE - 0.1) return [{ x, z: AISLE }];
+  const passage = x > 0.1 ? PASSAGES.right : PASSAGES.left;
+  const start = Math.max(z, x > 0.1 ? -0.3 : -1.15);
+  return [
+    { x: passage, z: start },
+    { x: passage, z: AISLE },
+  ];
+}
+
 /** The team whose walls are around this point. */
 export function officeAt(point: Point): string | null {
   const cell = cellAt(point);
@@ -102,7 +117,12 @@ export function officeAt(point: Point): string | null {
 export type Pose = "stand" | "sit" | "type" | "talk" | "cheer";
 
 /** A place for one person. `face` turns around y; 0 looks down to the left. */
-export type Spot = Point & { face: number; pose: Pose };
+export type Spot = Point & {
+  face: number;
+  pose: Pose;
+  /** How deep swimmers are in the water. */
+  deep?: number;
+};
 
 const facing = (x: number, z: number, toX: number, toZ: number) =>
   Math.atan2(toX - x, toZ - z);
@@ -116,29 +136,114 @@ export const DESKS = [-2.95, -1.5, -0.05, 1.4, 2.85] as const;
 export const DESK_Z = 3.0;
 export const MEETING = { x: 2.15, z: -1.75, stools: 6, reach: 1.22 } as const;
 
-const DESK_SPOTS: Spot[] = DESKS.map((x) => ({
+/** The high table with laptops between the glass and the aisle. */
+export const BAR = { x: 1.2, z: 0.83, width: 2.6, stoolZ: 0.34 } as const;
+export const BAR_STOOLS = [1.2, 2.05, 0.35] as const;
+/** A soft seat at the coffee table. */
+export const POUF = { x: -0.85, z: -2.1 } as const;
+
+const SOFA_SPOTS: Spot[] = [-2.32, -1.48].map((x) => ({
   x,
-  z: DESK_Z - 0.72,
-  face: 0,
-  pose: "type",
+  z: -3.06,
+  face: 0.25,
+  pose: "sit",
 }));
 
-const MEETING_SPOTS: Spot[] = Array.from(
-  { length: MEETING.stools },
-  (_, index) => {
-    // The first seats are on the far side, so that faces are seen, not backs.
-    const order = [3, 4, 2, 5, 1, 0][index];
+/** Twelve places. The first five are the desks. */
+const DESK_SPOTS: Spot[] = [
+  ...DESKS.map((x): Spot => ({ x, z: DESK_Z - 0.72, face: 0, pose: "type" })),
+  ...BAR_STOOLS.map((x): Spot => ({ x, z: BAR.stoolZ, face: 0, pose: "type" })),
+  { ...POUF, face: -0.9, pose: "sit" },
+  { x: -2.6, z: -1.3, face: 0.7, pose: "stand" },
+  ...SOFA_SPOTS,
+];
+
+/**
+ * Twelve places: stools, then people standing around them, then the sofa. The
+ * sofa has the same numbers as in `DESK_SPOTS`, so it is one member's in both.
+ */
+const MEETING_SPOTS: Spot[] = [
+  // The first seats are on the far side, so that faces are seen, not backs.
+  ...[3, 4, 2, 5, 1, 0].map((order): Spot => {
     const angle = Math.PI / 4 + (order * Math.PI * 2) / MEETING.stools;
     const x = MEETING.x + Math.sin(angle) * MEETING.reach;
     const z = MEETING.z + Math.cos(angle) * MEETING.reach;
     return { x, z, face: facing(x, z, MEETING.x, MEETING.z), pose: "talk" };
-  },
-);
-
-const DOORSTEP_SPOTS: Spot[] = [
-  { x: 4.85, z: 2.7, face: Math.PI / 3, pose: "stand" },
-  { x: 4.85, z: 0.1, face: Math.PI / 3, pose: "stand" },
+  }),
+  ...[
+    [3.42, -3.3],
+    [0.8, -0.42],
+    [1.86, -3.46],
+    [1.0, -3.36],
+  ].map(
+    ([x, z]): Spot => ({
+      x,
+      z,
+      face: facing(x, z, MEETING.x, MEETING.z),
+      pose: "stand",
+    }),
+  ),
+  ...SOFA_SPOTS,
 ];
+
+/** A box that nobody stands in: its middle and half of its sides. */
+type Obstacle = readonly [x: number, z: number, halfX: number, halfZ: number];
+
+const box = (x: number, z: number, half: number): Obstacle => [
+  x,
+  z,
+  half,
+  half,
+];
+
+/**
+ * Adds places to stand where a block is still free, for days when many people
+ * come. The nearest to `middle` fill up first.
+ */
+function withCrowd(
+  spots: Spot[],
+  obstacles: readonly Obstacle[],
+  middle: Point,
+  step = 0.95,
+): Spot[] {
+  const random = seededRandom(5);
+  const crowd: Spot[] = [];
+  const rows = Math.ceil(PLOT / (step * 0.87));
+  for (let row = -rows; row <= rows; row++)
+    for (let column = -rows; column <= rows; column++) {
+      // Nobody stands exactly in line.
+      const x = (column + (row % 2) / 2) * step + (random() - 0.5) * 0.12;
+      const z = row * step * 0.87 + (random() - 0.5) * 0.12;
+      const straight = PLOT - PLOT_RADIUS;
+      const corner = Math.hypot(
+        Math.max(0, Math.abs(x) - straight),
+        Math.max(0, Math.abs(z) - straight),
+      );
+      const isFree =
+        corner < PLOT_RADIUS - 0.45 &&
+        Math.max(Math.abs(x), Math.abs(z)) < PLOT - 0.45 &&
+        spots.every((spot) => Math.hypot(spot.x - x, spot.z - z) > 0.85) &&
+        obstacles.every(
+          ([boxX, boxZ, halfX, halfZ]) =>
+            Math.abs(x - boxX) > halfX + 0.32 ||
+            Math.abs(z - boxZ) > halfZ + 0.32,
+        );
+      const face = Math.PI / 4 + (random() - 0.5) * 2;
+      if (isFree) crowd.push({ x, z, face, pose: "stand" });
+    }
+  const far = ({ x, z }: Point) => Math.hypot(x - middle.x, z - middle.z);
+  crowd.sort((a, b) => far(a) - far(b));
+  // People stand close to each other only when there is no other room.
+  const roomy: Spot[] = [];
+  for (const spot of crowd)
+    if (
+      [...spots, ...roomy].every(
+        ({ x, z }) => Math.hypot(spot.x - x, spot.z - z) > 1.5,
+      )
+    )
+      roomy.push(spot);
+  return [...spots, ...roomy, ...crowd.filter((spot) => !roomy.includes(spot))];
+}
 
 /** Where the café's tables stand, and how far its stools are from them. */
 export const CAFE_TABLES = [
@@ -167,9 +272,15 @@ const SQUARE_SPOTS: Spot[] = [
   [-2.4, 3.0],
 ].map(([x, z]) => ({ x, z, face: Math.PI / 4, pose: "stand" }));
 
-const ring = (count: number, radius: number, shift: number): Spot[] =>
+/** People around the monument, one after another from `start`. */
+const ring = (
+  count: number,
+  radius: number,
+  shift: number,
+  start = Math.PI / 4,
+): Spot[] =>
   Array.from({ length: count }, (_, index) => {
-    const angle = Math.PI / 4 + ((index + shift) * Math.PI * 2) / count;
+    const angle = start + ((index + shift) * Math.PI * 2) / count;
     return {
       x: Math.sin(angle) * radius,
       z: Math.cos(angle) * radius,
@@ -178,8 +289,23 @@ const ring = (count: number, radius: number, shift: number): Spot[] =>
     };
   });
 
-/** Two circles around the monument; people of the outer one look between the inner ones. */
-const CELEBRATION_SPOTS = [...ring(14, 2.75, 0), ...ring(20, 3.95, 0.5)];
+/**
+ * Circles around the monument; people of the outer ones look between the inner
+ * ones. The last circle starts at the back and leaves out benches and the stage.
+ */
+const CELEBRATION_SPOTS = [
+  ...ring(14, 2.75, 0),
+  ...ring(20, 3.95, 0.5),
+  ...ring(38, 4.98, 0, (Math.PI * 5) / 4).filter(
+    ({ x, z }) =>
+      Math.hypot(x + 2.9, z - 4.6) > 1 &&
+      Math.hypot(x - 4.6, z + 1.4) > 1 &&
+      // The feet of the golden arch.
+      Math.hypot(x + 4.75, z + 1.15) > 0.8 &&
+      Math.hypot(x + 1.15, z + 4.75) > 0.8 &&
+      (x > -3.6 || Math.abs(z - 0.95) > 1.7),
+  ),
+];
 
 const PARK_SPOTS: Spot[] = [
   { x: 3.3, z: 1.5, face: 0.9, pose: "stand" },
@@ -197,7 +323,7 @@ const HOME_SPOTS: Spot[] = [
   { x: 4.8, z: 3.9, face: 0.8, pose: "stand" },
 ];
 
-const LAKE_SPOTS: Spot[] = [
+const BEACH_SPOTS: Spot[] = [
   { x: -3.7, z: -1.3, face: 0.8, pose: "sit" },
   { x: -1.1, z: -3.6, face: 0.6, pose: "sit" },
   { x: 1.6, z: -3.9, face: 0.4, pose: "sit" },
@@ -205,32 +331,130 @@ const LAKE_SPOTS: Spot[] = [
   { x: -4.2, z: 2.0, face: 1.4, pose: "stand" },
 ];
 
+const CAFE_OBSTACLES: Obstacle[] = [
+  // The house and what it hides from the camera.
+  [-0.6, -2.6, 5.1, 3.1],
+  box(4.75, -0.5, 0.4),
+  box(-4.7, -4.2, 0.4),
+  ...CAFE_TABLES.map(([x, z]) => box(x, z, 0.6)),
+];
+
+const PARK_OBSTACLES: Obstacle[] = [
+  [0.35, 1.0, 2.4, 1.7],
+  box(-1.3, -1.7, 1.4),
+  box(-4.1, 3.9, 0.5),
+  box(-3.3, 4.5, 0.4),
+  box(2.2, -3.9, 0.5),
+  box(4.3, -4.2, 0.4),
+  box(0.4, -4.1, 0.4),
+  box(4.4, 3.7, 0.4),
+  box(-4.3, -1.2, 0.4),
+  box(-3.6, -4.0, 0.4),
+  box(3.9, -1.9, 0.6),
+  box(-3.5, 2.2, 0.6),
+  box(2.65, 3.1, 0.4),
+  box(-3.0, 3.2, 0.2),
+  box(3.2, -0.6, 0.2),
+  [0.4, 4.75, 1.1, 0.3],
+];
+
+const HOME_OBSTACLES: Obstacle[] = [
+  ...[-2.7, 2.35].flatMap((z) =>
+    [-2.55, 2.35].flatMap((x): Obstacle[] => [
+      [x, z, 1.8, 1.4],
+      [x - 1.55, z + 1.55, 0.4, 0.2],
+    ]),
+  ),
+  box(4.75, -4.2, 0.4),
+  box(-4.8, 0.3, 0.4),
+  box(4.8, 2.2, 0.4),
+  box(-0.1, -4.7, 0.4),
+];
+
+const BEACH_OBSTACLES: Obstacle[] = [
+  [0, 1.75, 4.9, 2.9],
+  box(-4.3, -2.0, 0.1),
+  box(-1.7, -4.35, 0.1),
+  box(1.1, -4.5, 0.1),
+  ...BEACH_SPOTS.slice(0, 3).map(({ x, z }) => box(x, z, 0.5)),
+  box(4.4, -4.1, 0.4),
+  box(-4.4, -4.4, 0.4),
+  box(4.4, -2.9, 0.2),
+];
+
+const LAKE_SPOTS: Spot[] = [
+  ...withCrowd(BEACH_SPOTS, BEACH_OBSTACLES, { x: 0, z: -1 }, 0.9),
+  // When the beach is full, people swim: everywhere but around the boat and the ring.
+  ...withCrowd(
+    [],
+    [
+      [0, -2.8, 6, 2.6],
+      [0, 5.2, 6, 1.4],
+      [-5, 1.75, 1.35, 3],
+      [5, 1.75, 1.35, 3],
+      box(1.0, 2.1, 0.6),
+      box(-2.0, 2.7, 0.3),
+    ],
+    { x: 0, z: 1.5 },
+  ).map((spot): Spot => ({ ...spot, deep: 0.72 })),
+];
+
 const spread = (place: PlaceKey, spots: Spot[]) =>
   spots.flatMap((spot) => PLACE_CELLS[place].map((cell) => moved(cell, spot)));
+
+/** Enough for everybody who waits for a team on one day. */
+const WAITING = 12;
+const SQUARE_CROWD = withCrowd(
+  SQUARE_SPOTS,
+  [
+    box(0, 0, 1.8),
+    box(-2.9, 4.6, 0.7),
+    box(4.6, -1.4, 0.7),
+    box(-4.15, 4.15, 0.9),
+    box(-4.15, -4.15, 0.9),
+    box(4.15, -4.15, 0.9),
+    [-4.5, 0.95, 0.8, 1.7],
+  ],
+  { x: 2.6, z: 2 },
+);
+/** The square also takes those for whom the café or the park next to it is too full. */
+const OVERFLOW = spread("square", SQUARE_CROWD.slice(WAITING));
 
 export type SharedPlace =
   "square" | "celebration" | "cafe" | "park" | "homes" | "lake";
 
 /** Seats that anyone may take, in the order in which they fill up. */
 export const SHARED_SPOTS: Record<SharedPlace, Spot[]> = {
-  square: spread("square", SQUARE_SPOTS),
+  square: spread("square", SQUARE_CROWD),
   celebration: spread("square", CELEBRATION_SPOTS),
-  cafe: spread("cafe", CAFE_SPOTS),
-  park: spread("park", PARK_SPOTS),
-  homes: spread("homes", HOME_SPOTS),
+  cafe: [
+    ...spread(
+      "cafe",
+      withCrowd(CAFE_SPOTS, CAFE_OBSTACLES, { x: 0.5, z: 2.5 }),
+    ),
+    ...OVERFLOW,
+  ],
+  park: [
+    ...spread("park", withCrowd(PARK_SPOTS, PARK_OBSTACLES, { x: 2, z: 2 })),
+    ...OVERFLOW,
+  ],
+  homes: spread(
+    "homes",
+    withCrowd(HOME_SPOTS, HOME_OBSTACLES, { x: 0.5, z: 1 }),
+  ),
   lake: spread("lake", LAKE_SPOTS),
 };
 
-export type TeamPlace = "desk" | "meeting" | "doorstep";
+export type TeamPlace = "desk" | "meeting";
 
 const TEAM_SPOTS: Record<TeamPlace, Spot[]> = {
   desk: DESK_SPOTS,
   meeting: MEETING_SPOTS,
-  doorstep: DOORSTEP_SPOTS,
 };
 
 /** Every member keeps the same seat, so `seat` is their number in the team. */
 export function teamSpot(key: string, place: TeamPlace, seat: number): Spot {
+  // Teams are smaller than this; member thirteen would share a seat.
   const spots = TEAM_SPOTS[place];
   return moved(TEAM_CELLS[key], spots[seat % spots.length]);
 }

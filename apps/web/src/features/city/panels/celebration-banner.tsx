@@ -15,7 +15,7 @@ export function CelebrationBanner() {
       role="status"
       className={cn(
         FLOATING,
-        "flex items-center gap-2 rounded-full py-1 pr-1 pl-3 text-sm font-medium whitespace-nowrap sm:pl-4 sm:text-[0.9375rem] motion-safe:animate-in motion-safe:fade-in-0 motion-safe:slide-in-from-top-4",
+        "flex items-center gap-2 rounded-full h-13 pr-2 pl-3 text-sm font-medium whitespace-nowrap sm:pl-4 sm:text-[0.9375rem] motion-safe:animate-in motion-safe:fade-in-0 motion-safe:slide-in-from-bottom-4",
       )}
     >
       <PartyPopperIcon

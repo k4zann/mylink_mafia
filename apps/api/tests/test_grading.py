@@ -674,16 +674,16 @@ def test_links_from_grading_show_in_the_city_and_survive_its_reset(db: Session):
     aliya, asel = (TestClient(app) for _ in range(2))
     assert login(aliya, ALIYA, PASSWORDS[ALIYA]).status_code == 200
     assert login(asel, ASEL, PASSWORDS[ASEL]).status_code == 200
-    before = aliya.get("/api/city/me").json()["links"]
+    before = aliya.get("/api/city/me").json()["contribution"]
     task = required(aliya)[0]
     submit(aliya, task)
 
     assert approve(asel, task).status_code == 200
 
-    assert aliya.get("/api/city/me").json()["links"] == before + task["links"]
+    assert aliya.get("/api/city/me").json()["contribution"] == before + task["links"]
     reset_city(db)
     db.commit()
-    assert aliya.get("/api/city/me").json()["links"] == before + task["links"]
+    assert aliya.get("/api/city/me").json()["contribution"] == before + task["links"]
     assert mine(aliya)["earned"] == task["links"]
 
 

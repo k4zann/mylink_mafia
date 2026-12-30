@@ -76,6 +76,9 @@ export function TeamShop({
           </MainButton>
         )}
       </div>
+      <p className="px-1 text-muted-foreground">
+        Покупки украшают офис команды в городе.
+      </p>
       <ul>
         {forSale.map((item) => {
           const mine = item.key === shop.my_vote;
@@ -155,7 +158,7 @@ function hint(shop: Shop, team: Team, own: boolean, price?: number): string {
   const left = shop.voters - shop.voted;
   if (shop.my_vote)
     return `Ждём ещё ${plural(left, "голос", "голоса", "голосов")}`;
-  return left === 1 ? "Остался ваш голос" : "Отдайте голос за один предмет";
+  return "Отдайте голос за один предмет";
 }
 
 function Votes({ voted, voters }: { voted: number; voters: number }) {

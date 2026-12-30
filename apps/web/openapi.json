@@ -2496,6 +2496,183 @@
             "APIKeyCookie": []
           }
         ]
+      },
+      "post": {
+        "tags": [
+          "city"
+        ],
+        "summary": "Create Character",
+        "description": "For users who do not live in the city yet.",
+        "operationId": "createCharacter",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CharacterIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResultOut"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Content",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          },
+          {
+            "APIKeyCookie": []
+          }
+        ]
+      }
+    },
+    "/api/city/me/appearance": {
+      "put": {
+        "tags": [
+          "city"
+        ],
+        "summary": "Change Appearance",
+        "operationId": "changeAppearance",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AppearanceIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResultOut"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Content",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          },
+          {
+            "APIKeyCookie": []
+          }
+        ]
       }
     },
     "/api/city/teams/{team_id}": {
@@ -3186,13 +3363,46 @@
         }
       }
     },
-    "/api/city/quests/{quest}/answer": {
-      "post": {
+    "/api/city/news": {
+      "get": {
         "tags": [
           "city"
         ],
-        "summary": "Answer Quest",
-        "operationId": "answerQuest",
+        "summary": "Get News",
+        "description": "What happened today and on the previous workday.",
+        "operationId": "getCityNews",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NewsDayOut"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
         "security": [
           {
             "HTTPBearer": []
@@ -3200,26 +3410,25 @@
           {
             "APIKeyCookie": []
           }
+        ]
+      }
+    },
+    "/api/city/thanks": {
+      "post": {
+        "tags": [
+          "city"
         ],
-        "parameters": [
-          {
-            "name": "quest",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "$ref": "#/components/schemas/QuestKey"
-            }
-          }
-        ],
+        "summary": "Thank",
+        "operationId": "thankColleague",
         "requestBody": {
-          "required": true,
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/AnswerIn"
+                "$ref": "#/components/schemas/ThanksIn"
               }
             }
-          }
+          },
+          "required": true
         },
         "responses": {
           "200": {
@@ -3233,56 +3442,154 @@
             }
           },
           "401": {
+            "description": "Unauthorized",
             "content": {
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/ErrorResponse"
                 }
               }
-            },
-            "description": "Unauthorized"
+            }
           },
           "404": {
+            "description": "Not Found",
             "content": {
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/ErrorResponse"
                 }
               }
-            },
-            "description": "Not Found"
+            }
           },
           "403": {
+            "description": "Forbidden",
             "content": {
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/ErrorResponse"
                 }
               }
-            },
-            "description": "Forbidden"
+            }
           },
           "409": {
+            "description": "Conflict",
             "content": {
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/ErrorResponse"
                 }
               }
-            },
-            "description": "Conflict"
+            }
           },
           "422": {
+            "description": "Unprocessable Content",
             "content": {
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/ErrorResponse"
                 }
               }
-            },
-            "description": "Unprocessable Content"
+            }
           }
-        }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          },
+          {
+            "APIKeyCookie": []
+          }
+        ]
+      }
+    },
+    "/api/city/wishes": {
+      "post": {
+        "tags": [
+          "city"
+        ],
+        "summary": "Wish",
+        "description": "Congratulates someone whose `occasion` is today.",
+        "operationId": "sendWish",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/WishIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResultOut"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Content",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          },
+          {
+            "APIKeyCookie": []
+          }
+        ]
       }
     },
     "/api/city/steps/{step_key}/complete": {
@@ -3400,97 +3707,6 @@
               "maximum": 2147483647,
               "minimum": 1,
               "title": "Award Id"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "Successful Response",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ResultOut"
-                }
-              }
-            }
-          },
-          "401": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            },
-            "description": "Unauthorized"
-          },
-          "404": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            },
-            "description": "Not Found"
-          },
-          "403": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            },
-            "description": "Forbidden"
-          },
-          "409": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            },
-            "description": "Conflict"
-          },
-          "422": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            },
-            "description": "Unprocessable Content"
-          }
-        }
-      }
-    },
-    "/api/city/clothes/{item}/buy": {
-      "post": {
-        "tags": [
-          "city"
-        ],
-        "summary": "Buy Clothing",
-        "description": "Buys the item and puts it on.",
-        "operationId": "buyClothing",
-        "security": [
-          {
-            "HTTPBearer": []
-          },
-          {
-            "APIKeyCookie": []
-          }
-        ],
-        "parameters": [
-          {
-            "name": "item",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "string",
-              "title": "Item"
             }
           }
         ],
@@ -3944,6 +4160,534 @@
             "description": "Unprocessable Content"
           }
         }
+      }
+    },
+    "/api/city/admin": {
+      "get": {
+        "tags": [
+          "city"
+        ],
+        "summary": "Get Admin",
+        "operationId": "getCityAdmin",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminOut"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Content",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          },
+          {
+            "APIKeyCookie": []
+          }
+        ]
+      }
+    },
+    "/api/city/admin/people/{person_id}/team": {
+      "put": {
+        "tags": [
+          "city"
+        ],
+        "summary": "Set Team",
+        "operationId": "setPersonTeam",
+        "security": [
+          {
+            "HTTPBearer": []
+          },
+          {
+            "APIKeyCookie": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "person_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "maximum": 2147483647,
+              "minimum": 1,
+              "title": "Person Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TeamIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResultOut"
+                }
+              }
+            }
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unprocessable Content"
+          }
+        }
+      }
+    },
+    "/api/city/admin/goal": {
+      "post": {
+        "tags": [
+          "city"
+        ],
+        "summary": "Start Goal",
+        "operationId": "startCompanyGoal",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/GoalIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResultOut"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Content",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          },
+          {
+            "APIKeyCookie": []
+          }
+        ]
+      }
+    },
+    "/api/city/admin/goal/give": {
+      "post": {
+        "tags": [
+          "city"
+        ],
+        "summary": "Give Goal",
+        "description": "The company kept its promise; the next goal can start.",
+        "operationId": "giveCompanyGoal",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResultOut"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Content",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          },
+          {
+            "APIKeyCookie": []
+          }
+        ]
+      }
+    },
+    "/api/city/admin/employee-of-month": {
+      "put": {
+        "tags": [
+          "city"
+        ],
+        "summary": "Name Employee Of Month",
+        "operationId": "nameEmployeeOfMonth",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EmployeeOfMonthIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResultOut"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Content",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          },
+          {
+            "APIKeyCookie": []
+          }
+        ]
+      }
+    },
+    "/api/city/admin/news": {
+      "post": {
+        "tags": [
+          "city"
+        ],
+        "summary": "Add News",
+        "operationId": "addCityNews",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NewsIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResultOut"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Content",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          },
+          {
+            "APIKeyCookie": []
+          }
+        ]
       }
     },
     "/api/grading/me": {
@@ -5694,19 +6438,83 @@
         "title": "Action",
         "description": "What a figure keeps doing after it has entered."
       },
-      "AnswerIn": {
+      "AdminOut": {
         "properties": {
-          "option": {
-            "type": "integer",
-            "minimum": 0.0,
-            "title": "Option"
+          "rewards": {
+            "items": {
+              "$ref": "#/components/schemas/RewardOut"
+            },
+            "type": "array",
+            "title": "Rewards"
+          },
+          "given_goals": {
+            "items": {
+              "$ref": "#/components/schemas/CompanyGoalOut"
+            },
+            "type": "array",
+            "title": "Given Goals",
+            "description": "Kept promises, newest first"
+          },
+          "can_name_employee": {
+            "type": "boolean",
+            "title": "Can Name Employee",
+            "description": "False when this month already has one"
           }
         },
         "type": "object",
         "required": [
-          "option"
+          "rewards",
+          "given_goals",
+          "can_name_employee"
         ],
-        "title": "AnswerIn"
+        "title": "AdminOut",
+        "description": "People, teams and the current goal come with the city; this is what only an admin sees."
+      },
+      "AppearanceIn": {
+        "properties": {
+          "hair": {
+            "type": "string",
+            "enum": [
+              "short",
+              "long",
+              "bun",
+              "curly",
+              "bald"
+            ],
+            "title": "Hair"
+          },
+          "hair_color": {
+            "type": "string",
+            "enum": [
+              "#2b211d",
+              "#6b4226",
+              "#a8452c",
+              "#c98d4b",
+              "#e6c36a",
+              "#9aa0a8",
+              "#4aa79b"
+            ],
+            "title": "Hair Color"
+          },
+          "skin": {
+            "type": "string",
+            "enum": [
+              "#f3cfae",
+              "#e8b98f",
+              "#cf9668",
+              "#a56f48",
+              "#7a4c31"
+            ],
+            "title": "Skin"
+          }
+        },
+        "type": "object",
+        "required": [
+          "hair",
+          "hair_color",
+          "skin"
+        ],
+        "title": "AppearanceIn"
       },
       "AppearanceOut": {
         "properties": {
@@ -5737,7 +6545,7 @@
           "skin"
         ],
         "title": "AppearanceOut",
-        "description": "What a person cannot buy: fixed when the character is made."
+        "description": "What links cannot buy. The person can change it at any time."
       },
       "AttendanceOut": {
         "properties": {
@@ -5902,6 +6710,30 @@
         ],
         "title": "CardOut"
       },
+      "CharacterIn": {
+        "properties": {
+          "appearance": {
+            "$ref": "#/components/schemas/AppearanceIn"
+          },
+          "color": {
+            "type": "string",
+            "enum": [
+              "blue",
+              "green",
+              "coral",
+              "purple",
+              "yellow"
+            ],
+            "title": "Color"
+          }
+        },
+        "type": "object",
+        "required": [
+          "appearance",
+          "color"
+        ],
+        "title": "CharacterIn"
+      },
       "CityOut": {
         "properties": {
           "now": {
@@ -5955,6 +6787,27 @@
             "type": "array",
             "title": "Company Awards"
           },
+          "employee_of_month": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/EmployeeOfMonthOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "goal": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/CompanyGoalOut"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Null until an admin starts the first one"
+          },
           "teams": {
             "items": {
               "$ref": "#/components/schemas/TeamOut"
@@ -5980,6 +6833,8 @@
           "residents",
           "residents_goal",
           "company_awards",
+          "employee_of_month",
+          "goal",
           "teams",
           "people"
         ],
@@ -6004,15 +6859,11 @@
             "type": "string",
             "title": "Name"
           },
-          "price": {
-            "type": "integer",
-            "title": "Price"
-          },
           "owned": {
             "type": "boolean",
             "title": "Owned"
           },
-          "locked_by": {
+          "award": {
             "anyOf": [
               {
                 "type": "string"
@@ -6021,8 +6872,8 @@
                 "type": "null"
               }
             ],
-            "title": "Locked By",
-            "description": "What opens it, when links cannot"
+            "title": "Award",
+            "description": "The award that brings it. Null for basic clothes"
           }
         },
         "type": "object",
@@ -6030,11 +6881,86 @@
           "key",
           "slot",
           "name",
-          "price",
           "owned",
-          "locked_by"
+          "award"
         ],
         "title": "ClothingOut"
+      },
+      "CompanyGoalOut": {
+        "properties": {
+          "id": {
+            "type": "integer",
+            "title": "Id"
+          },
+          "key": {
+            "type": "string",
+            "title": "Key"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "text": {
+            "type": "string",
+            "title": "Text",
+            "description": "What it means in real life"
+          },
+          "target": {
+            "type": "integer",
+            "title": "Target"
+          },
+          "links": {
+            "type": "integer",
+            "title": "Links",
+            "description": "Collected so far, never above the target"
+          },
+          "workdays_left": {
+            "type": "integer",
+            "title": "Workdays Left",
+            "description": "At the usual pace. 0 when reached"
+          },
+          "started_on": {
+            "type": "string",
+            "format": "date",
+            "title": "Started On"
+          },
+          "state": {
+            "type": "string",
+            "enum": [
+              "active",
+              "reached",
+              "given"
+            ],
+            "title": "State"
+          },
+          "given_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Given At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "key",
+          "name",
+          "text",
+          "target",
+          "links",
+          "workdays_left",
+          "started_on",
+          "state",
+          "given_at"
+        ],
+        "title": "CompanyGoalOut",
+        "description": "The one goal of the company; everyone's work fills it."
       },
       "DayOut": {
         "properties": {
@@ -6194,6 +7120,50 @@
         ],
         "title": "Effect"
       },
+      "EmployeeOfMonthIn": {
+        "properties": {
+          "person_id": {
+            "type": "integer",
+            "title": "Person Id"
+          },
+          "reason": {
+            "type": "string",
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Reason"
+          }
+        },
+        "type": "object",
+        "required": [
+          "person_id",
+          "reason"
+        ],
+        "title": "EmployeeOfMonthIn"
+      },
+      "EmployeeOfMonthOut": {
+        "properties": {
+          "person_id": {
+            "type": "integer",
+            "title": "Person Id"
+          },
+          "month": {
+            "type": "string",
+            "title": "Month",
+            "description": "Such as `декабрь`"
+          },
+          "reason": {
+            "type": "string",
+            "title": "Reason"
+          }
+        },
+        "type": "object",
+        "required": [
+          "person_id",
+          "month",
+          "reason"
+        ],
+        "title": "EmployeeOfMonthOut"
+      },
       "Entrance": {
         "type": "string",
         "enum": [
@@ -6249,6 +7219,19 @@
         ],
         "title": "Figure"
       },
+      "GoalIn": {
+        "properties": {
+          "reward": {
+            "type": "string",
+            "title": "Reward"
+          }
+        },
+        "type": "object",
+        "required": [
+          "reward"
+        ],
+        "title": "GoalIn"
+      },
       "GoalOut": {
         "properties": {
           "key": {
@@ -6263,6 +7246,11 @@
           "title": {
             "type": "string",
             "title": "Title"
+          },
+          "meaning": {
+            "type": "string",
+            "title": "Meaning",
+            "description": "What the goal changes in real life"
           },
           "links": {
             "type": "integer",
@@ -6301,6 +7289,7 @@
         "required": [
           "key",
           "title",
+          "meaning",
           "links",
           "done",
           "total",
@@ -6994,9 +7983,37 @@
             "type": "integer",
             "title": "Level Experience"
           },
-          "links": {
+          "contribution": {
             "type": "integer",
-            "title": "Links"
+            "title": "Contribution",
+            "description": "Links they brought to the company's current goal"
+          },
+          "thanks_left": {
+            "type": "integer",
+            "title": "Thanks Left",
+            "description": "How many colleagues they can still thank today"
+          },
+          "thanked_today": {
+            "items": {
+              "type": "integer"
+            },
+            "type": "array",
+            "title": "Thanked Today"
+          },
+          "wished_today": {
+            "items": {
+              "type": "integer"
+            },
+            "type": "array",
+            "title": "Wished Today"
+          },
+          "thanks": {
+            "items": {
+              "$ref": "#/components/schemas/ThanksOut"
+            },
+            "type": "array",
+            "title": "Thanks",
+            "description": "The latest received thanks and wishes"
           },
           "team_ready_links": {
             "type": "integer",
@@ -7011,20 +8028,6 @@
             },
             "type": "array",
             "title": "Tasks"
-          },
-          "quests": {
-            "items": {
-              "$ref": "#/components/schemas/QuestOut"
-            },
-            "type": "array",
-            "title": "Quests"
-          },
-          "quest_week": {
-            "items": {
-              "$ref": "#/components/schemas/QuestDayOut"
-            },
-            "type": "array",
-            "title": "Quest Week"
           },
           "skills": {
             "items": {
@@ -7058,12 +8061,14 @@
           "email",
           "shares_status",
           "level_experience",
-          "links",
+          "contribution",
+          "thanks_left",
+          "thanked_today",
+          "wished_today",
+          "thanks",
           "team_ready_links",
           "attendance",
           "tasks",
-          "quests",
-          "quest_week",
           "skills",
           "clothes",
           "awards",
@@ -7106,6 +8111,119 @@
           "can_review"
         ],
         "title": "MyGradingOut"
+      },
+      "NewsDayOut": {
+        "properties": {
+          "seconds": {
+            "type": "integer",
+            "title": "Seconds",
+            "description": "About how long it takes to read"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/NewsOut"
+            },
+            "type": "array",
+            "title": "Items"
+          }
+        },
+        "type": "object",
+        "required": [
+          "seconds",
+          "items"
+        ],
+        "title": "NewsDayOut"
+      },
+      "NewsIn": {
+        "properties": {
+          "title": {
+            "type": "string",
+            "maxLength": 100,
+            "minLength": 1,
+            "title": "Title"
+          },
+          "text": {
+            "type": "string",
+            "maxLength": 300,
+            "title": "Text"
+          }
+        },
+        "type": "object",
+        "required": [
+          "title",
+          "text"
+        ],
+        "title": "NewsIn"
+      },
+      "NewsOut": {
+        "properties": {
+          "key": {
+            "type": "string",
+            "title": "Key"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "goal",
+              "company",
+              "birthday",
+              "anniversary",
+              "employee_of_month",
+              "newcomer",
+              "team",
+              "purchase",
+              "award",
+              "thanks"
+            ],
+            "title": "Kind"
+          },
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "text": {
+            "type": "string",
+            "title": "Text"
+          },
+          "day": {
+            "type": "string",
+            "format": "date",
+            "title": "Day"
+          },
+          "person_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Person Id"
+          },
+          "team_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Team Id"
+          }
+        },
+        "type": "object",
+        "required": [
+          "key",
+          "kind",
+          "title",
+          "text",
+          "day",
+          "person_id",
+          "team_id"
+        ],
+        "title": "NewsOut"
       },
       "NotificationOut": {
         "properties": {
@@ -7183,8 +8301,16 @@
             "title": "Position"
           },
           "team_id": {
-            "type": "integer",
-            "title": "Team Id"
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Team Id",
+            "description": "Null until an admin chooses a team"
           },
           "is_lead": {
             "type": "boolean",
@@ -7220,6 +8346,22 @@
             ],
             "title": "Last Award"
           },
+          "occasion": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "birthday",
+                  "anniversary"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Occasion",
+            "description": "A birthday or work anniversary today, when colleagues can send a wish"
+          },
           "appearance": {
             "$ref": "#/components/schemas/AppearanceOut"
           },
@@ -7238,6 +8380,7 @@
           "level",
           "award_count",
           "last_award",
+          "occasion",
           "appearance",
           "look"
         ],
@@ -7360,122 +8503,6 @@
         ],
         "title": "ProgressOut"
       },
-      "QuestDayOut": {
-        "properties": {
-          "day": {
-            "type": "string",
-            "format": "date",
-            "title": "Day"
-          },
-          "state": {
-            "type": "string",
-            "enum": [
-              "done",
-              "today",
-              "missed",
-              "future"
-            ],
-            "title": "State"
-          }
-        },
-        "type": "object",
-        "required": [
-          "day",
-          "state"
-        ],
-        "title": "QuestDayOut"
-      },
-      "QuestKey": {
-        "type": "string",
-        "enum": [
-          "coffee",
-          "question",
-          "role"
-        ],
-        "title": "QuestKey"
-      },
-      "QuestOut": {
-        "properties": {
-          "key": {
-            "$ref": "#/components/schemas/QuestKey"
-          },
-          "title": {
-            "type": "string",
-            "title": "Title"
-          },
-          "text": {
-            "type": "string",
-            "title": "Text"
-          },
-          "options": {
-            "items": {
-              "type": "string"
-            },
-            "type": "array",
-            "title": "Options"
-          },
-          "links": {
-            "type": "integer",
-            "title": "Links"
-          },
-          "place": {
-            "type": "string",
-            "enum": [
-              "cafe",
-              "square",
-              "team"
-            ],
-            "title": "Place"
-          },
-          "colleague_id": {
-            "anyOf": [
-              {
-                "type": "integer"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Colleague Id"
-          },
-          "answer": {
-            "anyOf": [
-              {
-                "type": "integer"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Answer"
-          },
-          "explanation": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Explanation",
-            "description": "Set after answering"
-          }
-        },
-        "type": "object",
-        "required": [
-          "key",
-          "title",
-          "text",
-          "options",
-          "links",
-          "place",
-          "colleague_id",
-          "answer",
-          "explanation"
-        ],
-        "title": "QuestOut"
-      },
       "RedrawIn": {
         "properties": {
           "description": {
@@ -7548,7 +8575,7 @@
           "links": {
             "type": "integer",
             "title": "Links",
-            "description": "Change of the person's own links",
+            "description": "What the person brought to the company's goal",
             "default": 0
           },
           "team_links": {
@@ -7583,6 +8610,46 @@
           "comment"
         ],
         "title": "ReturnIn"
+      },
+      "RewardOut": {
+        "properties": {
+          "key": {
+            "type": "string",
+            "title": "Key"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "text": {
+            "type": "string",
+            "title": "Text"
+          },
+          "target": {
+            "type": "integer",
+            "title": "Target"
+          },
+          "workdays": {
+            "type": "integer",
+            "title": "Workdays"
+          },
+          "cost": {
+            "type": "integer",
+            "title": "Cost",
+            "description": "About how many tenge the company will spend"
+          }
+        },
+        "type": "object",
+        "required": [
+          "key",
+          "name",
+          "text",
+          "target",
+          "workdays",
+          "cost"
+        ],
+        "title": "RewardOut",
+        "description": "A goal the admin can start, worked out for today's number of people."
       },
       "Role": {
         "type": "string",
@@ -7950,17 +9017,6 @@
             "type": "integer",
             "title": "Experience"
           },
-          "unlocks": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Unlocks"
-          },
           "steps": {
             "items": {
               "$ref": "#/components/schemas/StepOut"
@@ -7976,7 +9032,6 @@
           "description",
           "level",
           "experience",
-          "unlocks",
           "steps"
         ],
         "title": "SkillOut"
@@ -8309,6 +9364,19 @@
         ],
         "title": "TeamDetailsOut"
       },
+      "TeamIn": {
+        "properties": {
+          "team_id": {
+            "type": "integer",
+            "title": "Team Id"
+          }
+        },
+        "type": "object",
+        "required": [
+          "team_id"
+        ],
+        "title": "TeamIn"
+      },
       "TeamOut": {
         "properties": {
           "id": {
@@ -8431,6 +9499,95 @@
           "red"
         ],
         "title": "TeamStatus"
+      },
+      "ThanksIn": {
+        "properties": {
+          "to_id": {
+            "type": "integer",
+            "title": "To Id"
+          },
+          "reason": {
+            "type": "string",
+            "enum": [
+              "helped",
+              "knowledge",
+              "support",
+              "great_work",
+              "urgent"
+            ],
+            "title": "Reason"
+          },
+          "text": {
+            "type": "string",
+            "maxLength": 140,
+            "title": "Text",
+            "default": ""
+          }
+        },
+        "type": "object",
+        "required": [
+          "to_id",
+          "reason"
+        ],
+        "title": "ThanksIn"
+      },
+      "ThanksOut": {
+        "properties": {
+          "id": {
+            "type": "integer",
+            "title": "Id"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "thanks",
+              "wish"
+            ],
+            "title": "Kind"
+          },
+          "from_id": {
+            "type": "integer",
+            "title": "From Id"
+          },
+          "reason": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "helped",
+                  "knowledge",
+                  "support",
+                  "great_work",
+                  "urgent"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reason",
+            "description": "Null for a wish"
+          },
+          "text": {
+            "type": "string",
+            "title": "Text"
+          },
+          "day": {
+            "type": "string",
+            "format": "date",
+            "title": "Day"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "kind",
+          "from_id",
+          "reason",
+          "text",
+          "day"
+        ],
+        "title": "ThanksOut"
       },
       "UploadIn": {
         "properties": {
@@ -8634,6 +9791,26 @@
           "item"
         ],
         "title": "VoteIn"
+      },
+      "WishIn": {
+        "properties": {
+          "to_id": {
+            "type": "integer",
+            "title": "To Id"
+          },
+          "text": {
+            "type": "string",
+            "maxLength": 140,
+            "minLength": 1,
+            "title": "Text"
+          }
+        },
+        "type": "object",
+        "required": [
+          "to_id",
+          "text"
+        ],
+        "title": "WishIn"
       },
       "WithdrawalIn": {
         "properties": {

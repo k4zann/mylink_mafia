@@ -7,21 +7,10 @@ import { Spinner } from "@/components/ui/spinner";
 import { cn } from "@/lib/utils";
 import { type City, type Me, useCity, useMe } from "./api";
 import { CityHeader } from "./city-header";
-import {
-  personHref,
-  placeHref,
-  questHref,
-  readPanel,
-  teamHref,
-} from "./panels/address";
+import { personHref, placeHref, readPanel, teamHref } from "./panels/address";
 import { CelebrationBanner } from "./panels/celebration-banner";
 import { CityControls } from "./panels/city-controls";
-import {
-  leaders,
-  panelFocus,
-  questMarkers,
-  teamLabels,
-} from "./panels/city-view";
+import { occasionMarkers, panelFocus, teamLabels } from "./panels/city-view";
 import { DemoControls } from "./panels/demo-controls";
 import { CITY_COLORS, FLOATING } from "./panels/look";
 import { CityLink, useGoTo } from "./panels/navigation";
@@ -29,7 +18,10 @@ import { useNight } from "./panels/night";
 import { OpenPanel } from "./panels/open-panel";
 import { Sheet } from "./panels/panel";
 import { SceneBoundary } from "./panels/scene-boundary";
-import { GuestCard, TodayCard, TodayError } from "./panels/today-card";
+import { SideCard } from "./panels/side-card";
+import { ToastPlace } from "./panels/toast-place";
+import { useDailyNews } from "./panels/use-daily-news";
+import { useHeight } from "./panels/use-height";
 import { usePanelKeys } from "./panels/use-panel-keys";
 import { useWide } from "./panels/use-wide";
 import { CityScene, type SceneControls, type SceneFocus } from "./scene";
@@ -124,8 +116,8 @@ function CityScreen({
   const [scene, setScene] = useState<SceneControls | null>(null);
   const { teams, people, celebration } = city;
   const ownTeam = teams.find((team) => team.id === city.viewer_team_id);
-  const ranking = panel?.kind === "ranking";
   usePanelKeys(panel !== null);
+  useDailyNews(city, panel);
 
   const [seen, setSeen] = useState({ query, celebration });
   // When a celebration starts, the camera goes to the square once. The next panel takes it back.
@@ -137,7 +129,12 @@ function CityScreen({
     setAtParty(celebration && !seen.celebration);
     if (seen.query !== query) setLowered(false);
   }
-  const sheet = useMemo(() => ({ lowered, setLowered }), [lowered]);
+  const [sheetHeight, measure] = useHeight();
+  const [footerHeight, footer] = useHeight();
+  const sheet = useMemo(
+    () => ({ lowered, setLowered, measure }),
+    [lowered, measure],
+  );
 
   // Clearing the focus for a moment turns the camera to the same person again.
   const [blinking, setBlinking] = useState(false);
@@ -148,38 +145,33 @@ function CityScreen({
   }, [blinking]);
 
   const labels = useMemo(
-    () => teamLabels(teams, city.viewer_team_id, ranking),
-    [teams, city.viewer_team_id, ranking],
+    () => teamLabels(teams, city.viewer_team_id),
+    [teams, city.viewer_team_id],
   );
-  const best = useMemo(() => leaders(teams), [teams]);
-  const markers = useMemo(() => questMarkers(me?.quests ?? []), [me?.quests]);
+  const markers = useMemo(() => occasionMarkers(people), [people]);
   const focus = useMemo<SceneFocus | null>(() => {
     if (blinking) return null;
     if (atParty) return { kind: "place", place: "square" };
-    return panelFocus(panel, city, me);
-  }, [blinking, atParty, panel, city, me]);
-  const openQuest =
-    panel?.kind === "quest"
-      ? me?.quests.find((quest) => quest.key === panel.quest)
-      : undefined;
-  const visits = useMemo(
-    () => (me && openQuest ? { [me.person.id]: openQuest.place } : undefined),
-    [me, openQuest],
-  );
+    return panelFocus(panel, city);
+  }, [blinking, atParty, panel, city]);
+  // The part of the picture that nothing covers.
   const insets = useMemo(() => {
-    if (wide)
-      return panel
-        ? { top: 84, right: 408, bottom: 16, left: 16 }
-        : { top: 84, right: 72, bottom: 16, left: 344 };
-    const half = Math.round(window.innerHeight * 0.56);
-    const bottom = panel && !lowered ? half : 150;
-    return { top: 128, right: 0, bottom, left: 0 };
-  }, [wide, panel, lowered]);
+    if (!wide)
+      return {
+        top: 128,
+        right: 0,
+        bottom: Math.max(sheetHeight, footerHeight + 24),
+        left: 0,
+      };
+    return panel
+      ? { top: 84, right: 408, bottom: 80, left: 16 }
+      : { top: 84, right: 16, bottom: 80, left: 344 };
+  }, [wide, panel, sheetHeight, footerHeight]);
 
   return (
     <main>
       <h1 className="sr-only">MyCity, город команд</h1>
-      <SceneBoundary fallback={<TeamList city={city} />}>
+      <SceneBoundary fallback={<TeamList city={city} insets={insets} />}>
         {/* Under the scene, so whatever it draws covers this. */}
         {!scene && canDraw3D() && (
           <div className="pointer-events-none absolute inset-0 grid place-items-center">
@@ -193,14 +185,11 @@ function CityScreen({
           labels={labels}
           markers={markers}
           companyAwards={city.company_awards}
-          leaders={best}
           residents={city.residents}
           residentsGoal={city.residents_goal}
           celebration={celebration}
           night={night}
           viewerId={city.viewer_id}
-          viewerTeamId={city.viewer_team_id}
-          visits={visits}
           focus={focus}
           insets={insets}
           onReady={setScene}
@@ -210,28 +199,30 @@ function CityScreen({
           }}
           onSelectPerson={(id) => goTo(personHref(id))}
           onSelectPlace={(place) => goTo(placeHref(place))}
-          onSelectMarker={(key) => {
-            const quest = me?.quests.find((item) => item.key === key);
-            if (quest) goTo(questHref(quest.key));
-          }}
+          onSelectMarker={(key) => goTo(personHref(Number(key)))}
         />
       </SceneBoundary>
-      {celebration && (
-        <div
-          className={cn(
-            "pointer-events-none absolute inset-x-3 top-32 z-10 flex justify-center *:pointer-events-auto lg:top-21",
-            panel ? "lg:right-[408px]" : "lg:left-[344px]",
-          )}
-        >
-          <CelebrationBanner />
-        </div>
-      )}
+      <ToastPlace shift={(insets.left - insets.right) / 2} />
       <div
+        ref={footer}
         className={cn(
           "pointer-events-none absolute inset-x-3 bottom-3 z-10 flex flex-col gap-2 *:pointer-events-auto lg:contents",
           panel && "max-lg:hidden",
         )}
       >
+        {celebration && (
+          // In the middle of the free part, or beside the buttons when it is narrow.
+          <div
+            className={cn(
+              "pointer-events-none! flex justify-center *:pointer-events-auto lg:absolute lg:bottom-4 lg:z-10 lg:grid lg:*:col-start-2",
+              panel
+                ? "lg:right-[408px] lg:left-4 lg:grid-cols-[minmax(240px,1fr)_auto_1fr]"
+                : "lg:right-4 lg:left-[344px] lg:grid-cols-[1fr_auto_minmax(240px,1fr)]",
+            )}
+          >
+            <CelebrationBanner />
+          </div>
+        )}
         <div className="pointer-events-none! flex items-end justify-between *:pointer-events-auto lg:contents">
           {city.demo ? (
             <DemoControls
@@ -244,33 +235,14 @@ function CityScreen({
           <CityControls
             scene={scene}
             hasTeam={ownTeam !== undefined}
-            className={cn(
-              "lg:absolute lg:bottom-4 lg:z-10",
-              panel ? "lg:right-[408px]" : "lg:right-4",
-            )}
+            className="lg:absolute lg:right-4 lg:bottom-4 lg:z-10"
           />
         </div>
-        {me && ownTeam && (
-          <TodayCard
-            team={ownTeam}
+        {(me !== undefined || onRetryMe) && (
+          <SideCard
+            city={city}
             me={me}
-            className={cn(
-              "lg:absolute lg:top-[84px] lg:left-4 lg:z-10 lg:w-[328px]",
-              panel && "hidden",
-            )}
-          />
-        )}
-        {onRetryMe && (
-          <TodayError
-            onRetry={onRetryMe}
-            className={cn(
-              "lg:absolute lg:top-[84px] lg:left-4 lg:z-10 lg:w-[328px]",
-              panel && "hidden",
-            )}
-          />
-        )}
-        {me === null && (
-          <GuestCard
+            onRetryMe={onRetryMe}
             className={cn(
               "lg:absolute lg:top-[84px] lg:left-4 lg:z-10 lg:w-[328px]",
               panel && "hidden",
@@ -284,7 +256,6 @@ function CityScreen({
             panel={panel}
             city={city}
             me={me}
-            onRetryMe={onRetryMe}
             onShowPerson={() => {
               setAtParty(false);
               setBlinking(true);
@@ -297,11 +268,18 @@ function CityScreen({
 }
 
 /** Instead of the 3D city, when the browser cannot draw it. */
-function TeamList({ city }: { city: City }) {
+function TeamList({
+  city,
+  insets: { top, right, bottom, left },
+}: {
+  city: City;
+  insets: Record<"top" | "right" | "bottom" | "left", number>;
+}) {
   return (
     <nav
       aria-label="Команды города"
-      className="absolute inset-0 grid place-items-center overflow-y-auto pt-32 pb-40"
+      className="absolute grid place-items-center overflow-y-auto"
+      style={{ top, right, bottom, left }}
     >
       <ul className={cn(FLOATING, "w-72 rounded-3xl p-3")}>
         {city.teams.map((team) => (
