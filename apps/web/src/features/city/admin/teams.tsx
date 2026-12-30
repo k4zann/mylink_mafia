@@ -33,8 +33,8 @@ export function Teams({ city, className }: { city: City; className?: string }) {
       className={className}
     >
       <Note>
-        Линки и уровень переезжают вместе с человеком. Руководителей с короной
-        перевести нельзя: команда останется без руководителя.
+        Уровень и вклад в общую цель остаются с человеком. Руководителей с
+        короной перевести нельзя: команда останется без руководителя.
       </Note>
       <div className="mt-4 grid items-start gap-2.5 sm:grid-cols-2 lg:grid-cols-3 lg:items-stretch xl:grid-cols-4">
         {city.teams.map((team) => (

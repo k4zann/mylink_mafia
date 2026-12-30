@@ -18,6 +18,7 @@ from app.city.models import (
     CityEmployee,
     CityState,
     CityTask,
+    CompanyGoal,
     GrowthStep,
     LinkEntry,
     Notification,
@@ -71,6 +72,13 @@ def asel(sign_in: SignIn) -> TestClient:
 
 
 @pytest.fixture
+def busy(db: Session, sign_in: SignIn, aliya: TestClient) -> TestClient:
+    """Someone else with an open task."""
+    owner = select(User.name).join(CityTask, CityTask.user_id == User.id).order_by(CityTask.id)
+    return sign_in(db.scalars(owner.where(User.email != ALIYA)).first() or "")
+
+
+@pytest.fixture
 def boss(db: Session, admin: User, aliya: TestClient) -> TestClient:
     """An admin, who does not live in the city."""
     return client_of(db, admin)
@@ -121,6 +129,18 @@ def person_id(client: TestClient, name: str) -> int:
 
 def overdue_task(client: TestClient) -> dict:
     return next(t for t in me(client)["tasks"] if t["overdue_days"])
+
+
+def goal(client: TestClient) -> dict:
+    """The one goal of the whole company."""
+    return client.get(CITY).json()["goal"]
+
+
+def nearly_reach_the_goal(db: Session, missing: int) -> None:
+    """Changes the size of the goal, so that this many links are left."""
+    collected = db.scalar(select(func.sum(LinkEntry.amount)).where(LinkEntry.goal_id.is_not(None)))
+    db.execute(update(CompanyGoal).values(target=(collected or 0) + missing))
+    db.commit()
 
 
 def finish_goals(client: TestClient) -> None:
@@ -177,32 +197,36 @@ def test_seed_is_safe_to_repeat(aliya, db):
 def play_scenario(aliya: TestClient, boss: TestClient) -> None:
     """Section 3 of the spec, step by step."""
     start = me(aliya)
-    assert (start["links"], start["level_experience"]) == (92, 74)
-    assert (start["goal"], start["thanks_left"]) == ("coffee", 3)
+    assert (start["contribution"], start["level_experience"]) == (116, 74)
+    common = goal(aliya)
+    assert (common["key"], common["state"], common["workdays_left"]) == ("lunch", "active", 1)
+    assert (common["links"], common["target"]) == (4792, 4800)
     assert sum(not t["completed"] for t in start["tasks"]) == 4
     assert sum(t["overdue_days"] > 0 for t in start["tasks"]) == 1
-
-    birthday = aliya.get(f"{CITY}/news").json()["items"][0]
-    assert birthday["title"] == "День рождения: Камила Ермек"
-    act(aliya, "wishes", to_id=birthday["person_id"], text="С днём рождения!")
-    assert me(aliya)["wished_today"] == [birthday["person_id"]]
-    assert me(aliya)["thanks_left"] == 3
 
     result = act(aliya, "check-in")
     assert (result["message"], result["detail"]) == (
         "Вовремя",
-        "+3 линка вам. +50 линков команде",
+        "+3 линка в общую цель. +50 линков команде",
     )
     assert find(details(aliya)["goals"], "on_time")["state"] == "ready"
 
     result = act(aliya, f"tasks/{overdue_task(aliya)['id']}/complete")
-    assert result["detail"] == "+5 линков вам. +60 линков команде. Всего можно забрать 110"
+    assert result["detail"] == (
+        "+5 линков в общую цель. Цель компании достигнута: обед для всей компании. "
+        "+60 линков команде. Всего можно забрать 110"
+    )
     assert sum(not t["completed"] for t in me(aliya)["tasks"]) == 3
     assert (team(aliya)["status"], team(aliya)["ready_links"]) == ("green", 110)
 
-    assert me(aliya)["links"] == 100
-    assert act(aliya, "rewards/coffee/claim")["links"] == -100
-    assert (me(aliya)["links"], me(aliya)["goal"]) == (0, None)
+    assert (goal(aliya)["links"], goal(aliya)["state"]) == (4800, "reached")
+    assert me(aliya)["contribution"] == 124
+    reached, birthday = aliya.get(f"{CITY}/news").json()["items"][:2]
+    assert reached["title"] == "Цель компании достигнута: обед для всей компании"
+    assert birthday["title"] == "День рождения: Камила Ермек"
+    act(aliya, "wishes", to_id=birthday["person_id"], text="С днём рождения!")
+    assert me(aliya)["wished_today"] == [birthday["person_id"]]
+    assert me(aliya)["thanks_left"] == 3
     act(aliya, "thanks", to_id=person_id(aliya, "Илья Воронов"), reason="helped")
     assert me(aliya)["thanks_left"] == 2
 
@@ -231,12 +255,11 @@ def play_scenario(aliya: TestClient, boss: TestClient) -> None:
     assert (after["person"]["level"], after["level_experience"]) == (7, 82)
     assert find(after["skills"], "research")["experience"] == 75
     act(aliya, "me/look", "PUT", item="hoodie")
-    assert (me(aliya)["links"], me(aliya)["person"]["look"]["outfit"]) == (0, "hoodie")
+    assert me(aliya)["person"]["look"]["outfit"] == "hoodie"
 
-    request = boss.get(f"{CITY}/admin").json()["requests"][0]
-    assert (request["name"], request["given_at"]) == ("Кофе", None)
-    act(boss, f"admin/requests/{request['id']}/give")
-    assert me(aliya)["requests"][0]["given_at"]
+    act(boss, "admin/goal/give")
+    act(boss, "admin/goal", reward="coffee")
+    assert (goal(aliya)["name"], goal(aliya)["links"]) == ("Кофе и выпечка для всех", 0)
     aliya_id = me(aliya)["person"]["id"]
     act(boss, "admin/employee-of-month", "PUT", person_id=aliya_id, reason="Новая главная")
     act(aliya, "me/look", "PUT", item="gold_jacket")
@@ -372,7 +395,7 @@ def test_help_pays_both_teams_and_not_the_person(aliya, db):
     result = act(aliya, f"teams/{hunt['id']}/help")
     assert (result["links"], result["team_links"]) == (0, 5)
     assert (team(aliya)["links"], team(aliya, "myhunt")["links"]) == (75, 45)
-    assert me(aliya)["links"] == 92
+    assert me(aliya)["contribution"] == 116
     assert team(aliya, "myhunt")["overdue"] == 4
     assert details(aliya, "myhunt")["help"] == "helped"
     done = db.scalars(select(CityTask).where(CityTask.completed_at.is_not(None))).one()
@@ -398,16 +421,16 @@ def test_help_refusals(aliya):
     assert refusal(aliya, "teams/999/help") == (404, "Такой команды нет")
 
 
-# --- Own links and real-life goals ---
+# --- The company's goal ---
 
 
-def test_links_come_from_work_with_limits(aliya, asel, db):
+def test_links_come_from_work_with_limits(aliya, asel):
     act(aliya, "check-in")
     act(aliya, "check-out")
     act(aliya, "check-in")
-    assert me(aliya)["links"] == 95  # once a day
+    assert me(aliya)["contribution"] == 119  # once a day
     paid = [act(aliya, f"tasks/{task['id']}/complete")["links"] for task in me(aliya)["tasks"]]
-    assert (paid, me(aliya)["links"]) == ([5, 5, 5, 0], 110)
+    assert paid == [5, 5, 0, 0]
     act(aliya, "steps/research-2/complete")
     task = next(t for t in me(asel)["tasks"] if t["kind"] == "Рост")
     assert act(asel, f"tasks/{task['id']}/complete")["links"] == 0  # or two people could farm it
@@ -416,25 +439,51 @@ def test_links_come_from_work_with_limits(aliya, asel, db):
 def test_a_late_arrival_pays_nothing(aliya, db):
     set_time(db, time(10, 30))
     assert act(aliya, "check-in")["links"] == 0
-    assert me(aliya)["links"] == 92
+    assert (me(aliya)["contribution"], goal(aliya)["links"]) == (116, 4792)
 
 
-def test_a_goal_becomes_real(aliya, asel, boss, db):
-    assert refusal(aliya, "rewards/coffee/claim") == (409, "Вам не хватает линков: 8")
-    assert refusal(aliya, "rewards/yacht/claim")[0] == 404
-    assert refusal(aliya, "me/goal", "PUT", reward="yacht")[0] == 422
-    act(aliya, "me/goal", "PUT", reward="book")
-    give_links(db, 200, user_id=me(aliya)["person"]["id"])
-    act(aliya, "rewards/coffee/claim")
-    assert (me(aliya)["links"], me(aliya)["goal"]) == (192, "book")  # the rest stays
-    assert refusal(aliya, "rewards/coffee/claim")[0] == 409  # one waits at a time
+def test_everyone_fills_one_goal(aliya, busy, boss, db):
+    assert refusal(boss, "admin/goal", reward="coffee")[0] == 409  # one at a time
+    assert refusal(boss, "admin/goal/give") == (409, "Эта цель ещё не достигнута")
+    nearly_reach_the_goal(db, 5)
+    act(busy, f"tasks/{me(busy)['tasks'][0]['id']}/complete")
+    text = "Цель компании достигнута: обед для всей компании"
+    assert notices(aliya, "reward") == notices(busy, "reward") == [text]
+    assert (goal(aliya)["state"], goal(aliya)["workdays_left"]) == ("reached", 0)
 
-    request = boss.get(f"{CITY}/admin").json()["requests"][0]
-    assert request["person_id"] == me(aliya)["person"]["id"]
-    act(boss, f"admin/requests/{request['id']}/give")
-    assert refusal(boss, f"admin/requests/{request['id']}/give") == (409, "Это уже выдано")
-    assert notices(aliya, "reward") == ["Компания передала вам: Кофе. Вы это заработали!"]
-    act(aliya, "rewards/coffee/claim")  # a goal can be reached again
+    act(aliya, "check-in")  # waits for the next goal
+    assert goal(aliya)["links"] == goal(aliya)["target"]
+    assert refusal(boss, "admin/goal", reward="coffee")[0] == 409  # the lunch comes first
+    act(boss, "admin/goal/give")
+    assert goal(aliya)["state"] == "given"
+    assert refusal(boss, "admin/goal/give")[0] == 409
+    assert refusal(boss, "admin/goal", reward="yacht")[0] == 422
+
+    act(boss, "admin/goal", reward="coffee")
+    now = goal(aliya)
+    assert (now["links"], now["target"], now["workdays_left"]) == (3, 2400, 10)
+    assert (me(aliya)["contribution"], me(busy)["contribution"]) == (3, 0)
+    assert news(aliya)["Новая цель компании: кофе и выпечка для всех"] == "goal"
+    given = boss.get(f"{CITY}/admin").json()["given_goals"]
+    assert [g["key"] for g in given] == ["lunch"]
+
+
+def test_every_goal_costs_the_same_for_a_day_of_work(boss):
+    for reward in boss.get(f"{CITY}/admin").json()["rewards"]:
+        assert reward["target"] == 40 * 6 * reward["workdays"]
+        assert reward["cost"] / 40 / reward["workdays"] == pytest.approx(172, abs=4)
+
+
+def test_a_city_without_a_goal(aliya, boss, db):
+    db.execute(update(LinkEntry).values(goal_id=None))
+    db.execute(delete(CompanyGoal))
+    db.commit()
+    assert goal(aliya) is None
+    assert me(aliya)["contribution"] == 0
+    act(aliya, "check-in")
+    assert refusal(boss, "admin/goal/give")[0] == 409
+    act(boss, "admin/goal", reward="evening")  # with the links that waited
+    assert goal(aliya)["links"] == 4795
 
 
 # --- Thanks and wishes ---
@@ -455,8 +504,7 @@ def test_three_thanks_a_day_to_different_people(aliya, asel, db):
         "Сегодня вы уже сказали три спасибо. Завтра можно снова",
     )
     assert (me(aliya)["thanks_left"], me(aliya)["thanked_today"]) == (0, ids[:3])
-    assert me(aliya)["links"] == 92
-    assert me(asel)["links"] == 0  # thanks never turn into coffee
+    assert goal(aliya)["links"] == 4792  # thanks never bring links
     act(aliya, "demo/next-day")
     act(aliya, "thanks", to_id=ids[0], reason="helped")
 
@@ -535,7 +583,8 @@ def test_only_an_admin_manages_the_city(aliya, guest):
         for method, path, body in (
             ("GET", "admin", None),
             ("PUT", "admin/people/1/team", {"team_id": 1}),
-            ("POST", "admin/requests/1/give", None),
+            ("POST", "admin/goal", {"reward": "coffee"}),
+            ("POST", "admin/goal/give", None),
             ("PUT", "admin/employee-of-month", {"person_id": 1, "reason": "Да"}),
             ("POST", "admin/news", {"title": "Я", "text": ""}),
         ):
@@ -547,7 +596,7 @@ def test_an_admin_moves_people(aliya, asel, boss):
     aliya_id, hr = me(aliya)["person"]["id"], team(aliya, "hr")["id"]
     act(boss, f"admin/people/{aliya_id}/team", "PUT", team_id=hr)
     assert me(aliya)["person"]["team_id"] == hr
-    assert (me(aliya)["links"], details(aliya, "hr")["shop"]["my_vote"]) == (92, None)
+    assert (me(aliya)["contribution"], details(aliya, "hr")["shop"]["my_vote"]) == (116, None)
     assert notices(aliya, "team") == ["Теперь вы в команде HR. Осмотритесь!"]
     assert news(aliya)["Алия Сериккызы теперь в команде HR"] == "newcomer"
     path = f"admin/people/{aliya_id}/team"
@@ -670,7 +719,7 @@ def test_clothes(aliya):
         act(aliya, "me/look", "PUT", item=item)
     look = me(aliya)["person"]["look"]
     assert look == {"outfit": "vest", "accessory": "medal", "color": "coral"}
-    assert me(aliya)["links"] == 92  # clothes cost nothing
+    assert goal(aliya)["links"] == 4792  # clothes cost nothing
     for item in ("hero", "gold_jacket", "graduation_cap"):  # the company gives these
         assert refusal(aliya, "me/look", "PUT", item=item)[0] == 409
     assert refusal(aliya, "me/look", "PUT", item="crown")[0] == 422
@@ -738,8 +787,6 @@ ACTIONS = [
     ("POST", "teams/1/help", None),
     ("POST", "thanks", {"to_id": 1, "reason": "helped"}),
     ("POST", "wishes", {"to_id": 1, "text": "Ура"}),
-    ("PUT", "me/goal", {"reward": "coffee"}),
-    ("POST", "rewards/coffee/claim", None),
     ("POST", "steps/research-1/complete", None),
     ("POST", "awards/1/collect", None),
     ("PUT", "me/look", {"item": "green"}),
@@ -904,11 +951,11 @@ def test_a_new_person_waits_for_a_team(guest, aliya, boss, asel):
     mine, city = me(guest), aliya.get(CITY).json()
     assert mine["person"]["appearance"] == APPEARANCE
     assert mine["person"]["look"] == {"outfit": "tshirt", "accessory": "none", "color": "green"}
-    assert (mine["links"], mine["person"]["level"], mine["person"]["team_id"]) == (0, 1, None)
+    assert (mine["contribution"], mine["person"]["level"]) == (0, 1)
+    assert mine["person"]["team_id"] is None
     assert (len(city["people"]), city["residents"]) == (41, 41)
     assert find(mine["awards"], "first_day")["state"] == "ready"
     act(guest, "thanks", to_id=me(aliya)["person"]["id"], reason="support")
-    act(guest, "me/goal", "PUT", reward="coffee")
     act(guest, "me/look", "PUT", item="hoodie")
     assert details(guest, "myhunt")["help"] != "available"
     for method, path, body in ACTIONS[:7] + [("POST", "steps/expertise-1/complete", None)]:
@@ -959,7 +1006,8 @@ def test_a_reset_keeps_own_characters_as_beginners(guest, aliya, boss):
         mine = me(guest)
         assert mine["person"]["appearance"] == APPEARANCE
         assert mine["person"]["look"] == {"outfit": "tshirt", "accessory": "none", "color": "green"}
-        assert (mine["links"], len(aliya.get(CITY).json()["people"])) == (0, 41)
+        assert (mine["contribution"], len(aliya.get(CITY).json()["people"])) == (0, 41)
+        assert goal(aliya)["links"] == 4792
         assert mine["person"]["team_id"] == team(aliya)["id"]
         assert find(mine["awards"], "fifty_people")["progress"] == 41
 
@@ -1019,11 +1067,21 @@ def test_two_members_buy_at_once(aliya, asel, db, together):
     assert db.scalar(select(func.count()).where(TeamItem.item == "aquarium")) == 2  # with Лиды
 
 
-def test_links_cannot_be_spent_twice(aliya, db, together):
-    give_links(db, 20, user_id=me(aliya)["person"]["id"])
-    codes, _ = together((aliya, "rewards/coffee/claim"), (aliya, "rewards/coffee/claim"))
-    assert codes == [200, 409]
-    assert me(aliya)["links"] == 12
+def test_two_people_reach_the_goal_at_once(aliya, busy, db, together):
+    nearly_reach_the_goal(db, 3)
+    tasks = [(c, f"tasks/{me(c)['tasks'][0]['id']}/complete") for c in (aliya, busy)]
+    codes, _ = together(*tasks)
+    assert codes == [200, 200]
+    assert len(notices(aliya, "reward")) == 1
+
+
+def test_two_admins_start_a_goal_at_once(aliya, boss, db, together):
+    nearly_reach_the_goal(db, 1)
+    act(aliya, "check-in")
+    act(boss, "admin/goal/give")
+    start = (boss, "admin/goal", {"reward": "coffee"})
+    codes, detail = together(start, start)
+    assert (codes, detail) == ([200, 409], "Сначала завершите нынешнюю цель")
 
 
 def test_the_daily_limit_holds_for_requests_at_once(aliya, together):

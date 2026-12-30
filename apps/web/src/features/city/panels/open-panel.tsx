@@ -2,6 +2,8 @@
 
 import type { City, Me } from "../api";
 import type { CityPanel } from "./address";
+import { GoalPanel } from "./goal-panel";
+import { NewsPanel } from "./news-panel";
 import { Panel } from "./panel";
 import { PersonPanel } from "./person-panel";
 import { PlacePanel } from "./place-panel";
@@ -21,6 +23,10 @@ export function OpenPanel({
   onShowPerson: () => void;
 }) {
   switch (panel.kind) {
+    case "news":
+      return <NewsPanel city={city} me={me} />;
+    case "goal":
+      return <GoalPanel city={city} me={me} />;
     case "place":
       return <PlacePanel key={panel.place} place={panel.place} city={city} />;
     case "team": {

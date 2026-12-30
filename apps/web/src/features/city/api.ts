@@ -19,7 +19,7 @@ export type Task = Schemas["TaskOut"];
 export type News = Schemas["NewsOut"];
 export type NewsDay = Schemas["NewsDayOut"];
 export type Reward = Schemas["RewardOut"];
-export type RewardRequest = Schemas["RewardRequestOut"];
+export type CompanyGoal = Schemas["CompanyGoalOut"];
 export type Thanks = Schemas["ThanksOut"];
 export type ThanksReason = Schemas["ThanksIn"]["reason"];
 export type Admin = Schemas["AdminOut"];
@@ -114,14 +114,6 @@ export const cityActions = {
     unwrap(api.POST("/api/city/thanks", { body })),
   wish: (body: Schemas["WishIn"]) =>
     unwrap(api.POST("/api/city/wishes", { body })),
-  chooseGoal: (reward: string) =>
-    unwrap(api.PUT("/api/city/me/goal", { body: { reward } })),
-  claimReward: (reward: string) =>
-    unwrap(
-      api.POST("/api/city/rewards/{reward}/claim", {
-        params: { path: { reward } },
-      }),
-    ),
   completeStep: (stepKey: string) =>
     unwrap(
       api.POST("/api/city/steps/{step_key}/complete", {
@@ -152,12 +144,9 @@ export const cityActions = {
         body: { team_id: teamId },
       }),
     ),
-  giveReward: (requestId: number) =>
-    unwrap(
-      api.POST("/api/city/admin/requests/{request_id}/give", {
-        params: { path: { request_id: requestId } },
-      }),
-    ),
+  startCompanyGoal: (reward: string) =>
+    unwrap(api.POST("/api/city/admin/goal", { body: { reward } })),
+  giveCompanyGoal: () => unwrap(api.POST("/api/city/admin/goal/give")),
   nameEmployeeOfMonth: (body: Schemas["EmployeeOfMonthIn"]) =>
     unwrap(api.PUT("/api/city/admin/employee-of-month", { body })),
   addNews: (body: Schemas["NewsIn"]) =>

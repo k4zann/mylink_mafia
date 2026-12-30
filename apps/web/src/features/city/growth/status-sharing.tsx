@@ -14,7 +14,7 @@ export function StatusSharing({ shares }: { shares: boolean }) {
             Показывать мой статус коллегам
           </span>
           <span className="block text-sm text-muted-foreground">
-            На уровень и линки это не влияет
+            На уровень и общую цель это не влияет
           </span>
         </label>
         <Switch.Root

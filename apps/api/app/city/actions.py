@@ -36,6 +36,7 @@ from app.city.writes import (
     action,
     advance_award,
     conflict,
+    contribute,
     forbidden,
     invalid,
     lock_city,
@@ -49,7 +50,7 @@ from app.city.writes import (
 HELP_LINKS = 5
 CHECK_IN_LINKS = 3
 TASK_LINKS = 5
-PAID_TASKS_A_DAY = 3
+PAID_TASKS_A_DAY = 2
 CONFIRM_DAYS = 7  # how long the lead has to confirm a growth step
 ITEMS_PER_LEVEL = 3
 
@@ -98,14 +99,16 @@ def check_in(db: Session, employee: CityEmployee) -> ResultOut:
     late = row.expected_at is not None and rules.is_late(
         Arrival(row.expected_at, row.check_in), city.now
     )
-    links = 0
+    links, reached = 0, None
     if not late:
+        links = CHECK_IN_LINKS
         key = f"checkin:{employee.user_id}:{city.today}"
-        links = pay(db, city.now, key, CHECK_IN_LINKS, user_id=employee.user_id)
+        reached = contribute(db, city, key, links, employee.user_id)
     return ResultOut(
         message="Опоздание" if late else "Вовремя",
         detail=sentence(
-            f"+{links} линка вам" if links else None,
+            f"+{links} линка в общую цель" if links else None,
+            reached,
             _newly_ready(db, city, employee, ready_before, _team_id(employee)),
         ),
         links=links,
@@ -137,27 +140,28 @@ def complete_task(db: Session, employee: CityEmployee, task_id: int) -> ResultOu
     task.completed_at = city.now
     task.completed_by_id = employee.user_id
     confirmed = _confirm_step(db, city, task)
-    links = 0 if task.step_key else _pay_for_task(db, city, task)
+    links, reached = (0, None) if task.step_key else _pay_for_task(db, city, task)
     return ResultOut(
         message="Задача закрыта",
         detail=sentence(
             confirmed,
-            f"+{links} линков вам" if links else None,
+            f"+{links} линков в общую цель" if links else None,
+            reached,
             _newly_ready(db, city, employee, ready_before, _team_id(employee)),
         ),
         links=links,
     )
 
 
-def _pay_for_task(db: Session, city: City, task: CityTask) -> int:
+def _pay_for_task(db: Session, city: City, task: CityTask) -> tuple[int, str | None]:
     """Pays for the first few tasks of a day, so that nobody splits work to earn more."""
     prefix = f"task:{task.user_id}:{city.today}:"
     paid = db.scalar(
         select(func.count()).select_from(LinkEntry).where(LinkEntry.key.startswith(prefix))
     )
     if paid is None or paid >= PAID_TASKS_A_DAY:
-        return 0
-    return pay(db, city.now, f"{prefix}{task.id}", TASK_LINKS, user_id=task.user_id)
+        return 0, None
+    return TASK_LINKS, contribute(db, city, f"{prefix}{task.id}", TASK_LINKS, task.user_id)
 
 
 # --- The team ---

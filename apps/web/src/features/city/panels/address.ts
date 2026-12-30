@@ -5,7 +5,10 @@ export type TeamTab = "now" | "goals" | "shop";
 export type CityPanel =
   | { kind: "team"; key: string; tab: TeamTab }
   | { kind: "person"; id: number }
-  | { kind: "place"; place: PlaceKey };
+  | { kind: "place"; place: PlaceKey }
+  /** The news of today, and the goal of the whole company. */
+  | { kind: "news" }
+  | { kind: "goal" };
 
 const TEAM_TABS: readonly string[] = ["now", "goals", "shop"];
 const PLACES: readonly string[] = [
@@ -37,6 +40,8 @@ export function readPanel(query: {
   const place = query.get("place") ?? "";
   if (PLACES.includes(place))
     return { kind: "place", place: place as PlaceKey };
+  const panel = query.get("panel");
+  if (panel === "news" || panel === "goal") return { kind: panel };
   return null;
 }
 
@@ -48,3 +53,5 @@ export function teamHref(key: string, tab: TeamTab = "now") {
 
 export const personHref = (id: number) => `/city?person=${id}`;
 export const placeHref = (place: PlaceKey) => `/city?place=${place}`;
+export const NEWS_HREF = "/city?panel=news";
+export const GOAL_HREF = "/city?panel=goal";

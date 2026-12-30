@@ -17,10 +17,10 @@ from app.city.models import (
     CityState,
     CityTask,
     CityTeam,
+    CompanyGoal,
     GrowthStep,
     LinkEntry,
     Notification,
-    RewardRequest,
     Skill,
     StepStatus,
     TeamItem,
@@ -35,14 +35,13 @@ from app.city.schemas import (
     AwardOut,
     CityOut,
     ClothingOut,
+    CompanyGoalOut,
     EmployeeOfMonthOut,
     GoalKey,
     GoalOut,
     LookOut,
     MeOut,
     PersonOut,
-    RewardOut,
-    RewardRequestOut,
     ScoreOut,
     ShopItemOut,
     ShopOut,
@@ -83,10 +82,17 @@ class City:
     items: dict[int, list[str]]
     votes: dict[int, str]
     awards: list[Award]
+    goal: CompanyGoal | None  # the current one, or the last one given
+    goal_links: int
 
     @property
     def today(self) -> date:
         return self.now.date()
+
+    @property
+    def people_in_teams(self) -> int:
+        """Those who can bring links to the company's goal."""
+        return sum(e.user.team_id is not None for e in self.employees.values())
 
     def members(self, team_id: int) -> list[CityEmployee]:
         return [e for e in self.employees.values() if e.user.team_id == team_id]
@@ -194,6 +200,10 @@ def load_city(db: Session) -> City:
         .where(LinkEntry.team_id.is_not(None))
         .group_by(LinkEntry.team_id)
     )
+    goal = db.scalar(select(CompanyGoal).order_by(CompanyGoal.id.desc()).limit(1))
+    collected = select(func.sum(LinkEntry.amount)).where(
+        LinkEntry.goal_id == (goal.id if goal else None)
+    )
     city_teams = {t.team_id: t for t in db.scalars(select(CityTeam).order_by(CityTeam.team_id))}
     return City(
         now=now,
@@ -204,6 +214,8 @@ def load_city(db: Session) -> City:
         attendance=attendance,
         overdue=Counter({user_id: count for user_id, count in overdue}),
         team_links={team_id: total for team_id, total in links if team_id},
+        goal=goal,
+        goal_links=db.scalar(collected) or 0 if goal else 0,
         paid_keys=set(db.scalars(select(LinkEntry.key).where(LinkEntry.key.startswith("goal:")))),
         items=items,
         votes={v.user_id: v.item for v in db.scalars(select(Vote))},
@@ -311,6 +323,7 @@ def get_city(db: Session, user_id: int) -> CityOut:
             if a.team_id is None and a.user_id is None and a.collected_at is not None
         ],
         employee_of_month=_employee_of_month(city),
+        goal=goal_out(city.goal, city.goal_links, city.people_in_teams) if city.goal else None,
         teams=teams_out(city),
         people=[person_out(city, e, user_id) for e in city.employees.values()],
     )
@@ -416,18 +429,7 @@ def get_me(db: Session, user_id: int) -> MeOut | None:
         email=employee.user.email,
         shares_status=employee.shares_status,
         level_experience=employee.experience % rules.LEVEL_EXPERIENCE,
-        links=person_links(db, user_id),
-        goal=employee.goal,
-        rewards=[RewardOut(**reward._asdict()) for reward in catalog.REWARDS.values()],
-        requests=[
-            request_out(request)
-            for request in db.scalars(
-                select(RewardRequest)
-                .where(RewardRequest.user_id == user_id)
-                .order_by(RewardRequest.id.desc())
-                .limit(5)
-            )
-        ],
+        contribution=_contribution(db, city, user_id),
         thanks_left=THANKS_A_DAY - len(sent["thanks"]),
         thanked_today=sent["thanks"],
         wished_today=sent["wish"],
@@ -456,18 +458,30 @@ def get_me(db: Session, user_id: int) -> MeOut | None:
     )
 
 
-def person_links(db: Session, user_id: int) -> int:
-    return db.scalar(select(func.sum(LinkEntry.amount)).where(LinkEntry.user_id == user_id)) or 0
+def _contribution(db: Session, city: City, user_id: int) -> int:
+    if city.goal is None:
+        return 0
+    own = select(func.sum(LinkEntry.amount)).where(
+        LinkEntry.user_id == user_id, LinkEntry.goal_id == city.goal.id
+    )
+    return db.scalar(own) or 0
 
 
-def request_out(request: RewardRequest) -> RewardRequestOut:
-    return RewardRequestOut(
-        id=request.id,
-        reward=request.reward,
-        name=catalog.REWARDS[request.reward].name,
-        price=request.price,
-        requested_at=request.requested_at,
-        given_at=request.given_at,
+def goal_out(goal: CompanyGoal, links: int, people: int) -> CompanyGoalOut:
+    reward = catalog.REWARDS[goal.reward]
+    return CompanyGoalOut(
+        id=goal.id,
+        key=reward.key,
+        name=reward.name,
+        text=reward.text,
+        target=goal.target,
+        links=min(links, goal.target),
+        workdays_left=0
+        if goal.reached_at
+        else rules.goal_workdays_left(goal.target - links, people),
+        started_on=goal.started_on,
+        state="given" if goal.given_at else "reached" if goal.reached_at else "active",
+        given_at=goal.given_at,
     )
 
 

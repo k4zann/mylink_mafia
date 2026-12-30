@@ -3592,186 +3592,6 @@
         ]
       }
     },
-    "/api/city/me/goal": {
-      "put": {
-        "tags": [
-          "city"
-        ],
-        "summary": "Choose Goal",
-        "operationId": "chooseGoal",
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/GoalIn"
-              }
-            }
-          },
-          "required": true
-        },
-        "responses": {
-          "200": {
-            "description": "Successful Response",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ResultOut"
-                }
-              }
-            }
-          },
-          "401": {
-            "description": "Unauthorized",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            }
-          },
-          "404": {
-            "description": "Not Found",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            }
-          },
-          "403": {
-            "description": "Forbidden",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            }
-          },
-          "409": {
-            "description": "Conflict",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            }
-          },
-          "422": {
-            "description": "Unprocessable Content",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            }
-          }
-        },
-        "security": [
-          {
-            "HTTPBearer": []
-          },
-          {
-            "APIKeyCookie": []
-          }
-        ]
-      }
-    },
-    "/api/city/rewards/{reward}/claim": {
-      "post": {
-        "tags": [
-          "city"
-        ],
-        "summary": "Claim Reward",
-        "description": "Spends the links; an admin then gives the real thing.",
-        "operationId": "claimReward",
-        "security": [
-          {
-            "HTTPBearer": []
-          },
-          {
-            "APIKeyCookie": []
-          }
-        ],
-        "parameters": [
-          {
-            "name": "reward",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "string",
-              "title": "Reward"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "Successful Response",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ResultOut"
-                }
-              }
-            }
-          },
-          "401": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            },
-            "description": "Unauthorized"
-          },
-          "404": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            },
-            "description": "Not Found"
-          },
-          "403": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            },
-            "description": "Forbidden"
-          },
-          "409": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            },
-            "description": "Conflict"
-          },
-          "422": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            },
-            "description": "Unprocessable Content"
-          }
-        }
-      }
-    },
     "/api/city/steps/{step_key}/complete": {
       "post": {
         "tags": [
@@ -4523,34 +4343,23 @@
         }
       }
     },
-    "/api/city/admin/requests/{request_id}/give": {
+    "/api/city/admin/goal": {
       "post": {
         "tags": [
           "city"
         ],
-        "summary": "Give Reward",
-        "operationId": "giveReward",
-        "security": [
-          {
-            "HTTPBearer": []
-          },
-          {
-            "APIKeyCookie": []
-          }
-        ],
-        "parameters": [
-          {
-            "name": "request_id",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "integer",
-              "maximum": 2147483647,
-              "minimum": 1,
-              "title": "Request Id"
+        "summary": "Start Goal",
+        "operationId": "startCompanyGoal",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/GoalIn"
+              }
             }
-          }
-        ],
+          },
+          "required": true
+        },
         "responses": {
           "200": {
             "description": "Successful Response",
@@ -4563,56 +4372,144 @@
             }
           },
           "401": {
+            "description": "Unauthorized",
             "content": {
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/ErrorResponse"
                 }
               }
-            },
-            "description": "Unauthorized"
+            }
           },
           "404": {
+            "description": "Not Found",
             "content": {
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/ErrorResponse"
                 }
               }
-            },
-            "description": "Not Found"
+            }
           },
           "403": {
+            "description": "Forbidden",
             "content": {
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/ErrorResponse"
                 }
               }
-            },
-            "description": "Forbidden"
+            }
           },
           "409": {
+            "description": "Conflict",
             "content": {
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/ErrorResponse"
                 }
               }
-            },
-            "description": "Conflict"
+            }
           },
           "422": {
+            "description": "Unprocessable Content",
             "content": {
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/ErrorResponse"
                 }
               }
-            },
-            "description": "Unprocessable Content"
+            }
           }
-        }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          },
+          {
+            "APIKeyCookie": []
+          }
+        ]
+      }
+    },
+    "/api/city/admin/goal/give": {
+      "post": {
+        "tags": [
+          "city"
+        ],
+        "summary": "Give Goal",
+        "description": "The company kept its promise; the next goal can start.",
+        "operationId": "giveCompanyGoal",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResultOut"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Content",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          },
+          {
+            "APIKeyCookie": []
+          }
+        ]
       }
     },
     "/api/city/admin/employee-of-month": {
@@ -4813,13 +4710,20 @@
       },
       "AdminOut": {
         "properties": {
-          "requests": {
+          "rewards": {
             "items": {
-              "$ref": "#/components/schemas/AdminRequestOut"
+              "$ref": "#/components/schemas/RewardOut"
             },
             "type": "array",
-            "title": "Requests",
-            "description": "Waiting ones first"
+            "title": "Rewards"
+          },
+          "given_goals": {
+            "items": {
+              "$ref": "#/components/schemas/CompanyGoalOut"
+            },
+            "type": "array",
+            "title": "Given Goals",
+            "description": "Kept promises, newest first"
           },
           "can_name_employee": {
             "type": "boolean",
@@ -4829,63 +4733,12 @@
         },
         "type": "object",
         "required": [
-          "requests",
+          "rewards",
+          "given_goals",
           "can_name_employee"
         ],
         "title": "AdminOut",
-        "description": "People and teams come with the city; this is what only an admin sees."
-      },
-      "AdminRequestOut": {
-        "properties": {
-          "id": {
-            "type": "integer",
-            "title": "Id"
-          },
-          "reward": {
-            "type": "string",
-            "title": "Reward"
-          },
-          "name": {
-            "type": "string",
-            "title": "Name"
-          },
-          "price": {
-            "type": "integer",
-            "title": "Price"
-          },
-          "requested_at": {
-            "type": "string",
-            "format": "date-time",
-            "title": "Requested At"
-          },
-          "given_at": {
-            "anyOf": [
-              {
-                "type": "string",
-                "format": "date-time"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Given At"
-          },
-          "person_id": {
-            "type": "integer",
-            "title": "Person Id"
-          }
-        },
-        "type": "object",
-        "required": [
-          "id",
-          "reward",
-          "name",
-          "price",
-          "requested_at",
-          "given_at",
-          "person_id"
-        ],
-        "title": "AdminRequestOut"
+        "description": "People, teams and the current goal come with the city; this is what only an admin sees."
       },
       "AppearanceIn": {
         "properties": {
@@ -5214,6 +5067,17 @@
               }
             ]
           },
+          "goal": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/CompanyGoalOut"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Null until an admin starts the first one"
+          },
           "teams": {
             "items": {
               "$ref": "#/components/schemas/TeamOut"
@@ -5240,6 +5104,7 @@
           "residents_goal",
           "company_awards",
           "employee_of_month",
+          "goal",
           "teams",
           "people"
         ],
@@ -5290,6 +5155,82 @@
           "award"
         ],
         "title": "ClothingOut"
+      },
+      "CompanyGoalOut": {
+        "properties": {
+          "id": {
+            "type": "integer",
+            "title": "Id"
+          },
+          "key": {
+            "type": "string",
+            "title": "Key"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "text": {
+            "type": "string",
+            "title": "Text",
+            "description": "What it means in real life"
+          },
+          "target": {
+            "type": "integer",
+            "title": "Target"
+          },
+          "links": {
+            "type": "integer",
+            "title": "Links",
+            "description": "Collected so far, never above the target"
+          },
+          "workdays_left": {
+            "type": "integer",
+            "title": "Workdays Left",
+            "description": "At the usual pace. 0 when reached"
+          },
+          "started_on": {
+            "type": "string",
+            "format": "date",
+            "title": "Started On"
+          },
+          "state": {
+            "type": "string",
+            "enum": [
+              "active",
+              "reached",
+              "given"
+            ],
+            "title": "State"
+          },
+          "given_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Given At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "key",
+          "name",
+          "text",
+          "target",
+          "links",
+          "workdays_left",
+          "started_on",
+          "state",
+          "given_at"
+        ],
+        "title": "CompanyGoalOut",
+        "description": "The one goal of the company; everyone's work fills it."
       },
       "DayOut": {
         "properties": {
@@ -6098,36 +6039,10 @@
             "type": "integer",
             "title": "Level Experience"
           },
-          "links": {
+          "contribution": {
             "type": "integer",
-            "title": "Links"
-          },
-          "goal": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Goal",
-            "description": "The reward the person saves for"
-          },
-          "rewards": {
-            "items": {
-              "$ref": "#/components/schemas/RewardOut"
-            },
-            "type": "array",
-            "title": "Rewards"
-          },
-          "requests": {
-            "items": {
-              "$ref": "#/components/schemas/RewardRequestOut"
-            },
-            "type": "array",
-            "title": "Requests",
-            "description": "Newest first; at most one waits"
+            "title": "Contribution",
+            "description": "Links they brought to the company's current goal"
           },
           "thanks_left": {
             "type": "integer",
@@ -6202,10 +6117,7 @@
           "email",
           "shares_status",
           "level_experience",
-          "links",
-          "goal",
-          "rewards",
-          "requests",
+          "contribution",
           "thanks_left",
           "thanked_today",
           "wished_today",
@@ -6272,6 +6184,7 @@
           "kind": {
             "type": "string",
             "enum": [
+              "goal",
               "company",
               "birthday",
               "anniversary",
@@ -6588,7 +6501,7 @@
           "links": {
             "type": "integer",
             "title": "Links",
-            "description": "Change of the person's own links",
+            "description": "What the person brought to the company's goal",
             "default": 0
           },
           "team_links": {
@@ -6619,72 +6532,35 @@
             "type": "string",
             "title": "Name"
           },
-          "price": {
-            "type": "integer",
-            "title": "Price"
-          },
           "text": {
             "type": "string",
-            "title": "Text",
-            "description": "What it means in real life"
+            "title": "Text"
+          },
+          "target": {
+            "type": "integer",
+            "title": "Target"
+          },
+          "workdays": {
+            "type": "integer",
+            "title": "Workdays"
+          },
+          "cost": {
+            "type": "integer",
+            "title": "Cost",
+            "description": "About how many tenge the company will spend"
           }
         },
         "type": "object",
         "required": [
           "key",
           "name",
-          "price",
-          "text"
+          "text",
+          "target",
+          "workdays",
+          "cost"
         ],
         "title": "RewardOut",
-        "description": "A real thing to save links for."
-      },
-      "RewardRequestOut": {
-        "properties": {
-          "id": {
-            "type": "integer",
-            "title": "Id"
-          },
-          "reward": {
-            "type": "string",
-            "title": "Reward"
-          },
-          "name": {
-            "type": "string",
-            "title": "Name"
-          },
-          "price": {
-            "type": "integer",
-            "title": "Price"
-          },
-          "requested_at": {
-            "type": "string",
-            "format": "date-time",
-            "title": "Requested At"
-          },
-          "given_at": {
-            "anyOf": [
-              {
-                "type": "string",
-                "format": "date-time"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Given At"
-          }
-        },
-        "type": "object",
-        "required": [
-          "id",
-          "reward",
-          "name",
-          "price",
-          "requested_at",
-          "given_at"
-        ],
-        "title": "RewardRequestOut"
+        "description": "A goal the admin can start, worked out for today's number of people."
       },
       "Role": {
         "type": "string",

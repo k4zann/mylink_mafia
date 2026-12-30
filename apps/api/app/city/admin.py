@@ -1,12 +1,13 @@
 """What only an admin does. The routes check the role, so no function here does."""
 
-from sqlalchemy import delete, select
+from sqlalchemy import delete
 from sqlalchemy.orm import Session
 
-from app.city import catalog
-from app.city.models import News, RewardRequest, Vote
-from app.city.reads import MONTHS, City, load_city, request_out
-from app.city.schemas import AdminOut, AdminRequestOut, EmployeeOfMonthIn, NewsIn, ResultOut
+from app.city import catalog, rules
+from app.city.company_goal import given_goals
+from app.city.models import News, Vote
+from app.city.reads import MONTHS, City, goal_out, load_city
+from app.city.schemas import AdminOut, EmployeeOfMonthIn, NewsIn, ResultOut, RewardOut
 from app.city.writes import (
     action,
     conflict,
@@ -17,20 +18,24 @@ from app.city.writes import (
     notify,
     publish,
 )
-from app.core.models import User
 
 
 def get_admin(db: Session) -> AdminOut:
     city = load_city(db)
-    rows = db.scalars(
-        select(RewardRequest)
-        .order_by(RewardRequest.given_at.is_not(None), RewardRequest.id.desc())
-        .limit(50)
-    )
+    people = city.people_in_teams
     return AdminOut(
-        requests=[
-            AdminRequestOut(**request_out(row).model_dump(), person_id=row.user_id) for row in rows
+        rewards=[
+            RewardOut(
+                key=reward.key,
+                name=reward.name,
+                text=reward.text,
+                target=rules.goal_target(people, reward.workdays),
+                workdays=reward.workdays,
+                cost=people * reward.cost,
+            )
+            for reward in catalog.REWARDS.values()
         ],
+        given_goals=[goal_out(goal, goal.target, people) for goal in given_goals(db)],
         can_name_employee=city.state.month_key != _month(city),
     )
 
@@ -61,25 +66,6 @@ def set_team(db: Session, person_id: int, team_id: int) -> ResultOut:
     text = f"{user.position.name}. Поздоровайтесь при встрече!"
     publish(db, city, "newcomer", title, text, team_id=team.id, user_id=user.id)
     return ResultOut(message=f"{user.name} теперь в команде {team.name}")
-
-
-@action
-def give_reward(db: Session, admin: User, request_id: int) -> ResultOut:
-    """Records that the company gave the real thing. No money moves in the app."""
-    city = lock_city(db)
-    request = db.get(RewardRequest, request_id)
-    if request is None:
-        raise not_found("Такого запроса нет")
-    if request.given_at:
-        raise conflict("Это уже выдано")
-    if request.user_id == admin.id:
-        raise conflict("Свою цель должен выдать другой администратор")
-    request.given_at = city.now
-    request.given_by_id = admin.id
-    name = catalog.REWARDS[request.reward].name
-    text = f"Компания передала вам: {name}. Вы это заработали!"
-    notify(db, city.now, [request.user_id], "reward", text, "/home")
-    return ResultOut(message="Отмечено как выданное", detail=name)
 
 
 @action

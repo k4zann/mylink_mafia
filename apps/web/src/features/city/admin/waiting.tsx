@@ -8,7 +8,7 @@ import { cn } from "@/lib/utils";
 import { cityActions, type Person, type Team, useCityAction } from "../api";
 import { Avatar } from "../avatar";
 import { plural } from "../statuses";
-import { ActionButton, listOf, Note, restoreFocus, Section } from "./parts";
+import { ActionButton, Note, restoreFocus, Section } from "./parts";
 
 export function Waiting({
   people,
@@ -32,7 +32,9 @@ export function Waiting({
       {people.length === 0 ? (
         <Note>Сейчас никто не ждёт: у всех есть команда.</Note>
       ) : (
-        <ul className={cn("mt-3", listOf(wide))}>
+        <ul
+          className={cn("mt-3 grid gap-x-10 gap-y-1", wide && "lg:grid-cols-2")}
+        >
           {people.map((person) => (
             <WaitingRow
               key={person.id}

@@ -26,7 +26,7 @@ export function usePanelKeys(open: boolean) {
   useEffect(() => {
     if (!open) return;
     function onKeyDown(event: KeyboardEvent) {
-      if (event.key !== "Escape" || event.defaultPrevented) return;
+      if (event.key !== "Escape") return;
       if (
         document.querySelector(
           "[data-slot=popover-content], [data-slot=dialog-content]",
@@ -35,10 +35,16 @@ export function usePanelKeys(open: boolean) {
         return;
       close.current();
     }
-    document.addEventListener("keydown", onKeyDown);
+    // Before anything else handles the key, so that an open window is still on the page.
+    document.addEventListener("keydown", onKeyDown, true);
     return () => {
-      document.removeEventListener("keydown", onKeyDown);
-      if (document.activeElement === document.body) opener.current?.focus();
+      document.removeEventListener("keydown", onKeyDown, true);
+      if (document.activeElement !== document.body) return;
+      // The news opens by itself, without a button that was pressed for it.
+      const target =
+        opener.current ??
+        document.querySelector<HTMLElement>("[data-news-button]");
+      target?.focus();
     };
   }, [open]);
 }

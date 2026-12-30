@@ -2,13 +2,13 @@ import { ArrowUpRightIcon, Building2Icon } from "lucide-react";
 import Link from "next/link";
 import { buttonVariants } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
-import type { City, Me, Team } from "../api";
-import { goalOf, missingText } from "../goal/progress";
-import { Links } from "../links";
+import type { City, CompanyGoal, Me, Team } from "../api";
+import { goalProgress } from "../goal/goal-text";
+import { GOAL_HREF } from "../panels/address";
 import { CityScene } from "../scene";
 import { MAIN_BUTTON } from "./parts";
 
-/** A still picture of the real city. It keeps its room while the 3D part loads. */
+/** A still picture of the real city. Its height is fixed because the 3D part loads late. */
 export function CityPreview({
   city,
   me,
@@ -20,12 +20,11 @@ export function CityPreview({
   team?: Team;
   className?: string;
 }) {
-  const goal = me && goalOf(me);
   return (
     <section
       aria-label="MyCity"
       className={cn(
-        "relative isolate grid min-h-72 overflow-hidden lg:flex-1 rounded-3xl bg-[#d5e1f7]",
+        "relative isolate grid h-72 overflow-hidden rounded-3xl bg-[#d5e1f7]",
         className,
       )}
     >
@@ -67,16 +66,12 @@ export function CityPreview({
         </div>
         {me && (
           <div className="flex flex-wrap items-center gap-2 text-sm">
-            <a
-              href="#goal"
-              className="flex h-11 items-center gap-3 rounded-full bg-card px-4 shadow-sm outline-none hover:bg-muted focus-visible:ring-3 focus-visible:ring-ring"
+            <Link
+              href={GOAL_HREF}
+              className="flex h-11 items-center rounded-full bg-card px-4 font-medium shadow-sm outline-none hover:bg-muted focus-visible:ring-3 focus-visible:ring-ring"
             >
-              <Links amount={me.links} className="font-semibold" />
-              <span className="h-4 w-px bg-border" aria-hidden />
-              {goal
-                ? `${goal.name}: ${missingText(goal, me.links)?.toLowerCase() ?? "можно получить"}`
-                : "Выбрать цель"}
-            </a>
+              {goalText(city.goal)}
+            </Link>
             {me.team_ready_links > 0 && team && (
               <Link
                 href={`/city?team=${team.key}`}
@@ -91,4 +86,11 @@ export function CityPreview({
       </div>
     </section>
   );
+}
+
+function goalText(goal: CompanyGoal | null) {
+  if (!goal) return "Компания выбирает новую цель";
+  return goal.state === "active"
+    ? `Цель компании: ${goalProgress(goal)}`
+    : "Цель компании достигнута";
 }

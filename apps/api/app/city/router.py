@@ -2,7 +2,7 @@ from typing import Annotated
 
 from fastapi import APIRouter, Depends, HTTPException, Path, status
 
-from app.city import actions, admin, characters, demo, gratitude, news, reads, rewards
+from app.city import actions, admin, characters, company_goal, demo, gratitude, news, reads
 from app.city.models import CityEmployee
 from app.city.schemas import (
     AdminOut,
@@ -139,17 +139,6 @@ def wish(data: WishIn, db: Db, employee: Employee) -> ResultOut:
     return gratitude.wish(db, employee, data)
 
 
-@router.put("/me/goal", operation_id="chooseGoal", responses=ACTION_ERRORS)
-def choose_goal(data: GoalIn, db: Db, employee: Employee) -> ResultOut:
-    return rewards.choose_goal(db, employee, data.reward)
-
-
-@router.post("/rewards/{reward}/claim", operation_id="claimReward", responses=ACTION_ERRORS)
-def claim_reward(reward: str, db: Db, employee: Employee) -> ResultOut:
-    """Spends the links; an admin then gives the real thing."""
-    return rewards.claim(db, employee, reward)
-
-
 @router.post("/steps/{step_key}/complete", operation_id="completeStep", responses=ACTION_ERRORS)
 def complete_step(step_key: str, db: Db, employee: Teammate) -> ResultOut:
     return actions.complete_step(db, employee, step_key)
@@ -206,9 +195,15 @@ def set_team(person_id: Id, data: TeamIn, db: Db) -> ResultOut:
     return admin.set_team(db, person_id, data.team_id)
 
 
-@admin_router.post("/requests/{request_id}/give", operation_id="giveReward")
-def give_reward(request_id: Id, db: Db, user: CurrentUser) -> ResultOut:
-    return admin.give_reward(db, user, request_id)
+@admin_router.post("/goal", operation_id="startCompanyGoal")
+def start_goal(data: GoalIn, db: Db) -> ResultOut:
+    return company_goal.start(db, data.reward)
+
+
+@admin_router.post("/goal/give", operation_id="giveCompanyGoal")
+def give_goal(db: Db, user: CurrentUser) -> ResultOut:
+    """The company kept its promise; the next goal can start."""
+    return company_goal.give(db, user)
 
 
 @admin_router.put("/employee-of-month", operation_id="nameEmployeeOfMonth")

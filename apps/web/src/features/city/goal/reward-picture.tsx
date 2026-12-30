@@ -30,6 +30,16 @@ const PICTURES: Record<
           d="M50 71l-6.5-6.5a4 4 0 0 1 6.5-4.5 4 4 0 0 1 6.5 4.5z"
           fill="#fff3e4"
         />
+        <path
+          d="M61 85q-2-15 13-17 16-1 18 15-4 5-8 0-7-7-14 1-4 6-9 1z"
+          fill="#e0a04f"
+        />
+        <path
+          d="M69 71l3 9M77 68v9M85 71l-3 8"
+          stroke="#b87830"
+          strokeWidth="2.5"
+          strokeLinecap="round"
+        />
       </>
     ),
   },
@@ -66,41 +76,81 @@ const PICTURES: Record<
     background: "#def5e7",
     drawing: (
       <>
-        <ellipse cx="50" cy="83" rx="37" ry="6" fill="#b5e3c8" />
-        <circle cx="35" cy="42" r="12" fill="#ef6a4f" />
-        <circle cx="62" cy="40" r="13" fill="#f7c948" />
-        <circle cx="49" cy="35" r="12" fill="#46a86f" />
         <path
-          d="M44 34q5-9 11-9M49 38q1-8 0-12"
-          fill="none"
-          stroke="#2f8353"
-          strokeWidth="2.5"
+          d="M22 62v26M78 62v26"
+          stroke="#a3703f"
+          strokeWidth="5"
           strokeLinecap="round"
         />
-        <path d="M17 48h66q0 32-26 34H43Q17 80 17 48z" fill="#ffffff" />
-        <path d="M17 48h13q1 25 16 34h-3Q17 80 17 48z" fill="#e4edf8" />
+        <rect x="8" y="55" width="84" height="9" rx="4.5" fill="#c98f58" />
         <path
-          d="M78 14 62 50M86 18 67 50"
-          stroke="#a3703f"
-          strokeWidth="3.5"
+          d="M14 55h72l4 13q-6 5-12.5 0-6 5-12.5 0-6 5-12.5 0-6 5-12.5 0-6 5-12.5 0-6 5-12.5 0-5 4-9 0z"
+          fill="#ffffff"
+        />
+        <path
+          d="M43 27q-4 4 0 7.5t0 7M54 27q-4 4 0 7.5t0 7"
+          fill="none"
+          stroke="#9fd6b6"
+          strokeWidth="3"
+          strokeLinecap="round"
+        />
+        <path d="M33 45h32v5q0 7-8 7H41q-8 0-8-7z" fill="#ee7a62" />
+        <path
+          d="M30 45h38"
+          stroke="#c9543c"
+          strokeWidth="4"
+          strokeLinecap="round"
+        />
+        <circle cx="19" cy="50" r="5" fill="#f7c948" />
+        <circle cx="25" cy="50" r="5" fill="#46a86f" />
+        <path
+          d="M12 55h20"
+          stroke="#5a78d8"
+          strokeWidth="4"
+          strokeLinecap="round"
+        />
+        <path d="M74 38h12l-2 9q-1 3-4 3t-4-3z" fill="#8fc3f5" />
+        <path
+          d="M80 50v5M76 56h8"
+          stroke="#5a9ad6"
+          strokeWidth="3"
           strokeLinecap="round"
         />
       </>
     ),
   },
-  book: {
-    background: "#e0ecff",
+  evening: {
+    background: "#ece7fc",
     drawing: (
       <>
-        <ellipse cx="50" cy="85" rx="36" ry="5" fill="#bfd4f7" />
-        <path d="M22 66h54q6 0 6 8t-6 8H22q-6 0-6-8t6-8z" fill="#f7c948" />
-        <path d="M24 70h55v8H24q-3 0-3-4t3-4z" fill="#fffaf0" />
-        <path d="M30 18h42q5 0 5 5v43H30q-7 0-7-7V25q0-7 7-7z" fill="#5a78d8" />
-        <path d="M30 18h4v41h-4q-5 0-7 3V25q0-7 7-7z" fill="#425dba" />
-        <path d="M30 59h47v7H30q-4 0-4-3.5t4-3.5z" fill="#fffaf0" />
-        <rect x="42" y="28" width="26" height="4.5" rx="2.2" fill="#ffffff" />
-        <rect x="42" y="37" width="17" height="4.5" rx="2.2" fill="#a9bcf2" />
-        <path d="M64 59h7v15l-3.5-3-3.5 3z" fill="#ee7a62" />
+        <path d="M14 34q26-19 54-6L38 82q-3 4-6-1z" fill="#f7c948" />
+        <path
+          d="M13 36q27-21 56-7"
+          fill="none"
+          stroke="#d98a44"
+          strokeWidth="8"
+          strokeLinecap="round"
+        />
+        <circle cx="32" cy="43" r="5.5" fill="#e4572e" />
+        <circle cx="49" cy="41" r="5" fill="#e4572e" />
+        <circle cx="37" cy="59" r="5" fill="#e4572e" />
+        <path
+          d="M42 50l4 3M27 53l1 4"
+          stroke="#46a86f"
+          strokeWidth="3"
+          strokeLinecap="round"
+        />
+        <g transform="rotate(12 69 68)">
+          <rect x="53" y="52" width="32" height="32" rx="8" fill="#5a78d8" />
+          <path d="M53 60q0-8 8-8h2v32h-2q-8 0-8-8z" fill="#425dba" />
+          <g fill="#ffffff">
+            <circle cx="61.5" cy="60.5" r="3" />
+            <circle cx="76.5" cy="60.5" r="3" />
+            <circle cx="69" cy="68" r="3" />
+            <circle cx="61.5" cy="75.5" r="3" />
+            <circle cx="76.5" cy="75.5" r="3" />
+          </g>
+        </g>
       </>
     ),
   },

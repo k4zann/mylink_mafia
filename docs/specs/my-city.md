@@ -8,12 +8,12 @@ It follows the "MyCity для MyLink" prototype as it looked on 30 December 2026
 
 Employees open MyLink to check in and sign documents, then leave. They don't see how their team is doing, who is around, or what their work adds up to.
 
-**Goal:** ordinary work changes a shared city, people hear about each other and say thank you, and what they collect turns into something real, such as a coffee the company pays for.
+**Goal:** ordinary work changes a shared city, people hear about each other and say thank you, and what they collect together turns into something real, such as a lunch the company pays for.
 
 There are two loops:
 
 - **Team:** check in or close a task → the team's status improves → the team collects links → the team chooses something for its office.
-- **Person:** check in or close a task → own links grow → the goal is reached → the company gives the real thing.
+- **Company:** everyone's check-ins and tasks bring links → the one goal of the company is reached → the company gives the real thing to everybody.
 
 ## 2. Product principles
 
@@ -30,16 +30,16 @@ This is the definition of done for the whole slice. Sign in as Алия after a 
 
 | # | Step | Expected result |
 |---|---|---|
-| 1 | Open the home page | "Сегодня" with Камила's birthday and yesterday's news; the goal "Кофе" at 92 of 100; 4 open tasks, one of them overdue |
-| 2 | Congratulate Камила from the news | "Поздравление отправлено"; the button is replaced by "Вы поздравили"; 3 thanks are still left |
-| 3 | Check in | "Вовремя"; +3 links, 95 of 100; "+50 линков команде" |
-| 4 | Approve the overdue mockups | +5 links, 100 of 100, "Получить" appears; 3 open tasks; MyTeam turns green; "+110 линков команде" |
-| 5 | Get the coffee | Confetti; 0 links; "Ждём компанию"; another goal can be chosen |
-| 6 | Enter the city, open Илья and thank him | 2 thanks left; he gets a notification |
+| 1 | Open the home page | Profile, city preview, check-in, colleagues and 4 open tasks, one of them overdue. The preview shows the company's goal at 4 792 of 4 800 |
+| 2 | Check in | "Вовремя"; +3 links to the company's goal; "+50 линков команде" |
+| 3 | Approve the overdue mockups | +5 links: "Цель компании достигнута: обед для всей компании"; 3 open tasks; MyTeam turns green; "Всего можно забрать 110" |
+| 4 | Enter the city | "Сегодня" is open: the reached goal comes first, then Камила's birthday. Congratulate her: "Вы поздравили" |
+| 5 | Close the news, open the goal | The news stays closed and opens again from its button. The goal shows 4 800 of 4 800, "Ждём компанию" and "Ваш вклад 124" |
+| 6 | Open Илья and thank him | 2 thanks left; he gets a notification |
 | 7 | Collect the team's links, vote for the aquarium and buy it | The team goes from 70 to 180, then 60; the aquarium appears in the office |
-| 8 | In another browser, register and make a look | The person stands in the square as "Ждёт команду" and can already look around, thank and choose a goal |
+| 8 | In another browser, register and make a look | The person stands in the square as "Ждёт команду" and can already look around and thank |
 | 9 | As the admin, open "Админ" and add them to MyTeam | They walk to the team; they and the team get a notification; the news says so |
-| 10 | As the admin, give the coffee and name Алия the employee of the month | Алия gets both notifications, "Получено" and a golden jacket, which she can put on |
+| 10 | As the admin, record that the lunch took place, start the next goal and name Алия the employee of the month | Everyone hears about the lunch and the new goal, which starts at 0. Алия gets a golden jacket, which she can put on |
 | 11 | As Алия, finish a growth step and put on the hoodie | Исследования +15; level progress goes from 74 to 82; the hoodie costs nothing |
 | 12 | Start the celebration | Everyone gathers in the square with confetti; the award "Командный дух" reaches 8 of 8 |
 
@@ -72,13 +72,12 @@ One company, My Startups, has 8 teams of 5 people. Each person has one team, and
 
 ### 5.1 Home page
 
-- Shows the user's profile, "Сегодня" (section 5.11), "Моя цель" (section 5.12), a city preview, a check-in card, colleagues, and "Мои задачи" with open and completed tasks.
-- People who received thanks lately see them here with the sender's name.
+- Shows the user's profile, a city preview, a check-in card, colleagues, and "Мои задачи" with open and completed tasks. News and goals are in the city.
 - Checking in records the time and shows "Вовремя" or "Опоздание" to that person only. Checking out is also possible.
 - Each task has one button, such as "Согласовать" or "Подписать", which completes it.
-- The preview shows how many links the team can collect.
+- The preview shows the company's goal and how many links the team can collect.
 
-**Done when:** steps 1-5 work, and a second check-in on the same day changes nothing.
+**Done when:** steps 1-3 work, and a second check-in on the same day changes nothing.
 
 ### 5.2 City
 
@@ -92,7 +91,7 @@ One company, My Startups, has 8 teams of 5 people. Each person has one team, and
 
 - On someone's birthday a cake stands above their building. It opens their panel.
 
-**Done when:** step 6 works, and every team and visible person can also be opened with the keyboard.
+**Done when:** steps 4-6 work, and every team and visible person can also be opened with the keyboard.
 
 ### 5.3 Team panel
 
@@ -172,8 +171,8 @@ The prototype's panel also performs the steps for the presenter. Here they are d
 
 - `/city/character` is one step: the look (hair, hair colour, skin, T-shirt colour). The character changes on screen at once. A new account comes here right after sign-up.
 - The name and the position come from the account. The team comes from an admin.
-- Until then the person stands in the square as "Ждёт команду". They can look around, read the news, thank, send wishes, change their look and choose a goal. Checking in, voting, helping and growth steps need a team.
-- A new person starts at level 1 without links and with the award "Первый день" ready to collect.
+- Until then the person stands in the square as "Ждёт команду". They can look around, read the news, thank, send wishes and change their look. Checking in, voting, helping and growth steps need a team.
+- A new person starts at level 1 with the award "Первый день" ready to collect.
 - They have no fixed hours, so they are never late. Their team waits for their vote only on days when they have checked in. A vote they give earlier counts too **(default)**.
 - Everyone can change their hair and skin later on the same page. Clothes stay in the wardrobe.
 - A demo reset keeps these characters and their looks, but they start again as beginners.
@@ -182,10 +181,14 @@ The prototype's panel also performs the steps for the presenter. Here they are d
 
 ### 5.11 Сегодня
 
-One card on the home page and in the city, read in 30-60 seconds. The API works out the reading time from the number of words.
+A panel in the city, read in 30-60 seconds. The API works out the reading time from the number of words.
+
+- It opens by itself on the first visit of the day. Once closed, it stays closed until the next day; a button opens it again at any time.
+- It starts with the thanks the person received since the previous workday, which only they see.
 
 | Item | Comes from | Button |
 |---|---|---|
+| The company's goal is started, reached or given | The app | Opens the goal |
 | Birthdays and work anniversaries today | Dates of the employees | "Поздравить" |
 | Employee of the month | An admin | Opens the person |
 | Company news | An admin writes it; the seed has two | None |
@@ -196,44 +199,54 @@ One card on the home page and in the city, read in 30-60 seconds. The API works 
 - It never says who was late, whose task is overdue, or how old someone is.
 - People who hide their status are not in the list of birthdays **(default)**.
 
-**Done when:** steps 1 and 2 work, and what happens in step 7 is in the news at once.
+**Done when:** step 4 works, and what happens in step 7 is in the news at once.
 
-### 5.12 Моя цель
+### 5.12 The company's goal
 
-A person saves links for one real thing at a time. The company pays for it; the app has no payments and only records that it was asked for and given.
+There is one goal at a time, and it belongs to the whole company. Nobody saves for themselves, and everyone gets the result. The company pays for it; the app has no payments and only records that the promise was kept.
 
-| Goal | Links | What it means |
-|---|---|---|
-| Кофе | 100 | The company pays for a real coffee: a break you earned |
-| Доброе дело | 150 | The company donates in your name to people who need it |
-| Обед с коллегой | 250 | The company pays for lunch for two: invite someone you rarely talk to |
-| Книга | 300 | The company buys a book you choose, and it is yours |
+| Goal | Time at the usual pace | Links for 40 people | Cost a person **(estimate)** |
+|---|---|---|---|
+| Кофе и выпечка для всех | 10 workdays | 2 400 | 1 700 ₸ |
+| Общее доброе дело, a donation | 15 workdays | 3 600 | 2 600 ₸ |
+| Обед для всей компании | 20 workdays | 4 800 | 3 500 ₸ |
+| Вечер игр и пиццы | 30 workdays | 7 200 | 5 200 ₸ |
 
-- Progress is the balance against the price, so changing the goal loses nothing.
-- When there are enough links, "Получить" spends them and asks the company. Links above the price stay.
-- The admin sees the request with the person's name and presses "Выдано" after giving the real thing. The person gets a notification.
-- One request can wait at a time **(default)**. A goal can be reached again.
+**How the size is worked out:** people in teams × 6 links × workdays, rounded to 100.
 
-**Done when:** steps 4, 5 and 10 work, and pressing "Получить" twice spends links once.
+- 6 is a usual day: on time 9 days of 10 (2.7 links) and 2 tasks every 3 days (3.3 links).
+- A bigger company needs more links, so it does not finish sooner. The size is fixed when the goal starts.
+- Every goal costs about 175 ₸ a person for each workday. So the company spends at the same pace with any goal: about 140 000 ₸ a month for 40 people.
+- One person can bring at most 13 links a day. If everyone did that every day, four weeks would become 9 workdays, so rushing cannot multiply the cost much.
+- The shortest goal takes two weeks and the longest six, so the end is always in sight. The panel says about how many workdays are left.
+
+**Rules**
+
+- An admin starts a goal and sees its time and estimated cost first. The next one can start only after the promise is kept, so the company never owes two.
+- Links brought in between are not lost: they count for the next goal.
+- People see the total and their own contribution. Nobody sees another person's, and there is no list of who brought most.
+- Teams still save their own links for things in their office (section 6.6).
+
+**Done when:** steps 2-5 and 10 work, and the goal is reached only once when two people finish it at the same time.
 
 ### 5.13 Thanks and wishes
 
 - Anyone with a character can thank up to 3 different colleagues a day, from any team, never themselves. One, two or none is fine.
 - They choose a reason (помог с задачей, поделился знаниями, поддержал, отличная работа, выручил) and can add up to 140 characters.
 - The receiver gets a notification with the sender, reason and text. Nobody else sees them.
-- Thanks give no links to anyone, so friends cannot earn coffees by thanking each other. There is no count of who is thanked most.
+- Thanks give no links, so nobody can push the goal by thanking. There is no count of who is thanked most.
 - A wish on a birthday or work anniversary is separate: once per person and day, outside the limit of 3.
-- "Сказать спасибо" is in a person's panel and beside colleagues on the home page.
+- "Сказать спасибо" is in a person's panel.
 
-**Done when:** steps 2 and 6 work, and a fourth thanks on one day is refused.
+**Done when:** steps 4 and 6 work, and a fourth thanks on one day is refused.
 
 ### 5.14 Admin
 
 `/city/admin`, for the admin role only. The API enforces it.
 
 - **Ждут команду:** people without a team, with a choice of team for each. The tab shows how many wait.
-- **Команды:** all people by team, with a way to move someone. Their links and level stay with them, their vote does not. Their tasks and lateness count for the new team from then on.
-- **Цели к выдаче:** requests for real things, with "Выдано".
+- **Команды:** all people by team, with a way to move someone. Their level and their part in the goal stay with them, their vote does not. Their tasks and lateness count for the new team from then on.
+- **Цель компании:** progress, "Обещание выполнено" once it is reached, then the choice of the next goal with its time and estimated cost.
 - **Сотрудник месяца:** choose a person and write why. Once a month; everyone reads the reason in the news.
 - **Новость компании:** a title and a short text, which appear in "Сегодня" at once.
 
@@ -295,13 +308,12 @@ Growth is this week's score minus last week's final score.
 
 ### 6.5 Links
 
-| Action | Own links | Limit |
+| Action | Links to the company's goal | Limit |
 |---|---|---|
 | Check-in that is not late | 3 | Once a day |
-| Closing an own task | 5 | 3 tasks a day |
+| Closing an own task | 5 | 2 tasks a day |
 | Everything else | 0 | |
 
-- A usual week gives about 40-60 links, so a coffee takes about two weeks.
 - Confirming someone's growth step gives the lead nothing.
 - A balance is the sum of its ledger entries and is never edited directly. It cannot go below zero.
 - Every reward has a unique key, such as goal + week or task, so it cannot be paid twice.
@@ -326,7 +338,7 @@ Growth is this week's score minus last week's final score.
 
 - A skill level takes 100 experience.
 - The personal level also takes 100 and grows by half of the experience earned, rounded up. A 15-point step moves it from 74 to 82.
-- Алия starts with 92 links and the goal "Кофе", at level 7 with Исследования 2 (60 of 100), Интерфейсы 4 (35), Коммуникация 3 (50) and Наставничество 1 (80).
+- Алия has brought 116 links to the company's goal and starts at level 7 with Исследования 2 (60 of 100), Интерфейсы 4 (35), Коммуникация 3 (50) and Наставничество 1 (80).
 - Clothes from the system: vest and medal for a year at the company, golden jacket for the employee of the month, graduation cap for "Мастер обучения", hero costume for "Герой проекта". Everything else is free.
 - Claude writes the steps for each position and skill ahead of time. They are reviewed and saved with the seed, so the demo never waits for Claude **(default)**.
 
@@ -355,14 +367,14 @@ The salary slice has its own shifts for one employee and its own clock. Checking
 | Entity | Key contents |
 |---|---|
 | Team (core) | Name, what it does, lead; users get an optional team |
-| Employee state | Appearance, status, whether it is shared, shift start, birthday, first day, experience, current look, chosen goal |
+| Employee state | Appearance, status, whether it is shared, shift start, birthday, first day, experience, current look |
 | Attendance | Person, day, check-in, check-out, agreed later start |
 | Task | Person, team, title, kind, due date, completed by and when |
 | Team state | Building, level, project goal and its progress, last week's score |
-| Link entry | Team or person, amount, reason, unique key |
+| Link entry | Team, or person and company goal; amount, unique key |
 | Vote, team item | Team, person, shop item |
 | Thanks | Sender, receiver, day, reason, text; also wishes |
-| Reward request | Person, goal, price, when asked, when given and by whom |
+| Company goal | Reward, size, when started, reached and given |
 | News | Day, kind, title, text, team or person |
 | Award | Company, team or person, progress, when collected |
 | Skill, growth step | Person, skill, experience, step status |
@@ -375,8 +387,8 @@ Shop items, awards, real-life goals, skills and steps are fixed lists in code or
 
 | Request under `/api/city` | Purpose |
 |---|---|
-| `GET /` | The whole city: teams, scores, visible people, awards, celebration |
-| `GET /me` | Everything private: tasks, attendance, links, goal, thanks, skills, clothes |
+| `GET /` | The whole city: teams, scores, visible people, awards, the company's goal, celebration |
+| `GET /me` | Everything private: tasks, attendance, own contribution, thanks, skills, clothes |
 | `GET /news` | "Сегодня" |
 | `POST /me`, `PUT /me/appearance` | Make a character, change its look |
 | `GET /teams/{id}` | Team panel |
@@ -386,12 +398,11 @@ Shop items, awards, real-life goals, skills and steps are fixed lists in code or
 | `PUT /vote`, `POST /shop/{item}/buy` | Shop |
 | `POST /teams/{id}/help` | Take a task from a red team |
 | `POST /thanks`, `POST /wishes` | Thank a colleague, congratulate |
-| `PUT /me/goal`, `POST /rewards/{key}/claim` | Choose a goal, ask for the real thing |
 | `POST /steps/{id}/complete` | Growth step |
 | `POST /awards/{id}/collect` | Award |
 | `PUT /me/look`, `PUT /me/sharing` | Character and privacy |
 | `GET /notifications`, `POST /notifications/read` | Notifications |
-| `GET /admin`, `PUT /admin/people/{id}/team`, `POST /admin/requests/{id}/give`, `PUT /admin/employee-of-month`, `POST /admin/news` | Admin role only |
+| `GET /admin`, `PUT /admin/people/{id}/team`, `POST /admin/goal`, `POST /admin/goal/give`, `PUT /admin/employee-of-month`, `POST /admin/news` | Admin role only |
 | `POST /demo/{action}` | Demo controls |
 
 - The API decides statuses, scores, prices and rewards. The website only displays them.
@@ -444,6 +455,5 @@ If time runs out, cut in this order: search, night mode, the workweek strip, tra
 - Kazakh interface
 - Creating or editing teams, goals and shop items in the app
 - Payments. The company gives real things outside the app
-- A limit on what the company spends on goals: with 40 people, one coffee each every two weeks is about 90 coffees a month
-- Saving as a team for something real, such as a shared lunch
+- A budget: the costs of goals are estimates in the code
 - Individual rankings, and reports on people for managers

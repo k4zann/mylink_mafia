@@ -7,7 +7,7 @@ from typing import NamedTuple
 from sqlalchemy import delete, select
 from sqlalchemy.orm import Session
 
-from app.city import rules
+from app.city import catalog, rules
 from app.city.catalog import ALIYA, ASEL, PASSWORDS, skills_for
 from app.city.models import (
     Attendance,
@@ -16,11 +16,11 @@ from app.city.models import (
     CityState,
     CityTask,
     CityTeam,
+    CompanyGoal,
     GrowthStep,
     LinkEntry,
     News,
     Notification,
-    RewardRequest,
     Skill,
     TeamItem,
     Thanks,
@@ -230,6 +230,8 @@ COMPANY_AND_TEAM_AWARDS = (
 ALIYA_AWARDS = (("learning_master", 4), ("project_hero", 2))
 
 YESTERDAY = date(2026, 12, 29)
+GOAL_STARTED = date(2026, 12, 2)
+ALIYA_LINKS = 116
 # Everyone else's dates come from `_birthday` and `_started_on`.
 BIRTHDAYS = {
     "Камила Ермек": date(1996, 12, 30),
@@ -303,8 +305,8 @@ THANKS = (  # said yesterday: from, to, reason
 
 # Children come before the tables they refer to.
 CITY_TABLES = (
-    Notification, News, Thanks, RewardRequest, GrowthStep, Skill, Award, TeamItem, Vote,
-    LinkEntry, CityTask, Attendance, CityEmployee, CityTeam, CityState,
+    Notification, News, Thanks, GrowthStep, Skill, Award, TeamItem, Vote,
+    LinkEntry, CompanyGoal, CityTask, Attendance, CityEmployee, CityTeam, CityState,
 )  # fmt: skip
 
 
@@ -382,7 +384,6 @@ def _load(db: Session, teams: dict[str, Team], users: dict[str, User]) -> None:
                 shift_start=_shift_start(seed, person),
                 birthday=_birthday(person, users[person.name].id),
                 started_on=_started_on(person, users[person.name].id),
-                goal="coffee" if person.email == ALIYA else None,
                 experience=person.level * 100 + (74 if person.email == ALIYA else 30),
                 appearance={
                     "hair": person.hair,
@@ -400,6 +401,7 @@ def _load(db: Session, teams: dict[str, Team], users: dict[str, User]) -> None:
         _load_team(db, seed, teams[seed.key].id, users, start)
     aliya = users["Алия Сериккызы"].id
     _load_aliya(db, aliya, start)
+    _load_goal(db, [user.id for user in users.values()], aliya, start)
     db.add_all(Vote(user_id=users[name].id, item=item) for name, item in VOTES.items())
     db.add_all(
         News(
@@ -518,6 +520,32 @@ def _load_team(
     )
 
 
+def _load_goal(db: Session, people: list[int], aliya: int, start: datetime) -> None:
+    """Four weeks of work, 8 links before the end: Алия's check-in and one task finish it."""
+    goal = CompanyGoal(
+        reward="lunch",
+        target=rules.goal_target(len(people), catalog.REWARDS["lunch"].workdays),
+        started_on=GOAL_STARTED,
+    )
+    db.add(goal)
+    db.flush()
+    others = [user_id for user_id in people if user_id != aliya]
+    share, rest = divmod(goal.target - 8 - ALIYA_LINKS, len(others))
+    amounts = {aliya: ALIYA_LINKS} | {
+        user_id: share + (number < rest) for number, user_id in enumerate(others)
+    }
+    db.add_all(
+        LinkEntry(
+            user_id=user_id,
+            goal_id=goal.id,
+            amount=amount,
+            key=f"opening:user:{user_id}",
+            created_at=start,
+        )
+        for user_id, amount in amounts.items()
+    )
+
+
 def _load_aliya(db: Session, user_id: int, start: datetime) -> None:
     db.add_all(
         CityTask(
@@ -530,7 +558,6 @@ def _load_aliya(db: Session, user_id: int, start: datetime) -> None:
         )
         for title, kind, detail, action, days in ALIYA_TASKS
     )
-    db.add(LinkEntry(user_id=user_id, amount=92, key=f"opening:user:{user_id}", created_at=start))
     db.add_all(Skill(user_id=user_id, key=key, experience=xp) for key, xp in ALIYA_SKILLS.items())
     db.add_all(Award(user_id=user_id, key=key, progress=n) for key, n in ALIYA_AWARDS)
     db.add_all(
@@ -540,7 +567,7 @@ def _load_aliya(db: Session, user_id: int, start: datetime) -> None:
              start - timedelta(minutes=50), start - timedelta(minutes=30)),
             ("links", "MyDocs выпустил подпись в один шаг", "/city?team=mydocs",
              start - timedelta(minutes=20), start - timedelta(minutes=15)),
-            ("thanks", f"Илья Воронов благодарит вас за отличную работу. «{ALIYA_THANKS}»", "/home",
+            ("thanks", f"Илья Воронов благодарит вас за отличную работу. «{ALIYA_THANKS}»", "/city?panel=news",
              start - timedelta(hours=16), None),
             ("award", "«Рекордный год» можно забрать", "/city/achievements",
              start - timedelta(minutes=5), None),

@@ -33,11 +33,16 @@ SHOP = {
 
 
 class Reward(NamedTuple):
-    """Something real that the company pays for when a person has saved the links."""
+    """Something real for everyone, which the company pays for outside the app.
+
+    The time and the cost go together: about 175 tenge a person for a workday, whatever the goal.
+    So the company spends at the same pace with a small goal and with a big one.
+    """
 
     key: str
     name: str
-    price: int
+    workdays: int  # how long it takes at the usual pace
+    cost: int  # tenge a person, an estimate for the admin
     text: str
 
 
@@ -46,28 +51,32 @@ REWARDS = {
     for reward in (
         Reward(
             "coffee",
-            "Кофе",
-            100,
-            "Настоящий кофе за счёт компании. Вы хорошо поработали, сделайте паузу.",
+            "Кофе и выпечка для всех",
+            10,
+            1_700,
+            "Компания угощает весь офис: полчаса вместе за кофе и свежей выпечкой.",
         ),
         Reward(
             "kindness",
-            "Доброе дело",
-            150,
-            "Компания сделает пожертвование от вашего имени. Ваша работа поможет тем, "
+            "Общее доброе дело",
+            15,
+            2_600,
+            "Компания сделает пожертвование от имени всех. Ваша работа поможет тем, "
             "кому сейчас трудно.",
         ),
         Reward(
             "lunch",
-            "Обед с коллегой",
-            250,
-            "Компания оплатит обед на двоих. Позовите того, с кем давно не говорили.",
+            "Обед для всей компании",
+            20,
+            3_500,
+            "Компания накроет общий стол. Можно поесть с теми, с кем обычно не пересекаетесь.",
         ),
         Reward(
-            "book",
-            "Книга",
-            300,
-            "Компания купит книгу, которую вы выберете. Она останется у вас.",
+            "evening",
+            "Вечер игр и пиццы",
+            30,
+            5_200,
+            "Компания оплатит вечер с играми и пиццей. Приходите всей командой.",
         ),
     )
 }

@@ -1,234 +1,158 @@
 "use client";
 
-import { GiftIcon, HourglassIcon, TargetIcon } from "lucide-react";
-import { useEffect, useRef, useState } from "react";
-import { Button } from "@/components/ui/button";
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogTitle,
-} from "@/components/ui/dialog";
-import { cn } from "@/lib/utils";
+import { CheckIcon, HourglassIcon } from "lucide-react";
+import { useEffect, useState } from "react";
 import { Confetti } from "../achievements/confetti";
-import { cityActions, type Me, type Reward, useCityAction } from "../api";
-import { formatDay } from "../home/dates";
-import { Panel, PanelTitle } from "../home/parts";
-import { Bar, CITY_COLORS, MainButton } from "../panels/look";
-import { goalOf, missingText, requestsOf } from "./progress";
-import { RewardChoice, WHO_PAYS } from "./reward-choice";
+import type { CompanyGoal, Me } from "../api";
+import { Bar } from "../panels/look";
+import { plural } from "../statuses";
+import { givenDay, goalProgress, goalShare, workdaysText } from "./goal-text";
 import { RewardPicture } from "./reward-picture";
 
-/** The real thing a person saves links for. `/home#goal` opens the page at this card. */
-export function GoalCard({ me, className }: { me: Me; className?: string }) {
-  const card = useRef<HTMLElement>(null);
-  const [choosing, setChoosing] = useState(false);
-  // The card shows the result, so there is no toast. It is kept here and not in
-  // Progress, which disappears as soon as the links are spent.
-  const claim = useCityAction(cityActions.claimReward, { quiet: true });
-  const goal = goalOf(me);
-  const { waiting, given } = requestsOf(me.requests);
+const NO_GOAL = "Компания выбирает новую цель";
 
-  // The card appears after the page has loaded, too late for the browser to find it.
-  useEffect(() => {
-    if (window.location.hash === "#goal") card.current?.scrollIntoView();
-  }, []);
-
+/** The body of the city's goal panel: what it is, how far it is, and the viewer's part. */
+export function GoalDetails({
+  goal,
+  me,
+}: {
+  goal: CompanyGoal | null;
+  me: Me | null | undefined;
+}) {
+  if (!goal)
+    return (
+      <div className="py-2">
+        <p className="font-semibold">{NO_GOAL}</p>
+        <p className="mt-1 text-sm text-pretty text-muted-foreground">
+          Линки за работу уже копятся для неё.
+        </p>
+      </div>
+    );
   return (
-    <Panel
-      id="goal"
-      ref={card}
-      aria-labelledby="goal-title"
-      className={cn("scroll-mt-20", className)}
-    >
-      <div className="flex items-center justify-between gap-2">
-        <PanelTitle id="goal-title" icon={TargetIcon}>
-          Моя цель
-        </PanelTitle>
-        {goal && (
-          <Button
-            variant="secondary"
-            className="h-9 rounded-full px-4"
-            onClick={() => setChoosing(true)}
-          >
-            Сменить
-          </Button>
+    <div className="grid gap-4">
+      <div className="flex items-center gap-4">
+        <span className="relative shrink-0">
+          {goal.state === "reached" && (
+            <ConfettiOnce key={goal.id} goalId={goal.id} />
+          )}
+          <RewardPicture
+            reward={goal.key}
+            className="relative size-24 rounded-3xl"
+          />
+        </span>
+        <h3 className="text-xl leading-tight font-semibold tracking-tight text-balance">
+          {goal.name}
+        </h3>
+      </div>
+      <p className="text-sm leading-relaxed text-pretty">{goal.text}</p>
+      <div>
+        <p className="mb-2 text-2xl leading-none font-semibold tracking-tight tabular-nums">
+          {goalProgress(goal)}
+        </p>
+        <Bar
+          value={goalShare(goal)}
+          label={`${goal.name}: ${goalProgress(goal)}`}
+          className="h-2.5"
+        />
+        {goal.state === "active" && goal.workdays_left > 0 && (
+          <p className="mt-2 text-sm text-muted-foreground">
+            {workdaysText(goal.workdays_left)}
+          </p>
         )}
       </div>
-      {waiting ? (
-        <Request
-          reward={waiting.reward}
-          title={`${waiting.name}: ждём компанию`}
-          waiting
-          celebrating={claim.isSuccess}
-        >
-          Передадут лично. Мы сообщим, когда всё будет готово.
-        </Request>
-      ) : (
-        given?.given_at && (
-          <Request reward={given.reward} title={`${given.name}: получено`}>
-            {formatDay(given.given_at)}. Вы это заслужили!
-          </Request>
-        )
+      <State goal={goal} />
+      {me && (
+        <p className="flex items-baseline justify-between gap-3 border-t pt-4 text-sm">
+          Ваш вклад:
+          <span className="text-base font-semibold tabular-nums">
+            {plural(me.contribution, "линк", "линка", "линков")}
+          </span>
+        </p>
       )}
-      {goal ? (
-        <Progress
-          goal={goal}
-          links={me.links}
-          waitingFor={waiting?.name}
-          claiming={claim.isPending}
-          onClaim={() => claim.mutate(goal.key)}
-        />
-      ) : waiting ? (
-        <Button
-          variant="secondary"
-          className="mt-3 h-11 w-full rounded-full"
-          onClick={() => setChoosing(true)}
-        >
-          Выбрать следующую цель
-        </Button>
-      ) : (
-        <>
-          <p className="mt-3 mb-4 text-sm text-pretty text-muted-foreground">
-            Выберите, на что копить линки. {WHO_PAYS}
-          </p>
-          <RewardChoice me={me} />
-        </>
-      )}
-      <Dialog open={choosing} onOpenChange={setChoosing}>
-        <DialogContent
-          className={cn(
-            CITY_COLORS,
-            "max-h-[calc(100dvh-2rem)] gap-0 overflow-y-auto rounded-4xl p-5 sm:max-w-lg sm:p-7",
-          )}
-        >
-          <DialogTitle className="text-2xl leading-tight font-semibold tracking-tight">
-            На что копим?
-          </DialogTitle>
-          <DialogDescription className="mt-1.5 mb-5 text-pretty">
-            {WHO_PAYS}
-          </DialogDescription>
-          <RewardChoice me={me} onChosen={() => setChoosing(false)} />
-        </DialogContent>
-      </Dialog>
-    </Panel>
+      <p className="text-sm text-pretty text-muted-foreground">
+        Это получат все. Платит компания, в приложении платежей нет.
+      </p>
+    </div>
   );
 }
 
-function Progress({
-  goal,
-  links,
-  waitingFor,
-  claiming,
-  onClaim,
-}: {
-  goal: Reward;
-  links: number;
-  /** The company gives one thing at a time. */
-  waitingFor?: string;
-  claiming: boolean;
-  onClaim: () => void;
-}) {
-  const missing = missingText(goal, links);
+function State({ goal }: { goal: CompanyGoal }) {
+  if (goal.state === "active")
+    return (
+      <p className="rounded-2xl bg-muted px-4 py-3 text-sm">
+        Приход вовремя <b className="font-semibold">+3</b>, задача{" "}
+        <b className="font-semibold">+5</b>
+      </p>
+    );
+  if (goal.state === "reached")
+    return (
+      <Message
+        icon={<HourglassIcon className="text-[#855a00]" aria-hidden />}
+        color="bg-[#fff4db]"
+        title="Ждём компанию"
+      >
+        О дне и месте сообщим в новостях.
+      </Message>
+    );
   return (
-    <>
-      <div className="mt-4 flex items-center gap-4">
-        <RewardPicture reward={goal.key} className="size-22 rounded-3xl" />
-        <div className="min-w-0">
-          <h3 className="text-xl leading-tight font-semibold tracking-tight">
-            {goal.name}
-          </h3>
-          <p className="mt-1 text-sm text-pretty text-muted-foreground">
-            {goal.text}
-          </p>
-        </div>
-      </div>
-      <div className="mt-4 mb-2 flex items-baseline justify-between gap-3">
-        <p className="text-lg font-semibold tabular-nums">
-          {links} из {goal.price}
-        </p>
-        <p className="text-sm font-medium">{missing ?? "Цель достигнута!"}</p>
-      </div>
-      <Bar
-        value={links / goal.price}
-        label={`Накоплено: ${goal.name}`}
-        className="h-2"
-      />
-      {missing ? (
-        <p className="mt-3 text-sm text-muted-foreground">
-          Приход вовремя <Earned>+3</Earned>, задача <Earned>+5</Earned>
-        </p>
-      ) : (
-        <>
-          <MainButton
-            className="mt-4"
-            pending={claiming}
-            disabled={waitingFor !== undefined}
-            aria-describedby={waitingFor ? "claim-later" : undefined}
-            onClick={onClaim}
-          >
-            <GiftIcon aria-hidden />
-            Получить
-          </MainButton>
-          {waitingFor && (
-            <p
-              id="claim-later"
-              className="mt-2 text-center text-sm text-muted-foreground"
-            >
-              Сначала дождитесь прошлой цели: {waitingFor}
-            </p>
-          )}
-        </>
-      )}
-    </>
+    <Message
+      icon={<CheckIcon className="text-[#11643a]" aria-hidden />}
+      color="bg-[#e3f5ea]"
+      title={`Обещание выполнено${goal.given_at ? `, ${givenDay(goal.given_at)}` : ""}`}
+    >
+      Новые линки копятся для следующей цели.
+    </Message>
   );
 }
 
-const Earned = ({ children }: { children: string }) => (
-  <span className="font-semibold text-foreground">{children}</span>
-);
-
-/** A goal that is already asked for or given. */
-function Request({
-  reward,
+function Message({
+  icon,
+  color,
   title,
-  waiting = false,
-  celebrating = false,
   children,
 }: {
-  reward: string;
+  icon: React.ReactNode;
+  color: string;
   title: string;
-  waiting?: boolean;
-  celebrating?: boolean;
   children: React.ReactNode;
 }) {
   return (
     <div
       role="status"
-      className={cn(
-        "relative mt-4 flex items-center gap-3.5 rounded-3xl p-3",
-        waiting ? "bg-[#fff4db]" : "bg-[#e3f5ea]",
-      )}
+      className={`flex gap-3 rounded-2xl px-4 py-3 text-sm [&>svg]:mt-0.5 [&>svg]:size-4 [&>svg]:shrink-0 ${color}`}
     >
-      <span className="relative shrink-0">
-        {celebrating && <Confetti />}
-        <RewardPicture reward={reward} className="relative size-14" />
-      </span>
-      <div className="min-w-0 flex-1">
+      {icon}
+      <div>
         <p className="font-semibold">{title}</p>
-        <p className="text-sm text-pretty text-[#4a5468]">{children}</p>
+        <p className="text-pretty text-[#4a5468]">{children}</p>
       </div>
-      {waiting ? (
-        <HourglassIcon
-          className="mr-1.5 size-5 shrink-0 text-[#855a00]"
-          aria-hidden
-        />
-      ) : (
-        <GiftIcon
-          className="mr-1.5 size-5 shrink-0 text-[#11643a]"
-          aria-hidden
-        />
-      )}
+    </div>
+  );
+}
+
+const CELEBRATED = "mycity-celebrated-goal";
+
+/** Each person sees the confetti the first time they open a reached goal. */
+function ConfettiOnce({ goalId }: { goalId: number }) {
+  const [first] = useState(
+    () => localStorage.getItem(CELEBRATED) !== String(goalId),
+  );
+  useEffect(() => localStorage.setItem(CELEBRATED, String(goalId)), [goalId]);
+  return first && <Confetti />;
+}
+
+/** One line with a bar for small places, such as the card beside the city. No link inside. */
+export function GoalLine({ goal }: { goal: CompanyGoal | null }) {
+  if (!goal) return <span className="block text-sm">{NO_GOAL}</span>;
+  return (
+    <div className="grid gap-1.5 text-sm">
+      <div className="flex flex-wrap items-baseline justify-between gap-x-3">
+        <span className="font-medium">{goal.name}</span>
+        <span className="text-muted-foreground tabular-nums">
+          {goal.state === "active" ? goalProgress(goal) : "Цель достигнута"}
+        </span>
+      </div>
+      <Bar value={goalShare(goal)} label={goal.name} />
     </div>
   );
 }

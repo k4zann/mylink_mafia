@@ -1,4 +1,4 @@
-import type { City, Me, Person, Team } from "../api";
+import type { City, Person, Team } from "../api";
 import type {
   PlaceKey,
   SceneFocus,
@@ -55,10 +55,6 @@ export const OCCASIONS: Record<NonNullable<Person["occasion"]>, string> = {
   birthday: "День рождения",
   anniversary: "Годовщина в компании",
 };
-
-/** The real thing the person saves links for. */
-export const goalOf = (me: Me) =>
-  me.rewards.find((reward) => reward.key === me.goal);
 
 /** People whom an admin has not put into a team yet. */
 export const waitingPeople = (people: Person[]) =>

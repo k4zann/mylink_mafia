@@ -4,6 +4,7 @@ import { newsLink } from "./news-kinds";
 const teams = [{ id: 8, key: "myhunt" }];
 
 it.each([
+  ["goal", null, null, "/city?panel=goal"],
   ["purchase", null, 8, "/city?team=myhunt"],
   ["award", null, 99, undefined],
   ["newcomer", 57, 8, "/city?person=57"],

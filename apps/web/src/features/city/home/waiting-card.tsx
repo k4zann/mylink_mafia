@@ -8,11 +8,12 @@ import {
   UsersRoundIcon,
 } from "lucide-react";
 import Link from "next/link";
+import { GOAL_HREF, NEWS_HREF } from "../panels/address";
 import { Panel, PanelTitle } from "./parts";
 
 const NOW: { icon: LucideIcon; href: string; text: string }[] = [
-  { icon: NewspaperIcon, href: "#today", text: "Прочитать новости" },
-  { icon: TargetIcon, href: "#goal", text: "Выбрать цель" },
+  { icon: NewspaperIcon, href: NEWS_HREF, text: "Прочитать новости" },
+  { icon: TargetIcon, href: GOAL_HREF, text: "Посмотреть цель компании" },
   { icon: CompassIcon, href: "/city", text: "Осмотреться в городе" },
   {
     icon: HeartHandshakeIcon,

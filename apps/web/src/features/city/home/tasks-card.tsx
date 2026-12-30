@@ -27,13 +27,7 @@ const KIND_ICONS: Record<string, LucideIcon> = {
   Обучение: GraduationCapIcon,
 };
 
-export function TasksCard({
-  tasks,
-  className,
-}: {
-  tasks: Task[];
-  className?: string;
-}) {
+export function TasksCard({ tasks }: { tasks: Task[] }) {
   const open = tasks.filter((task) => !task.completed);
   const completed = tasks.filter((task) => task.completed);
   const complete = useCityAction(cityActions.completeTask);
@@ -44,7 +38,7 @@ export function TasksCard({
     complete.mutate(task.id, { onSuccess: () => heading.current?.focus() });
 
   return (
-    <Panel aria-labelledby="tasks" className={className}>
+    <Panel aria-labelledby="tasks">
       <h2
         id="tasks"
         ref={heading}

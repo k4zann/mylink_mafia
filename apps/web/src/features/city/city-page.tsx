@@ -18,8 +18,9 @@ import { useNight } from "./panels/night";
 import { OpenPanel } from "./panels/open-panel";
 import { Sheet } from "./panels/panel";
 import { SceneBoundary } from "./panels/scene-boundary";
+import { SideCard } from "./panels/side-card";
 import { ToastPlace } from "./panels/toast-place";
-import { GuestCard, TodayCard, TodayError } from "./panels/today-card";
+import { useDailyNews } from "./panels/use-daily-news";
 import { useHeight } from "./panels/use-height";
 import { usePanelKeys } from "./panels/use-panel-keys";
 import { useWide } from "./panels/use-wide";
@@ -116,6 +117,7 @@ function CityScreen({
   const { teams, people, celebration } = city;
   const ownTeam = teams.find((team) => team.id === city.viewer_team_id);
   usePanelKeys(panel !== null);
+  useDailyNews(city, panel);
 
   const [seen, setSeen] = useState({ query, celebration });
   // When a celebration starts, the camera goes to the square once. The next panel takes it back.
@@ -236,28 +238,11 @@ function CityScreen({
             className="lg:absolute lg:right-4 lg:bottom-4 lg:z-10"
           />
         </div>
-        {me && (
-          <TodayCard
-            team={ownTeam}
+        {(me !== undefined || onRetryMe) && (
+          <SideCard
             city={city}
             me={me}
-            className={cn(
-              "lg:absolute lg:top-[84px] lg:left-4 lg:z-10 lg:w-[328px]",
-              panel && "hidden",
-            )}
-          />
-        )}
-        {onRetryMe && (
-          <TodayError
-            onRetry={onRetryMe}
-            className={cn(
-              "lg:absolute lg:top-[84px] lg:left-4 lg:z-10 lg:w-[328px]",
-              panel && "hidden",
-            )}
-          />
-        )}
-        {me === null && (
-          <GuestCard
+            onRetryMe={onRetryMe}
             className={cn(
               "lg:absolute lg:top-[84px] lg:left-4 lg:z-10 lg:w-[328px]",
               panel && "hidden",

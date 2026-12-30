@@ -7,11 +7,9 @@ from sqlalchemy import (
     DateTime,
     Enum,
     ForeignKey,
-    Index,
     String,
     Time,
     UniqueConstraint,
-    text,
 )
 from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import Mapped, mapped_column, relationship
@@ -80,7 +78,6 @@ class CityEmployee(Base):
     shares_status: Mapped[bool] = mapped_column(default=True)
     birthday: Mapped[date | None] = mapped_column(Date)  # the API never returns it
     started_on: Mapped[date] = mapped_column(Date)
-    goal: Mapped[str | None] = mapped_column(String(30))  # what the person saves links for
     # Null for people who made their own character: they come when they like and are never late.
     shift_start: Mapped[time | None] = mapped_column(Time)
     experience: Mapped[int]  # 100 a level
@@ -122,7 +119,10 @@ class CityTask(Base):
 
 
 class LinkEntry(Base):
-    """A balance is the sum of its entries. The key makes each reward possible only once."""
+    """Links a team saves for its office, or that a person brought to the company's goal.
+
+    A total is the sum of its entries. The key makes each payment possible only once.
+    """
 
     __tablename__ = "city_links"
     __table_args__ = (
@@ -133,6 +133,8 @@ class LinkEntry(Base):
     id: Mapped[int] = mapped_column(primary_key=True)
     team_id: Mapped[int | None] = mapped_column(ForeignKey("city_teams.team_id"), index=True)
     user_id: Mapped[int | None] = mapped_column(ForeignKey("city_employees.user_id"), index=True)
+    # Null for a team's links, and for a person's links that wait for the next goal.
+    goal_id: Mapped[int | None] = mapped_column(ForeignKey("city_company_goals.id"), index=True)
     amount: Mapped[int]
     key: Mapped[str] = mapped_column(String(150), unique=True)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
@@ -171,24 +173,16 @@ class Thanks(Base):
     text: Mapped[str] = mapped_column(String(140), default="")
 
 
-class RewardRequest(Base):
-    """A person reached a real-life goal; the company gives the thing outside the app."""
+class CompanyGoal(Base):
+    """What everyone's work adds up to. The latest row is the current one."""
 
-    __tablename__ = "city_reward_requests"
-    __table_args__ = (
-        Index(
-            "uq_city_reward_requests_one_waiting",
-            "user_id",
-            unique=True,
-            postgresql_where=text("given_at IS NULL"),
-        ),
-    )
+    __tablename__ = "city_company_goals"
 
     id: Mapped[int] = mapped_column(primary_key=True)
-    user_id: Mapped[int] = mapped_column(ForeignKey("city_employees.user_id"), index=True)
     reward: Mapped[str] = mapped_column(String(30))
-    price: Mapped[int]
-    requested_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+    target: Mapped[int]  # links; it stays the same when people come or leave
+    started_on: Mapped[date] = mapped_column(Date)
+    reached_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     given_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     given_by_id: Mapped[int | None] = mapped_column(ForeignKey("users.id"))
 

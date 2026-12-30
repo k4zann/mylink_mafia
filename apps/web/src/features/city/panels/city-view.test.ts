@@ -1,6 +1,12 @@
 import { describe, expect, it } from "vitest";
 import type { City, Person, Team } from "../api";
-import { personHref, readPanel, teamHref } from "./address";
+import {
+  GOAL_HREF,
+  NEWS_HREF,
+  personHref,
+  readPanel,
+  teamHref,
+} from "./address";
 import { occasionMarkers, panelFocus, placeOf, teamLabels } from "./city-view";
 
 const team = (id: number, values: Partial<Team>) =>
@@ -38,6 +44,9 @@ describe("the address", () => {
     ["/city?place=moon", null],
     ["/city?quest=coffee", null],
     ["/city?view=ranking", null],
+    [NEWS_HREF, { kind: "news" }],
+    [GOAL_HREF, { kind: "goal" }],
+    ["/city?person=5&panel=news", { kind: "person", id: 5 }],
   ])("%s", (href, panel) => {
     expect(read(href)).toEqual(panel);
   });

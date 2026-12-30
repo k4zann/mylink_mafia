@@ -82,12 +82,35 @@ def pay(
     key: str,
     amount: int,
     *,
-    team_id: int | None = None,
-    user_id: int | None = None,
+    team_id: int,
 ) -> int:
-    """Adds one ledger entry, negative when spending. The unique key allows it only once."""
-    db.add(LinkEntry(team_id=team_id, user_id=user_id, amount=amount, key=key, created_at=now))
+    """Changes a team's links, negative when spending. The unique key allows it only once."""
+    db.add(LinkEntry(team_id=team_id, amount=amount, key=key, created_at=now))
     return amount
+
+
+def contribute(db: Session, city: City, key: str, amount: int, user_id: int) -> str | None:
+    """Adds a person's links to the company's goal. Returns a message when that reaches it."""
+    open_goal = city.goal if city.goal and city.goal.reached_at is None else None
+    goal_id = open_goal.id if open_goal else None  # without one they wait for the next goal
+    db.add(LinkEntry(user_id=user_id, goal_id=goal_id, amount=amount, key=key, created_at=city.now))
+    if open_goal is None:
+        return None
+    city.goal_links += amount
+    return finish_goal(db, city)
+
+
+def finish_goal(db: Session, city: City) -> str | None:
+    """Tells everyone once, when the links are enough."""
+    goal = city.goal
+    if goal is None or goal.reached_at or city.goal_links < goal.target:
+        return None
+    goal.reached_at = city.now
+    name = catalog.REWARDS[goal.reward].name.lower()
+    text = f"Цель компании достигнута: {name}"
+    notify(db, city.now, city.employees, "reward", text, "/city?panel=goal")
+    publish(db, city, "goal", text, "Мы дошли до неё вместе. О дне и месте сообщим здесь.")
+    return text
 
 
 def notify(

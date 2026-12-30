@@ -78,6 +78,21 @@ class EmployeeOfMonthOut(BaseModel):
     reason: str
 
 
+class CompanyGoalOut(BaseModel):
+    """The one goal of the company; everyone's work fills it."""
+
+    id: int
+    key: str
+    name: str
+    text: str = Field(description="What it means in real life")
+    target: int
+    links: int = Field(description="Collected so far, never above the target")
+    workdays_left: int = Field(description="At the usual pace. 0 when reached")
+    started_on: date
+    state: Literal["active", "reached", "given"]
+    given_at: datetime | None
+
+
 class CityOut(BaseModel):
     now: datetime
     celebration: bool
@@ -88,6 +103,7 @@ class CityOut(BaseModel):
     residents_goal: int
     company_awards: list[str]
     employee_of_month: EmployeeOfMonthOut | None
+    goal: CompanyGoalOut | None = Field(description="Null until an admin starts the first one")
     teams: list[TeamOut]
     people: list[PersonOut]
 
@@ -154,24 +170,6 @@ class TaskOut(BaseModel):
     completed: bool
 
 
-class RewardOut(BaseModel):
-    """A real thing to save links for."""
-
-    key: str
-    name: str
-    price: int
-    text: str = Field(description="What it means in real life")
-
-
-class RewardRequestOut(BaseModel):
-    id: int
-    reward: str
-    name: str
-    price: int
-    requested_at: datetime
-    given_at: datetime | None
-
-
 class ThanksOut(BaseModel):
     id: int
     kind: Literal["thanks", "wish"]
@@ -225,10 +223,7 @@ class MeOut(BaseModel):
     email: str
     shares_status: bool
     level_experience: int
-    links: int
-    goal: str | None = Field(description="The reward the person saves for")
-    rewards: list[RewardOut]
-    requests: list[RewardRequestOut] = Field(description="Newest first; at most one waits")
+    contribution: int = Field(description="Links they brought to the company's current goal")
     thanks_left: int = Field(description="How many colleagues they can still thank today")
     thanked_today: list[int]
     wished_today: list[int]
@@ -254,6 +249,7 @@ class NotificationOut(BaseModel):
 # --- Today ---
 
 NewsKind = Literal[
+    "goal",
     "company",
     "birthday",
     "anniversary",
@@ -284,14 +280,22 @@ class NewsDayOut(BaseModel):
 # --- The admin ---
 
 
-class AdminRequestOut(RewardRequestOut):
-    person_id: int
+class RewardOut(BaseModel):
+    """A goal the admin can start, worked out for today's number of people."""
+
+    key: str
+    name: str
+    text: str
+    target: int
+    workdays: int
+    cost: int = Field(description="About how many tenge the company will spend")
 
 
 class AdminOut(BaseModel):
-    """People and teams come with the city; this is what only an admin sees."""
+    """People, teams and the current goal come with the city; this is what only an admin sees."""
 
-    requests: list[AdminRequestOut] = Field(description="Waiting ones first")
+    rewards: list[RewardOut]
+    given_goals: list[CompanyGoalOut] = Field(description="Kept promises, newest first")
     can_name_employee: bool = Field(description="False when this month already has one")
 
 
@@ -321,7 +325,7 @@ class ResultOut(BaseModel):
 
     message: str
     detail: str | None = None
-    links: int = Field(0, description="Change of the person's own links")
+    links: int = Field(0, description="What the person brought to the company's goal")
     team_links: int = 0
     experience: int = 0
 

@@ -1,18 +1,18 @@
 "use client";
 
 import { useQuery } from "@tanstack/react-query";
-import Link from "next/link";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { cn } from "@/lib/utils";
-import { type City, type Me, newsQuery } from "../api";
+import { type City, type Me, newsQuery, useCity } from "../api";
 import { Avatar } from "../avatar";
+import { formatToday } from "../home/dates";
 import { CityLink } from "../panels/navigation";
-import { plural } from "../statuses";
 import { WishButton } from "../thanks";
 import { isOccasion, NEWS_KINDS, type NewsItem, newsLink } from "./news-kinds";
-
-const COMPACT_ITEMS = 4;
+import { readingTime } from "./reading-time";
+import { recentThanks } from "./recent-thanks";
+import { ThanksList } from "./thanks-list";
 
 const LINK =
   "rounded-sm underline-offset-4 outline-none hover:underline focus-visible:ring-3 focus-visible:ring-ring";
@@ -20,12 +20,10 @@ const LINK =
 type Props = {
   city: City;
   me: Me | null | undefined;
-  /** The narrow card beside the 3D city: titles only, a few items. */
-  compact?: boolean;
 };
 
-/** "Сегодня" as a list of short items. It loads the news itself. */
-export function NewsList({ compact = false, ...people }: Props) {
+/** The body of the city's news panel. It loads the news itself. */
+export function NewsList({ city, me }: Props) {
   const news = useQuery(newsQuery);
 
   if (!news.data)
@@ -45,52 +43,55 @@ export function NewsList({ compact = false, ...people }: Props) {
         </Button>
       </div>
     ) : (
-      <NewsSkeleton compact={compact} />
+      <NewsSkeleton />
     );
 
   const { items } = news.data;
-  if (items.length === 0)
-    return (
-      <p className="py-2 text-sm text-muted-foreground">
-        Сегодня новостей пока нет. Хорошего дня!
-      </p>
-    );
-  if (!compact)
-    return (
-      <ul className="grid gap-5">
-        {items.map((item) => (
-          <FullItem key={item.key} item={item} {...people} />
-        ))}
-      </ul>
-    );
-  const hidden = items.length - COMPACT_ITEMS;
+  const thanks = me ? recentThanks(me.thanks, city.now) : [];
   return (
     <>
-      <ul className="grid gap-1.5">
-        {items.slice(0, COMPACT_ITEMS).map((item) => (
-          <CompactItem key={item.key} item={item} {...people} />
-        ))}
-      </ul>
-      {hidden > 0 && (
-        <Link
-          href="/home"
-          className={cn(LINK, "mt-2 inline-block text-sm text-[#0062b3]")}
-        >
-          Ещё {plural(hidden, "новость", "новости", "новостей")}
-        </Link>
+      {thanks.length > 0 && <ThanksList thanks={thanks} city={city} />}
+      {items.length > 0 ? (
+        <ul className="grid gap-5">
+          {items.map((item) => (
+            <NewsRow key={item.key} item={item} city={city} me={me} />
+          ))}
+        </ul>
+      ) : (
+        <p className="py-2 text-sm text-muted-foreground">
+          Сегодня новостей пока нет. Хорошего дня!
+        </p>
       )}
     </>
   );
 }
 
-type ItemProps = Omit<Props, "compact"> & { item: NewsItem };
+/** "Среда, 30 декабря" and how long the news take to read. */
+export function NewsMeta() {
+  const now = useCity().data?.now;
+  const seconds = useQuery(newsQuery).data?.seconds;
+  if (!now) return null;
+  return (
+    <p className="text-sm text-muted-foreground">
+      {formatToday(now)}
+      {seconds ? (
+        <>
+          {" · "}
+          <span className="whitespace-nowrap">
+            Читать {readingTime(seconds)}
+          </span>
+        </>
+      ) : null}
+    </p>
+  );
+}
 
-function FullItem({ item, city, me }: ItemProps) {
+function NewsRow({ item, city, me }: Props & { item: NewsItem }) {
   const link = newsLink(item, city.teams);
   const person = city.people.find(({ id }) => id === item.person_id);
   return (
-    <li className="flex gap-3.5">
-      <NewsPicture item={item} city={city} className="size-11" />
+    <li className="flex gap-3">
+      <NewsPicture item={item} city={city} className="size-10" />
       <div className="min-w-0 flex-1">
         <h3 className="leading-snug font-semibold text-pretty">{item.title}</h3>
         <p className="mt-0.5 text-sm leading-relaxed text-pretty text-muted-foreground">
@@ -110,30 +111,6 @@ function FullItem({ item, city, me }: ItemProps) {
         </p>
         {person && isOccasion(item.kind) && (
           <div className="mt-2 empty:hidden">
-            <WishButton person={person} me={me} variant="row" />
-          </div>
-        )}
-      </div>
-    </li>
-  );
-}
-
-function CompactItem({ item, city, me }: ItemProps) {
-  const link = newsLink(item, city.teams);
-  const person = city.people.find(({ id }) => id === item.person_id);
-  return (
-    <li className="flex items-start gap-2.5">
-      <NewsPicture item={item} city={city} className="size-8" />
-      <div className="min-w-0 flex-1 pt-1.5 text-sm leading-5">
-        {link ? (
-          <CityLink href={link.href} className={LINK}>
-            {item.title}
-          </CityLink>
-        ) : (
-          <p>{item.title}</p>
-        )}
-        {person && isOccasion(item.kind) && (
-          <div className="mt-1.5 empty:hidden">
             <WishButton person={person} me={me} variant="row" />
           </div>
         )}
@@ -181,21 +158,16 @@ function NewsPicture({
   );
 }
 
-function NewsSkeleton({ compact }: { compact: boolean }) {
+function NewsSkeleton() {
   return (
-    <div role="status" className={cn("grid", compact ? "gap-3" : "gap-6")}>
+    <div role="status" className="grid gap-6">
       <span className="sr-only">Загружаем новости…</span>
-      {["a", "b", "c", "d", ...(compact ? [] : ["e", "f"])].map((key) => (
-        <div key={key} className="flex items-center gap-3.5">
-          <Skeleton
-            className={cn(
-              "shrink-0 rounded-full",
-              compact ? "size-8" : "size-11",
-            )}
-          />
+      {["a", "b", "c", "d", "e"].map((key) => (
+        <div key={key} className="flex items-center gap-3">
+          <Skeleton className="size-10 shrink-0 rounded-full" />
           <div className="grid flex-1 gap-2">
             <Skeleton className="h-4 w-2/3 rounded-full" />
-            {!compact && <Skeleton className="h-4 w-full rounded-full" />}
+            <Skeleton className="h-4 w-full rounded-full" />
           </div>
         </div>
       ))}

@@ -117,3 +117,17 @@ def places(totals: dict[int, int]) -> dict[int, int]:
 
 def at(day: date, moment: time) -> datetime:
     return datetime.combine(day, moment, tzinfo=ALMATY)
+
+
+# About what a person brings on a workday: on time 9 days of 10, and 2 tasks every 3 days.
+USUAL_LINKS_A_DAY = 6
+
+
+def goal_target(people: int, workdays: int) -> int:
+    """Links for a company goal. It grows with the company, so a big one is not faster."""
+    return max(100, round(people * USUAL_LINKS_A_DAY * workdays / 100) * 100)
+
+
+def goal_workdays_left(missing: int, people: int) -> int:
+    """At the usual pace, at least one."""
+    return max(1, -(-missing // (max(1, people) * USUAL_LINKS_A_DAY)))

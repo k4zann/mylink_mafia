@@ -44,10 +44,6 @@ export function Section({
   );
 }
 
-/** Rows of a section. A wide section takes both columns and shows two rows side by side. */
-export const listOf = (wide: boolean) =>
-  cn("grid gap-x-10 gap-y-1", wide && "lg:grid-cols-2");
-
 /** One calm line under the title: a hint, or that there is nothing to do. */
 export function Note({ className, ...props }: ComponentProps<"p">) {
   return (

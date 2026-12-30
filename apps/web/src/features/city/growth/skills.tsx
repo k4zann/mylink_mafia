@@ -64,8 +64,8 @@ export function Skills({
         </TabsPrimitive.Panel>
       ))}
       <p className="mt-5 text-xs/relaxed text-pretty text-muted-foreground sm:text-sm/relaxed">
-        Опыт дают только дела, купить его за линки нельзя. Подробности видите
-        только вы, коллеги видят уровень.
+        Опыт дают только дела. Подробности видите только вы, коллеги видят
+        уровень.
       </p>
     </TabsPrimitive.Root>
   );

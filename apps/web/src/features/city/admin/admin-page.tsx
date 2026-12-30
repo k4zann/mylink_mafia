@@ -4,9 +4,9 @@ import { useQuery } from "@tanstack/react-query";
 import { adminQuery, useCity } from "../api";
 import { CityHeader } from "../city-header";
 import { CardSkeleton, GreyPage, LoadError } from "../home/parts";
+import { CompanyGoal, goalNeedsAdmin } from "./company-goal";
 import { CompanyNews } from "./company-news";
 import { EmployeeOfMonth } from "./employee-of-month";
-import { Requests } from "./requests";
 import { Teams } from "./teams";
 import { Waiting } from "./waiting";
 
@@ -32,13 +32,27 @@ function Content() {
     const waiting = city.data.people.filter(
       (person) => person.team_id === null,
     );
-    const asked = admin.data.requests.filter((request) => !request.given_at);
+    const goalFirst = goalNeedsAdmin(city.data.goal);
     // Side by side, a long list would leave its short neighbour mostly blank.
-    const wide = Math.abs(waiting.length - asked.length) > 2;
+    const wide = goalFirst || waiting.length > 2;
+    // The keys keep what is typed in a section when the two change places.
+    const urgent = [
+      <Waiting
+        key="waiting"
+        people={waiting}
+        teams={city.data.teams}
+        wide={wide}
+      />,
+      <CompanyGoal
+        key="goal"
+        city={city.data}
+        admin={admin.data}
+        wide={wide}
+      />,
+    ];
     return (
       <div className={COLUMNS}>
-        <Waiting people={waiting} teams={city.data.teams} wide={wide} />
-        <Requests city={city.data} requests={admin.data.requests} wide={wide} />
+        {goalFirst ? urgent.reverse() : urgent}
         <EmployeeOfMonth
           city={city.data}
           canName={admin.data.can_name_employee}

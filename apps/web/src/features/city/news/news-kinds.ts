@@ -8,16 +8,18 @@ import {
   PartyPopperIcon,
   ShoppingBagIcon,
   SproutIcon,
+  TargetIcon,
   UsersRoundIcon,
 } from "lucide-react";
 import type { City, NewsDay } from "../api";
-import { personHref, teamHref } from "../panels/address";
+import { GOAL_HREF, personHref, teamHref } from "../panels/address";
 
 export type NewsItem = NewsDay["items"][number];
 type Kind = NewsItem["kind"];
 
 /** The icon's disc: a pale background and a dark sign of the same colour. */
 export const NEWS_KINDS: Record<Kind, { icon: LucideIcon; colors: string }> = {
+  goal: { icon: TargetIcon, colors: "bg-[#e0f0ff] text-[#0062b3]" },
   birthday: { icon: CakeIcon, colors: "bg-[#ffe9e4] text-[#b23a22]" },
   anniversary: { icon: PartyPopperIcon, colors: "bg-[#ffe9e4] text-[#b23a22]" },
   employee_of_month: { icon: CrownIcon, colors: "bg-[#fff1cf] text-[#855a00]" },
@@ -38,6 +40,8 @@ export function newsLink(
   teams: Pick<City["teams"][number], "id" | "key">[],
 ): { href: string; label: string } | null {
   switch (item.kind) {
+    case "goal":
+      return { href: GOAL_HREF, label: "Открыть цель" };
     case "team":
     case "purchase":
     case "award": {

@@ -10,7 +10,7 @@ from app.city.schemas import NewsDayOut, NewsOut
 
 MOST_ITEMS = 8
 WORDS_A_SECOND = 3
-FIRST = ("birthday", "anniversary", "employee_of_month", "company")  # then the newest
+FIRST = ("goal", "birthday", "anniversary", "employee_of_month", "company")  # then the newest
 
 
 def get_news(db: Session) -> NewsDayOut:

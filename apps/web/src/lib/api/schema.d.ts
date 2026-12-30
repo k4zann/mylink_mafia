@@ -865,43 +865,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/city/me/goal": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        /** Choose Goal */
-        put: operations["chooseGoal"];
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/city/rewards/{reward}/claim": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Claim Reward
-         * @description Spends the links; an admin then gives the real thing.
-         */
-        post: operations["claimReward"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/api/city/steps/{step_key}/complete": {
         parameters: {
             query?: never;
@@ -1061,7 +1024,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/city/admin/requests/{request_id}/give": {
+    "/api/city/admin/goal": {
         parameters: {
             query?: never;
             header?: never;
@@ -1070,8 +1033,28 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Give Reward */
-        post: operations["giveReward"];
+        /** Start Goal */
+        post: operations["startCompanyGoal"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/city/admin/goal/give": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Give Goal
+         * @description The company kept its promise; the next goal can start.
+         */
+        post: operations["giveCompanyGoal"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1124,39 +1107,21 @@ export interface components {
         Action: "none" | "breathe" | "bounce" | "jump" | "shake" | "sway" | "float" | "spin";
         /**
          * AdminOut
-         * @description People and teams come with the city; this is what only an admin sees.
+         * @description People, teams and the current goal come with the city; this is what only an admin sees.
          */
         AdminOut: {
+            /** Rewards */
+            rewards: components["schemas"]["RewardOut"][];
             /**
-             * Requests
-             * @description Waiting ones first
+             * Given Goals
+             * @description Kept promises, newest first
              */
-            requests: components["schemas"]["AdminRequestOut"][];
+            given_goals: components["schemas"]["CompanyGoalOut"][];
             /**
              * Can Name Employee
              * @description False when this month already has one
              */
             can_name_employee: boolean;
-        };
-        /** AdminRequestOut */
-        AdminRequestOut: {
-            /** Id */
-            id: number;
-            /** Reward */
-            reward: string;
-            /** Name */
-            name: string;
-            /** Price */
-            price: number;
-            /**
-             * Requested At
-             * Format: date-time
-             */
-            requested_at: string;
-            /** Given At */
-            given_at: string | null;
-            /** Person Id */
-            person_id: number;
         };
         /** AppearanceIn */
         AppearanceIn: {
@@ -1282,6 +1247,8 @@ export interface components {
             /** Company Awards */
             company_awards: string[];
             employee_of_month: components["schemas"]["EmployeeOfMonthOut"] | null;
+            /** @description Null until an admin starts the first one */
+            goal: components["schemas"]["CompanyGoalOut"] | null;
             /** Teams */
             teams: components["schemas"]["TeamOut"][];
             /** People */
@@ -1305,6 +1272,47 @@ export interface components {
              * @description The award that brings it. Null for basic clothes
              */
             award: string | null;
+        };
+        /**
+         * CompanyGoalOut
+         * @description The one goal of the company; everyone's work fills it.
+         */
+        CompanyGoalOut: {
+            /** Id */
+            id: number;
+            /** Key */
+            key: string;
+            /** Name */
+            name: string;
+            /**
+             * Text
+             * @description What it means in real life
+             */
+            text: string;
+            /** Target */
+            target: number;
+            /**
+             * Links
+             * @description Collected so far, never above the target
+             */
+            links: number;
+            /**
+             * Workdays Left
+             * @description At the usual pace. 0 when reached
+             */
+            workdays_left: number;
+            /**
+             * Started On
+             * Format: date
+             */
+            started_on: string;
+            /**
+             * State
+             * @enum {string}
+             */
+            state: "active" | "reached" | "given";
+            /** Given At */
+            given_at: string | null;
         };
         /** DayOut */
         DayOut: {
@@ -1582,20 +1590,11 @@ export interface components {
             shares_status: boolean;
             /** Level Experience */
             level_experience: number;
-            /** Links */
-            links: number;
             /**
-             * Goal
-             * @description The reward the person saves for
+             * Contribution
+             * @description Links they brought to the company's current goal
              */
-            goal: string | null;
-            /** Rewards */
-            rewards: components["schemas"]["RewardOut"][];
-            /**
-             * Requests
-             * @description Newest first; at most one waits
-             */
-            requests: components["schemas"]["RewardRequestOut"][];
+            contribution: number;
             /**
              * Thanks Left
              * @description How many colleagues they can still thank today
@@ -1649,7 +1648,7 @@ export interface components {
              * Kind
              * @enum {string}
              */
-            kind: "company" | "birthday" | "anniversary" | "employee_of_month" | "newcomer" | "team" | "purchase" | "award" | "thanks";
+            kind: "goal" | "company" | "birthday" | "anniversary" | "employee_of_month" | "newcomer" | "team" | "purchase" | "award" | "thanks";
             /** Title */
             title: string;
             /** Text */
@@ -1757,7 +1756,7 @@ export interface components {
             detail?: string | null;
             /**
              * Links
-             * @description Change of the person's own links
+             * @description What the person brought to the company's goal
              * @default 0
              */
             links: number;
@@ -1774,38 +1773,24 @@ export interface components {
         };
         /**
          * RewardOut
-         * @description A real thing to save links for.
+         * @description A goal the admin can start, worked out for today's number of people.
          */
         RewardOut: {
             /** Key */
             key: string;
             /** Name */
             name: string;
-            /** Price */
-            price: number;
-            /**
-             * Text
-             * @description What it means in real life
-             */
+            /** Text */
             text: string;
-        };
-        /** RewardRequestOut */
-        RewardRequestOut: {
-            /** Id */
-            id: number;
-            /** Reward */
-            reward: string;
-            /** Name */
-            name: string;
-            /** Price */
-            price: number;
+            /** Target */
+            target: number;
+            /** Workdays */
+            workdays: number;
             /**
-             * Requested At
-             * Format: date-time
+             * Cost
+             * @description About how many tenge the company will spend
              */
-            requested_at: string;
-            /** Given At */
-            given_at: string | null;
+            cost: number;
         };
         /**
          * Role
@@ -4900,142 +4885,6 @@ export interface operations {
             };
         };
     };
-    chooseGoal: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["GoalIn"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ResultOut"];
-                };
-            };
-            /** @description Unauthorized */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-            /** @description Forbidden */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-            /** @description Not Found */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-            /** @description Conflict */
-            409: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-            /** @description Unprocessable Content */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-        };
-    };
-    claimReward: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                reward: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ResultOut"];
-                };
-            };
-            /** @description Unauthorized */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-            /** @description Forbidden */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-            /** @description Not Found */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-            /** @description Conflict */
-            409: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-            /** @description Unprocessable Content */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-        };
-    };
     completeStep: {
         parameters: {
             query?: never;
@@ -5591,13 +5440,80 @@ export interface operations {
             };
         };
     };
-    giveReward: {
+    startCompanyGoal: {
         parameters: {
             query?: never;
             header?: never;
-            path: {
-                request_id: number;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["GoalIn"];
             };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ResultOut"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unprocessable Content */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    giveCompanyGoal: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
             cookie?: never;
         };
         requestBody?: never;
