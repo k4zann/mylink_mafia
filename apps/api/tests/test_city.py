@@ -3,6 +3,7 @@ from concurrent.futures import ThreadPoolExecutor
 from contextlib import suppress
 from datetime import UTC, date, datetime, time, timedelta
 from threading import Barrier, BrokenBarrierError
+from typing import Any
 
 import pytest
 from fastapi.testclient import TestClient
@@ -17,7 +18,6 @@ from app.city.models import (
     CityEmployee,
     CityState,
     CityTask,
-    CityTeam,
     GrowthStep,
     LinkEntry,
     Notification,
@@ -427,6 +427,13 @@ def test_confirmed_step_waits_for_the_lead(aliya, asel):
     assert me(asel)["level_experience"] == 30  # the lead's own experience does not change
 
 
+def test_a_lead_who_cannot_sign_in_confirms_nothing(guest):
+    join(guest, "mytime")
+    steps = [s for skill in me(guest)["skills"] for s in skill["steps"]]
+    step = next(s for s in steps if s["kind"] == "confirmed")
+    assert act(guest, f"steps/{step['key']}/complete")["experience"] > 0
+
+
 def test_the_lead_needs_no_confirmation(asel):
     assert act(asel, "steps/communication-2/complete")["experience"] == 25
 
@@ -679,34 +686,19 @@ def test_ids_the_database_cannot_hold(aliya):
         assert aliya.post(f"{CITY}/{path.format(10**11)}").status_code == 422
 
 
-def test_friday_finishes_the_week(aliya, db):
+def test_a_new_week_starts_counting_again(aliya):
     finish_goals(aliya)
     act(aliya, "goals/tasks/collect")
     act(aliya, "demo/next-day")
     act(aliya, "demo/next-day")
     friday = {t["key"]: t for t in aliya.get(CITY).json()["teams"]}
-    best_growth = max(t["growth"] for t in friday.values())
-    result = act(aliya, "demo/next-day")
-    assert result["detail"].startswith("Первое место недели: MyDocs")
+    act(aliya, "demo/next-day")
     monday = {t["key"]: t for t in aliya.get(CITY).json()["teams"]}
     for key, before in friday.items():
-        prizes = (before["place"] == 1) + (before["growth"] == best_growth)
-        assert monday[key]["links"] == before["links"] + 50 * prizes, key
+        assert monday[key]["links"] == before["links"], key
         assert monday[key]["score_parts"]["learning"] == 0
         assert monday[key]["score"] - monday[key]["growth"] == before["score"]  # last week's
     assert find(details(aliya)["goals"], "tasks")["state"] == "ready"  # pays again
-
-
-def test_teams_that_tie_all_get_the_prize(aliya, db):
-    # All scores and growth equal: everyone wins both.
-    db.execute(delete(CityTask))
-    db.execute(update(Attendance).values(expected_at=None))
-    db.execute(update(CityTeam).values(project_done=1, project_total=1, learned=15, last_score=50))
-    set_time(db, time(17), date(2027, 1, 1))
-    before = {t["key"]: t["links"] for t in aliya.get(CITY).json()["teams"]}
-    act(aliya, "demo/next-day")
-    after = {t["key"]: t["links"] for t in aliya.get(CITY).json()["teams"]}
-    assert after == {key: links + 100 for key, links in before.items()}
 
 
 def test_late_and_overdue_change_the_team(aliya):
@@ -734,19 +726,86 @@ def test_reset_keeps_accounts_and_sessions(aliya, db):
     assert aliya.get(ME).status_code == 200
 
 
+# --- Making a character ---
+
+APPEARANCE = {"hair": "curly", "hair_color": "#a8452c", "skin": "#cf9668"}
+CHARACTER: dict[str, Any] = {"appearance": APPEARANCE, "color": "green"}
+
+
+def join(client: TestClient, key: str = "myteam") -> dict:
+    return act(client, "me", **CHARACTER, team_id=team(client, key)["id"])
+
+
+def test_a_guest_makes_a_character(guest, asel):
+    assert join(guest)["links"] == 25
+    mine, city = me(guest), guest.get(CITY).json()
+    assert mine["person"]["appearance"] == APPEARANCE
+    assert mine["person"]["look"] == {"outfit": "tshirt", "accessory": "none", "color": "green"}
+    assert (mine["links"], mine["person"]["level"], mine["person"]["status"]) == (25, 1, "away")
+    assert (city["viewer_team_id"], city["residents"]) == (team(guest)["id"], 41)
+    assert find(mine["awards"], "fifty_people")["progress"] == 41
+    assert find(mine["awards"], "first_day")["state"] == "ready"
+    assert len(mine["skills"]) == 4
+    assert notices(asel, "city")[0] == f"Новый человек в команде: {mine['person']['name']}"
+    act(guest, "clothes/hoodie/buy")
+    act(guest, "quests/coffee/answer", option=0)
+    assert me(guest)["links"] == 10
+
+
+def test_character_refusals(guest, aliya):
+    assert refusal(guest, "me", team_id=999, **CHARACTER) == (422, "Такой команды нет")
+    own = team(guest)["id"]
+    odd: dict[str, Any] = CHARACTER | {"appearance": APPEARANCE | {"skin": "#00ff00"}}
+    assert refusal(guest, "me", **odd, team_id=own)[0] == 422
+    assert refusal(aliya, "me", team_id=own, **CHARACTER) == (409, "Персонаж у вас уже есть")
+    assert refusal(guest, "me/appearance", "PUT", **APPEARANCE)[0] == 403
+
+
+def test_changing_the_appearance_keeps_the_clothes(aliya):
+    act(aliya, "me/appearance", "PUT", **APPEARANCE)
+    person = me(aliya)["person"]
+    assert person["appearance"] == APPEARANCE
+    assert person["look"]["color"] == "blue"
+
+
+def test_a_new_person_does_not_hold_the_team_back(guest, aliya):
+    join(guest)
+    act(aliya, "vote", "PUT", item="aquarium")
+    assert details(aliya)["shop"]["winner"] == "aquarium"  # not waiting for who is not here
+    act(guest, "vote", "PUT", item="aquarium")
+    shop = details(aliya)["shop"]
+    assert (shop["voted"], shop["voters"]) == (6, 6)
+    act(aliya, "demo/next-day")
+    assert (team(aliya)["late"], me(guest)["attendance"]["expected_at"]) == (0, None)
+    assert act(guest, "check-in")["message"] == "Вовремя"
+    assert me(guest)["person"]["status"] == "working"
+
+
+def test_a_reset_keeps_own_characters_as_beginners(guest, aliya):
+    join(guest)
+    act(guest, "clothes/hoodie/buy")
+    for _ in range(2):
+        act(aliya, "demo/reset")
+        mine = me(guest)
+        assert mine["person"]["appearance"] == APPEARANCE
+        assert mine["person"]["look"] == {"outfit": "tshirt", "accessory": "none", "color": "green"}
+        assert (mine["links"], len(aliya.get(CITY).json()["people"])) == (25, 41)
+        assert find(mine["awards"], "fifty_people")["progress"] == 41
+
+
 # --- Two requests at once ---
 
 
 @pytest.fixture
 def together(monkeypatch: pytest.MonkeyPatch) -> Callable[..., tuple[list[int], str]]:
-    """Sends two requests at once. Returns their status codes and why one was refused.
+    """Sends two requests (client, path, maybe a body) at once. Returns their status codes and why one was refused.
 
     Each request reads the city after taking its locks. Without the locks both would meet there
     and act on the same old numbers; with them the first gives up waiting for the second.
     """
     load = writes.load_city
 
-    def send(*requests: tuple[TestClient, str]) -> tuple[list[int], str]:
+    def send(*requests: tuple[Any, ...]) -> tuple[list[int], str]:
         meeting = Barrier(2)
 
         def meet_and_load(db):
@@ -756,11 +815,22 @@ def together(monkeypatch: pytest.MonkeyPatch) -> Callable[..., tuple[list[int], 
 
         with monkeypatch.context() as patch, ThreadPoolExecutor(2) as pool:
             patch.setattr(writes, "load_city", meet_and_load)
-            responses = list(pool.map(lambda r: r[0].post(f"{CITY}/{r[1]}"), requests))
+            responses = list(
+                pool.map(
+                    lambda r: r[0].post(f"{CITY}/{r[1]}", json=r[2] if r[2:] else None), requests
+                )
+            )
         responses.sort(key=lambda r: r.status_code)
         return [r.status_code for r in responses], responses[1].json()["detail"]
 
     return send
+
+
+def test_one_person_makes_two_characters_at_once(guest, together):
+    body = CHARACTER | {"team_id": team(guest)["id"]}
+    codes, detail = together((guest, "me", body), (guest, "me", body))
+    assert (codes, detail) == ([200, 409], "Персонаж у вас уже есть")
+    assert me(guest)["links"] == 25
 
 
 def test_two_members_collect_at_once(aliya, asel, together):

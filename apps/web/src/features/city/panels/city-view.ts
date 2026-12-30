@@ -16,21 +16,18 @@ export const linksText = (amount: number) =>
 export function teamLabels(
   teams: Team[],
   ownTeamId: number | null,
-  ranking: boolean,
 ): Record<number, TeamLabel> {
   return Object.fromEntries(
     teams.map((team) => {
       const own = team.id === ownTeamId;
-      const label: TeamLabel = ranking
-        ? { title: `${team.place} ${team.name}`, note: String(team.score) }
-        : {
-            title: team.name,
-            note:
-              own && team.ready_links > 0
-                ? `Забрать ${linksText(team.ready_links)}`
-                : (teamReason(team) ?? undefined),
-            color: TEAM_STATUS[team.status].color,
-          };
+      const label: TeamLabel = {
+        title: team.name,
+        note:
+          own && team.ready_links > 0
+            ? `Забрать ${linksText(team.ready_links)}`
+            : (teamReason(team) ?? undefined),
+        color: TEAM_STATUS[team.status].color,
+      };
       return [
         team.id,
         own ? { ...label, own, overline: "Ваша команда" } : label,
@@ -38,32 +35,6 @@ export function teamLabels(
     }),
   );
 }
-
-export const byPlace = (teams: Team[]) =>
-  teams.toSorted((a, b) => a.place - b.place || a.id - b.id);
-
-export const byGrowth = (teams: Team[]) =>
-  teams.toSorted((a, b) => b.growth - a.growth || a.place - b.place);
-
-/** Teams that grew equally share a place, as they do in the ranking by score. */
-export const growthPlace = (team: Team, teams: Team[]) =>
-  1 + teams.filter((other) => other.growth > team.growth).length;
-
-export const leaders = (teams: Team[]) =>
-  byPlace(teams)
-    .slice(0, 3)
-    .map(({ name, score }) => ({ name, score }));
-
-/** "4 место, до 3-го ещё 4 балла" */
-export function placeText(team: Team, teams: Team[]): string {
-  const next = byPlace(teams).findLast((other) => other.place < team.place);
-  if (!next) return `${team.place} место, впереди никого`;
-  const gap = plural(next.score - team.score, "балл", "балла", "баллов");
-  return `${team.place} место, до ${next.place}-го ещё ${gap}`;
-}
-
-export const signed = (value: number) =>
-  value > 0 ? `+${value}` : value < 0 ? `−${-value}` : "0";
 
 const MARKER_ICONS: Record<QuestKey, SceneMarker["icon"]> = {
   coffee: "coffee",

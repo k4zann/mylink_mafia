@@ -9,16 +9,9 @@ import {
 } from "../layout";
 import { type OutlinePoint, roundedRect, transformOutline } from "./geometry";
 import { lightString } from "./items";
-import {
-  bench,
-  boxedTree,
-  bush,
-  flowerBed,
-  pine,
-  roundTree,
-  seededRandom,
-} from "./nature";
+import { bench, boxedTree, bush, flowerBed, pine, roundTree } from "./nature";
 import { CLAY, GLASS, GLOW, ROAD, TOY } from "./palette";
+import { seededRandom } from "./random";
 import { Shapes, type Triple } from "./shapes";
 
 const TOWARDS_CAMERA = Math.PI / 4;
@@ -29,6 +22,7 @@ function square(s: Shapes) {
   s.cylinder(2.25, 0.06, [0, 0, 0], CLAY.light, { steps: 48, bevel: 0.02 });
   boxedTree(s, [-4.15, 0, 4.15], TOWARDS_CAMERA);
   boxedTree(s, [-4.15, 0, -4.15], TOWARDS_CAMERA);
+  boxedTree(s, [4.15, 0, -4.15], TOWARDS_CAMERA);
   bench(s, [-2.9, 0, 4.6], Math.PI);
   bench(s, [4.6, 0, -1.4], -Math.PI / 2);
   for (const [x, z] of [

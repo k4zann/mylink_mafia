@@ -2496,6 +2496,183 @@
             "APIKeyCookie": []
           }
         ]
+      },
+      "post": {
+        "tags": [
+          "city"
+        ],
+        "summary": "Create Character",
+        "description": "For users who do not live in the city yet.",
+        "operationId": "createCharacter",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CharacterIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResultOut"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Content",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          },
+          {
+            "APIKeyCookie": []
+          }
+        ]
+      }
+    },
+    "/api/city/me/appearance": {
+      "put": {
+        "tags": [
+          "city"
+        ],
+        "summary": "Change Appearance",
+        "operationId": "changeAppearance",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AppearanceIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResultOut"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Content",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          },
+          {
+            "APIKeyCookie": []
+          }
+        ]
       }
     },
     "/api/city/teams/{team_id}": {
@@ -3978,6 +4155,52 @@
         ],
         "title": "AnswerIn"
       },
+      "AppearanceIn": {
+        "properties": {
+          "hair": {
+            "type": "string",
+            "enum": [
+              "short",
+              "long",
+              "bun",
+              "curly",
+              "bald"
+            ],
+            "title": "Hair"
+          },
+          "hair_color": {
+            "type": "string",
+            "enum": [
+              "#2b211d",
+              "#6b4226",
+              "#a8452c",
+              "#c98d4b",
+              "#e6c36a",
+              "#9aa0a8",
+              "#4aa79b"
+            ],
+            "title": "Hair Color"
+          },
+          "skin": {
+            "type": "string",
+            "enum": [
+              "#f3cfae",
+              "#e8b98f",
+              "#cf9668",
+              "#a56f48",
+              "#7a4c31"
+            ],
+            "title": "Skin"
+          }
+        },
+        "type": "object",
+        "required": [
+          "hair",
+          "hair_color",
+          "skin"
+        ],
+        "title": "AppearanceIn"
+      },
       "AppearanceOut": {
         "properties": {
           "hair": {
@@ -4007,7 +4230,7 @@
           "skin"
         ],
         "title": "AppearanceOut",
-        "description": "What a person cannot buy: fixed when the character is made."
+        "description": "What links cannot buy. The person can change it at any time."
       },
       "AttendanceOut": {
         "properties": {
@@ -4171,6 +4394,35 @@
           "in_wallet"
         ],
         "title": "CardOut"
+      },
+      "CharacterIn": {
+        "properties": {
+          "appearance": {
+            "$ref": "#/components/schemas/AppearanceIn"
+          },
+          "color": {
+            "type": "string",
+            "enum": [
+              "blue",
+              "green",
+              "coral",
+              "purple",
+              "yellow"
+            ],
+            "title": "Color"
+          },
+          "team_id": {
+            "type": "integer",
+            "title": "Team Id"
+          }
+        },
+        "type": "object",
+        "required": [
+          "appearance",
+          "color",
+          "team_id"
+        ],
+        "title": "CharacterIn"
       },
       "CityOut": {
         "properties": {

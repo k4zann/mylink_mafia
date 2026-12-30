@@ -329,9 +329,8 @@ def complete_step(db: Session, employee: CityEmployee, step_key: str) -> ResultO
             if started.status == StepStatus.waiting
             else "Этот шаг уже пройден"
         )
-    lead_id = city.teams[_team_id(employee)].lead_id
-    lead = city.employees.get(lead_id) if lead_id else None
-    if step.kind != "confirmed" or lead is None or lead is employee:
+    lead = city.confirmer(employee)
+    if step.kind != "confirmed" or lead is None:
         return _finish_step(db, city, employee, skill, step)
 
     db.add(GrowthStep(user_id=employee.user_id, key=step.key, status=StepStatus.waiting))

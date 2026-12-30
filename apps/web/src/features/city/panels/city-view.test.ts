@@ -1,16 +1,11 @@
 import { describe, expect, it } from "vitest";
 import type { City, Me, Person, Quest, Team } from "../api";
-import { personHref, rankingHref, readPanel, teamHref } from "./address";
+import { personHref, readPanel, teamHref } from "./address";
 import {
-  byGrowth,
-  growthPlace,
-  leaders,
   nextQuest,
   panelFocus,
   placeOf,
-  placeText,
   questMarkers,
-  signed,
   teamLabels,
 } from "./city-view";
 
@@ -27,10 +22,8 @@ const team = (id: number, values: Partial<Team>) =>
   }) as Team;
 
 const teams = [
-  team(1, { place: 1, score: 98, growth: 3, ready_links: 50 }),
-  team(2, { place: 4, score: 78, growth: 12, status: "yellow", overdue: 1 }),
-  team(3, { place: 2, score: 83, growth: -1 }),
-  team(4, { place: 3, score: 82, growth: 12 }),
+  team(1, { ready_links: 50 }),
+  team(2, { status: "yellow", overdue: 1 }),
 ];
 
 const quest = (key: Quest["key"], place: Quest["place"], answer?: number) =>
@@ -53,8 +46,7 @@ describe("the address", () => {
     ["/city?place=cafe", { kind: "place", place: "cafe" }],
     ["/city?place=moon", null],
     ["/city?quest=coffee", { kind: "quest", quest: "coffee" }],
-    ["/city?view=ranking", { kind: "ranking", tab: "score" }],
-    [rankingHref("growth"), { kind: "ranking", tab: "growth" }],
+    ["/city?view=ranking", null],
   ])("%s", (href, panel) => {
     expect(read(href)).toEqual(panel);
   });
@@ -62,7 +54,7 @@ describe("the address", () => {
 
 describe("teamLabels", () => {
   it("gives the reason, and marks the viewer's team", () => {
-    const labels = teamLabels(teams, 2, false);
+    const labels = teamLabels(teams, 2);
     expect(labels[1].note).toBeUndefined();
     expect(labels[2]).toMatchObject({
       note: "1 просроченная задача",
@@ -72,32 +64,7 @@ describe("teamLabels", () => {
   });
 
   it("offers ready links to the viewer's team only", () => {
-    expect(teamLabels(teams, 1, false)[1].note).toBe("Забрать 50 линков");
-  });
-
-  it("shows places and scores while the ranking is open", () => {
-    expect(teamLabels(teams, 2, true)[2]).toMatchObject({
-      title: "4 Команда 2",
-      note: "78",
-    });
-  });
-});
-
-describe("the ranking", () => {
-  it("orders teams", () => {
-    expect(leaders(teams).map((item) => item.score)).toEqual([98, 83, 82]);
-    const grown = byGrowth(teams);
-    expect(grown.map((item) => item.id)).toEqual([4, 2, 1, 3]);
-    expect(grown.map((item) => growthPlace(item, teams))).toEqual([1, 1, 3, 4]);
-  });
-
-  it("says how far the next place is", () => {
-    expect(placeText(teams[1], teams)).toBe("4 место, до 3-го ещё 4 балла");
-    expect(placeText(teams[0], teams)).toBe("1 место, впереди никого");
-  });
-
-  it("signs changes", () => {
-    expect([12, 0, -1].map(signed)).toEqual(["+12", "0", "−1"]);
+    expect(teamLabels(teams, 1)[1].note).toBe("Забрать 50 линков");
   });
 });
 

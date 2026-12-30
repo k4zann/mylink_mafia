@@ -1,6 +1,7 @@
 "use client";
 
 import { LocateFixedIcon } from "lucide-react";
+import type { ReactNode } from "react";
 import { buttonVariants } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import type { City, Person } from "../api";
@@ -33,44 +34,39 @@ export function PersonPanel({
         <Avatar person={person} className="size-16 shrink-0 rounded-full" />
       }
       title={person.name}
-      subtitle={
-        <>
-          <p>
-            {person.position}
-            {person.is_lead && ", руководитель команды"}
-          </p>
-          {team && (
-            <CityLink
-              href={teamHref(team.key)}
-              className="rounded-sm font-medium text-[#0069c2] underline-offset-4 outline-none hover:underline focus-visible:ring-3 focus-visible:ring-ring"
-            >
-              Команда {team.name}
-            </CityLink>
-          )}
-        </>
-      }
+      subtitle={person.position}
     >
       <div className="space-y-4">
-        <p className="flex items-center gap-2 text-[0.9375rem]">
-          <span className="flex items-center gap-2 rounded-full bg-muted px-3 py-1.5 font-medium">
-            <Dot color={status.color} />
-            {status.label}
-          </span>
+        <dl className="divide-y rounded-2xl bg-muted px-4 text-[0.9375rem]">
+          {team && (
+            <Fact label={person.is_lead ? "Руководит командой" : "Команда"}>
+              <CityLink
+                href={teamHref(team.key)}
+                className="rounded-sm text-[#0069c2] underline-offset-4 outline-none hover:underline focus-visible:ring-3 focus-visible:ring-ring"
+              >
+                {team.name}
+              </CityLink>
+            </Fact>
+          )}
+          <Fact label="Сейчас">
+            <span className="flex items-center justify-end gap-2">
+              <Dot color={status.color} />
+              {status.label}
+            </span>
+          </Fact>
           {place && (
-            <span className="text-muted-foreground">
+            <Fact label="Где">
               {place === "office"
                 ? person.status === "meeting"
                   ? "В переговорной"
                   : "На рабочем месте"
                 : PLACES[place].name}
-            </span>
+            </Fact>
           )}
-        </p>
-        <dl className="flex gap-6 rounded-2xl bg-muted p-4">
-          <Stat label="Уровень" value={person.level} />
-          <Stat label="Награды" value={person.award_count} />
+          <Fact label="Уровень">{person.level}</Fact>
+          <Fact label="Награды">{person.award_count}</Fact>
           {person.last_award && (
-            <Stat label="Последняя" value={person.last_award} />
+            <Fact label="Последняя награда">{person.last_award}</Fact>
           )}
         </dl>
         {place ? (
@@ -113,11 +109,11 @@ function ShowInCity({ onShow }: { onShow: () => void }) {
   );
 }
 
-function Stat({ label, value }: { label: string; value: React.ReactNode }) {
+function Fact({ label, children }: { label: string; children: ReactNode }) {
   return (
-    <div className="min-w-0">
-      <dt className="text-sm text-muted-foreground">{label}</dt>
-      <dd className="text-[0.9375rem] font-semibold">{value}</dd>
+    <div className="flex min-h-11 items-center justify-between gap-4 py-2">
+      <dt className="shrink-0 text-muted-foreground">{label}</dt>
+      <dd className="min-w-0 text-right font-medium">{children}</dd>
     </div>
   );
 }

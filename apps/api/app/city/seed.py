@@ -8,7 +8,7 @@ from sqlalchemy import delete, select
 from sqlalchemy.orm import Session
 
 from app.city import rules
-from app.city.catalog import skills_for
+from app.city.catalog import ALIYA, ASEL, PASSWORDS, skills_for
 from app.city.models import (
     Attendance,
     Award,
@@ -32,10 +32,6 @@ from app.core.models import Position, Role, Team, User
 from app.core.security import hash_password
 
 FIRST_DAY = date(2026, 12, 30)  # a Wednesday
-ALIYA, ASEL = "aliya@example.com", "asel@example.com"
-
-# Sample accounts for local development only. Nobody else in the city can sign in.
-PASSWORDS = {ALIYA: "aliya-dev-only", ASEL: "asel-dev-only"}
 
 
 class Person(NamedTuple):

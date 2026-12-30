@@ -67,8 +67,11 @@ export function QuestPanel({
               <span className="block text-lg leading-6 font-semibold tracking-tight">
                 {colleague.name}
               </span>
-              <span className="text-sm text-muted-foreground">
-                {colleague.position}, {teamName(colleague.team_id)}
+              <span className="block text-sm text-muted-foreground">
+                {colleague.position}
+              </span>
+              <span className="block text-sm text-muted-foreground">
+                Команда «{teamName(colleague.team_id)}»
               </span>
             </span>
           </CityLink>

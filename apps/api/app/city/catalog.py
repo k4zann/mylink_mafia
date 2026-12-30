@@ -32,6 +32,11 @@ SHOP = {
 }
 
 
+ALIYA, ASEL = "aliya@example.com", "asel@example.com"
+
+# Sample accounts for local development only. No other invented colleague can sign in.
+PASSWORDS = {ALIYA: "aliya-dev-only", ASEL: "asel-dev-only"}
+
 ClothingSlot = Literal["outfit", "accessory", "color"]
 
 

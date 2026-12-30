@@ -1,3 +1,4 @@
+import { debutSize } from "./debut";
 import { cellAt, officeAt, PLOT_HEIGHT, type Point, type Pose } from "./layout";
 import type { Placement } from "./placement";
 import { findWalk, walkDuration, walkLength } from "./walk";
@@ -23,6 +24,8 @@ export class Walker {
   office: string | null;
   /** Fades people in and out, from 0 to 1. */
   presence = 0;
+  /** Seconds since a newcomer came into view; null for everybody else. */
+  debut: number | null = null;
   placement: Placement;
 
   private path: Point[] = [];
@@ -36,6 +39,11 @@ export class Walker {
     this.face = placement.face;
     this.office = officeAt(placement);
     this.y = this.ground();
+  }
+
+  /** How large the person is drawn. */
+  get size() {
+    return this.presence * (this.debut === null ? 1 : debutSize(this.debut));
   }
 
   get pose(): Pose {
@@ -107,6 +115,7 @@ export class Walker {
 
   private ground() {
     if (!cellAt(this)) return ROAD_HEIGHT;
-    return PLOT_HEIGHT + (this.office ? OFFICE_FLOOR : 0);
+    const deep = this.speed > 0 ? 0 : (this.placement.deep ?? 0);
+    return PLOT_HEIGHT + (this.office ? OFFICE_FLOOR : 0) - deep;
   }
 }

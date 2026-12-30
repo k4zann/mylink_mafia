@@ -15,7 +15,7 @@ The main loop: check in or close a task → the team's status and score improve 
 ## 2. Product principles
 
 1. **Work first.** Links come from work, helping and one-minute quests, never from time spent in the app.
-2. **Teams compete, people don't.** Only teams are ranked. There is no list of best or worst employees.
+2. **Scores are for teams, never for people.** There is no list of best or worst employees.
 3. **Nobody is named for a problem.** A building says "2 опоздания", never who was late.
 4. **Experience can't be bought.** Links buy looks. Only actions raise a skill or level.
 5. **The person decides.** Anyone can hide their status without losing links or levels.
@@ -34,7 +34,7 @@ This is the definition of done for the whole slice. Sign in as Алия after a 
 | 6 | Collect the team's links | The team's balance goes from 70 to 180 |
 | 7 | Vote for the aquarium and buy it | Balance 60; the aquarium appears in the office |
 | 8 | Open MyHunt | Red, "5 просроченных задач", with a button to take one task |
-| 9 | Open the ranking | MyTeam has moved from 4th place (78 points) to 2nd (90) |
+| 9 | In another browser, register and make a character in MyTeam | The person appears in the city; one more resident of 50; Алия's team gets a notification |
 | 10 | Finish a growth step, then buy the hoodie | Исследования +15; level progress goes from 74 to 82; 10 links left; the character wears the hoodie |
 | 11 | Start the celebration | Everyone gathers in the square with confetti; the award "Командный дух" reaches 8 of 8 |
 
@@ -58,7 +58,7 @@ One company, My Startups, has 8 teams of 5 people. Each person has one team, and
 - MyTeam: Асель Муратова (lead, product manager), Алия Сериккызы (product designer), Илья Воронов (frontend), Камила Ермек (QA), Санжар Абенов (backend). The seed invents the people the prototype doesn't show.
 - Link balances at the start: MyTeam 70, MyTime 85, MyHunt 40. The seed chooses the others.
 - **Accounts:** only Алия (employee) and Асель (employee, team lead) can sign in. The other 38 have no known password.
-- The three existing sample accounts stay without a team. A user without a team can look at the city, but has no quests, votes or team links.
+- A user without a character, such as the three older sample accounts, can only look at the city. They can make a character at any time (section 5.10).
 - "Lead" is a property of the team, not a new role. Roles stay employee, expert and admin.
 - New positions are added where needed, such as product designer, product manager, QA, backend developer, accountant, security guard and HR specialist.
 
@@ -110,14 +110,9 @@ Three quests a day, each under a minute and tied to a place:
 
 **Done when:** step 5 works, and answering the same quest twice pays once.
 
-### 5.5 Ranking
+### 5.5 Ranking (off for now)
 
-- "Баллы недели" orders teams by score; "Кто вырос" orders them by change from last week.
-- While the ranking is open, building labels show place and score. A board in the square shows the top three.
-- The panel explains the user's team score by its four parts and says how many points separate it from the next place.
-- On Friday, first place and the best growth get 50 links each. Teams that tie all get them **(default)**.
-
-**Done when:** step 9 works without a reload.
+The website shows no ranking, and nobody gets links for a place. The API still counts each team's score, place and weekly growth (section 6.4), so the ranking can return without new data.
 
 ### 5.6 Achievements
 
@@ -150,7 +145,7 @@ There are 12 awards, and 4 are already received at the start.
 
 - **Рост:** four skills for the user's position, each with a level and progress. Selecting one shows three steps to its next level and what that level unlocks.
 - Finished steps open again at the skill's next level and on the next workday **(default)**.
-- Steps are of three kinds: a lesson, a task the lead confirms, and a personal task. A step that needs confirmation becomes a task for the lead, and experience arrives when the lead completes it.
+- Steps are of three kinds: a lesson, a task the lead confirms, and a personal task. A step that needs confirmation becomes a task for the lead, and experience arrives when the lead completes it. If the team's lead cannot sign in, the person marks the step as done.
 - **Гардероб:** clothes, accessories and colours. Some cost links, some are unlocked by awards or skills.
 - "Показывать мой статус коллегам" turns the user's visible status on or off.
 - Colleagues see a person's level. Only the person sees their skills, steps and links.
@@ -172,7 +167,18 @@ A panel for the presenter, available only when `MYLINK_CITY_DEMO` is on (the def
 
 The prototype's panel also performs the steps for the presenter. Here they are done by hand, because that shows the features are real.
 
-**Done when:** "Start over" makes section 3 pass again, and with the setting off the API answers 404.
+**Done when:** "Start over" makes section 3 pass again (characters people made stay, so there may be more residents), and with the setting off the API answers 404.
+
+### 5.10 Own character
+
+- `/city/character` has two steps: the look (hair, hair colour, skin, T-shirt colour), then the team. The character changes on screen at once. A new account comes here right after sign-up.
+- The name and the position come from the account. The team cannot be changed later **(default)**.
+- A new person starts at level 1 with 25 links and the award "Первый день" ready to collect.
+- They have no fixed hours, so they are never late. Their team waits for their vote only on days when they have checked in. A vote they give earlier counts too **(default)**.
+- Everyone can change their hair and skin later on the same page. Clothes stay in the wardrobe.
+- A demo reset keeps these characters and their looks, but they start again as beginners.
+
+**Done when:** a new account can make a character, see it in the city, check in, do a quest and buy clothes.
 
 ## 6. Rules
 
@@ -272,7 +278,7 @@ The city has its own demo clock. A reset sets it to Wednesday, 30 December 2026,
 | Teams, and each user's team | `apps/api/app/core`, because other slices will need them |
 | Everything else in the API | A new slice, `apps/api/app/city`, under `/api/city` |
 | Screens | `apps/web/src/features/city` |
-| Pages | `/home`, `/city`, `/city/achievements`, `/city/growth`; the ranking and a selected team are part of the address of `/city` |
+| Pages | `/home`, `/city`, `/city/achievements`, `/city/growth`, `/city/character`; a selected team is part of the address of `/city` |
 | Navigation | "Главная" and "MyCity" are added to the shared menu. The video feed stays at `/` **(default)** |
 
 The salary slice has its own shifts for one employee and its own clock. Checking in here does not change salary, because slices cannot use each other. A shared timesheet in `core` could replace both later.
@@ -303,6 +309,7 @@ Shop items, awards, quests, skills and steps are fixed lists in code or JSON, no
 |---|---|
 | `GET /` | The whole city: teams, scores, visible people, awards, celebration |
 | `GET /me` | Everything private: tasks, attendance, links, quests, skills, clothes |
+| `POST /me`, `PUT /me/appearance` | Make a character, change its look |
 | `GET /teams/{id}` | Team panel |
 | `POST /check-in`, `POST /check-out` | Attendance |
 | `POST /tasks/{id}/complete` | Finish an own task |
@@ -350,7 +357,7 @@ Each step ends with `mise run check` passing. Before step 1, commit the unfinish
 | 1. Foundation, one agent | Teams, tables, migration, seed, demo clock, API schemas and routes returning seed data, generated types, page shells, scene component's props | Everything shared |
 | 2a. Rules | Section 6 and all API actions | `apps/api/app/city`, its tests |
 | 2b. City scene | Buildings, places, people, camera, night, celebration | `features/city/scene` |
-| 2c. City panels | Team, ranking, quests, search, person, help, notifications | `features/city/panels` |
+| 2c. City panels | Team, quests, search, person, help, notifications | `features/city/panels` |
 | 2d. Pages | Home, achievements, growth, wardrobe | `features/city/home`, `features/city/achievements`, `features/city/growth` |
 | 3. Joining, one agent | Demo controls, effects of items and awards, section 3 from start to finish in the browser | Everything |
 

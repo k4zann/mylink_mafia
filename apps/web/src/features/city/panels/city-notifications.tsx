@@ -34,6 +34,7 @@ import { POPOVER } from "./look";
 import { CityLink } from "./navigation";
 import { PanelError } from "./panel";
 import { TOOL_BUTTON, toolWindowOffset } from "./tool-button";
+import { useWide } from "./use-wide";
 
 const ICONS: Record<string, LucideIcon | typeof LinksIcon> = {
   coffee: CoffeeIcon,
@@ -50,6 +51,8 @@ export function CityNotifications({ unread }: { unread: number }) {
   const queryClient = useQueryClient();
   const [open, setOpen] = useState(false);
   const button = useRef<HTMLButtonElement>(null);
+  // Beside the city the window starts where the panels do.
+  const wide = useWide();
   const notifications = useQuery({ ...notificationsQuery, enabled: open });
 
   /** The list itself is not loaded again, so new items stay marked until it is closed. */
@@ -90,7 +93,7 @@ export function CityNotifications({ unread }: { unread: number }) {
       <PopoverContent
         align="end"
         alignOffset={() => toolWindowOffset(button.current)}
-        sideOffset={14}
+        sideOffset={wide ? 26 : 14}
         className={cn(
           POPOVER,
           "max-h-[min(32rem,var(--available-height))] w-[min(23.5rem,calc(100vw-1.5rem))] overflow-hidden",

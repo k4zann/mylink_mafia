@@ -18,6 +18,8 @@ import { useGoTo } from "./navigation";
 export const Sheet = createContext({
   lowered: false,
   setLowered: (_lowered: boolean) => {},
+  /** Tells the page how much of the city the sheet covers. */
+  measure: (_sheet: HTMLElement | null): (() => void) | undefined => undefined,
 });
 
 export function useLowerSheet() {
@@ -25,7 +27,10 @@ export function useLowerSheet() {
   return () => setLowered(true);
 }
 
-/** The open panel: a card on the right, or a sheet from the bottom on narrow screens. */
+/**
+ * The open panel: a card on the right that leaves room for the view controls below it,
+ * or a sheet from the bottom on narrow screens.
+ */
 export function Panel({
   icon,
   overline,
@@ -44,7 +49,7 @@ export function Panel({
   const goTo = useGoTo();
   const titleId = useId();
   const heading = useRef<HTMLHeadingElement>(null);
-  const { lowered, setLowered } = useContext(Sheet);
+  const { lowered, setLowered, measure } = useContext(Sheet);
 
   const content = useRef<HTMLDivElement>(null);
 
@@ -60,13 +65,14 @@ export function Panel({
 
   return (
     <section
+      ref={measure}
       aria-labelledby={titleId}
       data-city-panel
       className={cn(
         FLOATING,
         "absolute z-20 flex flex-col overflow-hidden",
         "max-lg:inset-x-0 max-lg:bottom-0 max-lg:mx-auto max-lg:max-h-[56dvh] max-lg:max-w-xl max-lg:rounded-t-3xl",
-        "lg:top-[84px] lg:right-4 lg:max-h-[calc(100dvh-100px)] lg:w-[376px] lg:rounded-3xl",
+        "lg:top-[84px] lg:right-4 lg:max-h-[calc(100dvh-164px)] lg:w-[376px] lg:rounded-3xl",
         "motion-safe:animate-in motion-safe:fade-in-0 motion-safe:duration-200 motion-safe:max-lg:slide-in-from-bottom-8 motion-safe:lg:slide-in-from-right-4",
       )}
     >

@@ -25,23 +25,25 @@ export function AttendanceCard({
       <div className="flex items-end justify-between gap-2 text-sm text-muted-foreground">
         <p>
           <span className="block">{formatToday(now)}</span>
-          {expected_at ? `Смена с ${formatTime(expected_at)}` : "Смены нет"}
+          {expected_at
+            ? `Смена с ${formatTime(expected_at)}`
+            : "Свободный график"}
         </p>
         {check_in && <Punctuality late={attendance.late} />}
       </div>
-      <dl className="grid grid-cols-2 gap-2">
+      <dl className="grid flex-1 grid-cols-2 gap-2">
         <Moment icon={LogInIcon} label="Приход" moment={check_in} />
         <Moment icon={LogOutIcon} label="Уход" moment={check_out} />
       </dl>
       {check_out ? (
-        <p className="mt-auto flex h-11 items-center justify-center gap-2 text-sm text-muted-foreground">
+        <p className="flex h-11 items-center justify-center gap-2 text-sm text-muted-foreground">
           <CheckIcon className="size-4" aria-hidden />
           Рабочий день закончен
         </p>
       ) : check_in ? (
         <Button
           variant="secondary"
-          className="mt-auto h-11 rounded-full"
+          className="h-11 rounded-full"
           disabled={checkOut.isPending}
           onClick={() => checkOut.mutate(undefined)}
         >
@@ -50,7 +52,7 @@ export function AttendanceCard({
       ) : (
         <Button
           variant="brand"
-          className={cn(MAIN_BUTTON, "mt-auto h-11")}
+          className={cn(MAIN_BUTTON, "h-11")}
           disabled={checkIn.isPending}
           onClick={() => checkIn.mutate(undefined)}
         >
@@ -84,7 +86,7 @@ function Moment({
   moment: string | null;
 }) {
   return (
-    <div className="flex h-12 items-center justify-center gap-2.5 rounded-2xl bg-muted">
+    <div className="flex min-h-12 items-center justify-center gap-2.5 rounded-2xl bg-muted">
       <dt>
         <Icon className="size-4 text-muted-foreground" aria-hidden />
         <span className="sr-only">{label}</span>

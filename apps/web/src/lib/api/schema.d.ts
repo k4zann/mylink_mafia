@@ -644,6 +644,27 @@ export interface paths {
          */
         get: operations["getCityMe"];
         put?: never;
+        /**
+         * Create Character
+         * @description For users who do not live in the city yet.
+         */
+        post: operations["createCharacter"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/city/me/appearance": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Change Appearance */
+        put: operations["changeAppearance"];
         post?: never;
         delete?: never;
         options?: never;
@@ -964,9 +985,27 @@ export interface components {
             /** Option */
             option: number;
         };
+        /** AppearanceIn */
+        AppearanceIn: {
+            /**
+             * Hair
+             * @enum {string}
+             */
+            hair: "short" | "long" | "bun" | "curly" | "bald";
+            /**
+             * Hair Color
+             * @enum {string}
+             */
+            hair_color: "#2b211d" | "#6b4226" | "#a8452c" | "#c98d4b" | "#e6c36a" | "#9aa0a8" | "#4aa79b";
+            /**
+             * Skin
+             * @enum {string}
+             */
+            skin: "#f3cfae" | "#e8b98f" | "#cf9668" | "#a56f48" | "#7a4c31";
+        };
         /**
          * AppearanceOut
-         * @description What a person cannot buy: fixed when the character is made.
+         * @description What links cannot buy. The person can change it at any time.
          */
         AppearanceOut: {
             /**
@@ -1035,6 +1074,17 @@ export interface components {
             balance: number;
             /** In Wallet */
             in_wallet: boolean;
+        };
+        /** CharacterIn */
+        CharacterIn: {
+            appearance: components["schemas"]["AppearanceIn"];
+            /**
+             * Color
+             * @enum {string}
+             */
+            color: "blue" | "green" | "coral" | "purple" | "yellow";
+            /** Team Id */
+            team_id: number;
         };
         /** CityOut */
         CityOut: {
@@ -3702,6 +3752,144 @@ export interface operations {
             };
             /** @description Not Found */
             404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    createCharacter: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CharacterIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ResultOut"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unprocessable Content */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    changeAppearance: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AppearanceIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ResultOut"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unprocessable Content */
+            422: {
                 headers: {
                     [name: string]: unknown;
                 };

@@ -6,6 +6,11 @@ import { Panel } from "../home/parts";
 import { Bar } from "../panels/look";
 import { CharacterStage } from "../scene";
 
+const BUTTON = cn(
+  buttonVariants({ variant: "secondary" }),
+  "h-11 rounded-full",
+);
+
 export function CharacterCard({
   me,
   person,
@@ -28,7 +33,7 @@ export function CharacterCard({
         {person.position}
         {team && `, команда ${team.name}`}
       </p>
-      <div className="relative my-3 h-60 sm:h-72 lg:h-[clamp(15rem,calc(100dvh-29rem),24rem)]">
+      <div className="relative my-3 h-60 sm:h-72 lg:h-[clamp(15rem,calc(100dvh-32rem),24rem)]">
         <CharacterStage person={person} className="size-full" />
         <p
           role="status"
@@ -57,15 +62,14 @@ export function CharacterCard({
         label="Опыт до следующего уровня"
         className="mt-3"
       />
-      <Link
-        href={`/city?person=${person.id}`}
-        className={cn(
-          buttonVariants({ variant: "secondary" }),
-          "mt-6 h-12 w-full rounded-full",
-        )}
-      >
-        Найти себя в городе
-      </Link>
+      <div className="mt-6 grid gap-2">
+        <Link href={`/city?person=${person.id}`} className={BUTTON}>
+          Найти себя в городе
+        </Link>
+        <Link href="/city/character" className={BUTTON}>
+          Изменить внешность
+        </Link>
+      </div>
     </Panel>
   );
 }

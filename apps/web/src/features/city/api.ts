@@ -24,6 +24,8 @@ export type Award = Schemas["AwardOut"];
 export type Notification = Schemas["NotificationOut"];
 export type Result = Schemas["ResultOut"];
 export type DemoAction = Schemas["DemoAction"];
+export type Appearance = Schemas["AppearanceIn"];
+export type Character = Schemas["CharacterIn"];
 export type WorkStatus = Schemas["WorkStatus"];
 
 /** Colleagues change the city too, so it is loaded again while a page is open. */
@@ -114,6 +116,10 @@ export const cityActions = {
     ),
   wear: (item: string) =>
     unwrap(api.PUT("/api/city/me/look", { body: { item } })),
+  createCharacter: (body: Schemas["CharacterIn"]) =>
+    unwrap(api.POST("/api/city/me", { body })),
+  changeAppearance: (body: Schemas["AppearanceIn"]) =>
+    unwrap(api.PUT("/api/city/me/appearance", { body })),
   shareStatus: (shares: boolean) =>
     unwrap(
       api.PUT("/api/city/me/sharing", { body: { shares_status: shares } }),

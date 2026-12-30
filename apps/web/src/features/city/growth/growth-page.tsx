@@ -4,6 +4,7 @@ import { useSearchParams } from "next/navigation";
 import { useState } from "react";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { type City, type Clothing, type Me, useCity, useMe } from "../api";
+import { Invitation } from "../character/invitation";
 import { CityHeader } from "../city-header";
 import { CardSkeleton, GreyPage, LoadError, Panel } from "../home/parts";
 import { Links } from "../links";
@@ -36,13 +37,9 @@ function Content() {
     return me.data ? (
       <Growth city={city.data} me={me.data} />
     ) : (
-      <Panel className="mx-auto max-w-xl py-14 text-center text-balance sm:py-16">
-        <h2 className="text-lg font-semibold">Персонажа пока нет</h2>
-        <p className="mt-1 text-sm text-muted-foreground">
-          Он появится, когда вас добавят в команду. Тогда здесь будут ваши
-          навыки, шаги для роста и гардероб.
-        </p>
-      </Panel>
+      <Invitation className="mx-auto max-w-2xl" title="Персонажа пока нет">
+        Создайте его, и здесь появятся ваши навыки, шаги для роста и гардероб.
+      </Invitation>
     );
   const failed = [city, me].filter((query) => query.isError);
   if (failed.length > 0)

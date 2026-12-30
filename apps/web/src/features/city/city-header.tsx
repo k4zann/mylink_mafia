@@ -1,8 +1,12 @@
 "use client";
 
-import { Building2Icon, ChevronLeftIcon } from "lucide-react";
+import {
+  Building2Icon,
+  ChevronLeftIcon,
+  UserRoundPlusIcon,
+} from "lucide-react";
 import Link from "next/link";
-import { usePathname, useSearchParams } from "next/navigation";
+import { usePathname } from "next/navigation";
 import { cn } from "@/lib/utils";
 import { useMe } from "./api";
 import { Avatar } from "./avatar";
@@ -10,11 +14,11 @@ import { Links } from "./links";
 import { HeaderTools } from "./panels/header-tools";
 import { CITY_COLORS } from "./panels/look";
 import { CityLink } from "./panels/navigation";
+import { ToastPlace } from "./panels/toast-place";
 
 /** MyCity's own bar. It floats over the city, so its three parts are separate pills. */
 export function CityHeader() {
   const pathname = usePathname();
-  const ranking = useSearchParams().get("view") === "ranking";
   const me = useMe().data;
   const awardsReady = me?.awards.some((award) => award.state === "ready");
 
@@ -22,12 +26,7 @@ export function CityHeader() {
     {
       href: "/city",
       label: "Город",
-      current: pathname === "/city" && !ranking,
-    },
-    {
-      href: "/city?view=ranking",
-      label: "Рейтинг",
-      current: pathname === "/city" && ranking,
+      current: pathname === "/city",
     },
     {
       href: "/city/achievements",
@@ -35,11 +34,16 @@ export function CityHeader() {
       current: pathname === "/city/achievements",
       dot: awardsReady,
     },
-    {
-      href: "/city/growth",
-      label: "Мой рост",
-      current: pathname === "/city/growth",
-    },
+    // Guests have no character to grow.
+    ...(me === null
+      ? []
+      : [
+          {
+            href: "/city/growth",
+            label: "Мой рост",
+            current: pathname === "/city/growth",
+          },
+        ]),
   ];
 
   return (
@@ -101,7 +105,17 @@ export function CityHeader() {
             <Avatar person={me.person} className="size-9 rounded-full" />
           </Link>
         )}
+        {me === null && pathname !== "/city/character" && (
+          <Link
+            href="/city/character"
+            className="flex h-9 items-center gap-2 rounded-full bg-primary px-3.5 text-sm font-medium text-primary-foreground outline-none hover:bg-primary/85 focus-visible:ring-3 focus-visible:ring-ring max-lg:w-9 max-lg:justify-center max-lg:px-0"
+          >
+            <UserRoundPlusIcon className="size-4.5" aria-hidden />
+            <span className="max-lg:sr-only">Создать персонажа</span>
+          </Link>
+        )}
       </div>
+      <ToastPlace />
     </header>
   );
 }

@@ -13,7 +13,7 @@ import { Links } from "../links";
 import { plural, TEAM_STATUS, teamReason } from "../statuses";
 import { questHref, teamHref } from "./address";
 import { linksText } from "./city-view";
-import { Dot, FLOATING, RoundIcon } from "./look";
+import { Dot, FLOATING, MAIN_BUTTON, RoundIcon } from "./look";
 import { CityLink } from "./navigation";
 import { PanelError } from "./panel";
 import { QUEST_ICONS } from "./quest-icons";
@@ -40,21 +40,21 @@ export function TodayCard({
       <div className="flex items-center gap-1 p-3 lg:p-4 lg:pb-2">
         <CityLink
           href={teamHref(team.key)}
-          className="flex min-w-0 flex-1 items-center gap-3 rounded-2xl outline-none focus-visible:ring-3 focus-visible:ring-ring"
+          className="flex min-w-0 flex-1 items-center gap-2.5 rounded-2xl lg:gap-3 outline-none focus-visible:ring-3 focus-visible:ring-ring"
         >
-          <RoundIcon icon={Building2Icon} className="size-11" />
+          <RoundIcon icon={Building2Icon} className="size-10 lg:size-11" />
           <span className="min-w-0">
-            <span className="flex items-baseline gap-1.5">
+            <span className="flex flex-wrap items-baseline gap-x-1.5">
               <span className="text-lg leading-6 font-semibold tracking-tight">
                 {team.name}
               </span>
               {team.ready_links === 0 && (
-                <span className="text-sm text-muted-foreground max-lg:hidden">
+                <span className="text-sm whitespace-nowrap text-muted-foreground max-lg:hidden">
                   ваша команда
                 </span>
               )}
             </span>
-            <span className="flex items-baseline gap-1.5 text-sm leading-4.5 text-muted-foreground">
+            <span className="flex items-baseline gap-1.5 text-[0.8125rem] leading-4.5 text-muted-foreground lg:text-sm">
               <Dot color={status.color} className="-translate-y-px" />
               {teamReason(team) ?? (
                 <>
@@ -220,18 +220,24 @@ export function TodayError({
   );
 }
 
-/** People without a team can only look around. */
+/** People without a character can only look around, so they are invited to make one. */
 export function GuestCard({ className }: { className?: string }) {
   return (
-    <p
-      className={cn(
-        FLOATING,
-        "rounded-3xl px-5 py-4 text-sm leading-5",
-        className,
-      )}
+    <section
+      aria-label="Приглашение"
+      className={cn(FLOATING, "space-y-3 rounded-3xl p-4", className)}
     >
-      Вы в гостях: можно смотреть город, команды и людей. Задания, голоса и
-      линки есть только у тех, кто состоит в команде.
-    </p>
+      <div className="space-y-1">
+        <h2 className="text-lg leading-6 font-semibold tracking-tight">
+          Поселитесь в городе
+        </h2>
+        <p className="text-[0.9375rem] leading-5 text-muted-foreground">
+          Персонаж откроет вам задания дня, линки и голос в команде.
+        </p>
+      </div>
+      <CityLink href="/city/character" className={MAIN_BUTTON}>
+        Создать персонажа
+      </CityLink>
+    </section>
   );
 }

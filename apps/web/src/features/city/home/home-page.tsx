@@ -2,11 +2,14 @@
 
 import { AppHeader } from "@/components/app-header";
 import type { User } from "@/features/auth/session";
+import { cn } from "@/lib/utils";
 import { type City, type Me, useCity, useMe } from "../api";
+import { Invitation } from "../character/invitation";
 import { AttendanceCard } from "./attendance-card";
 import { CityPreview } from "./city-preview";
 import { ColleaguesCard } from "./colleagues-card";
-import { CardSkeleton, GreyPage, LoadError, Panel } from "./parts";
+import { IdeasCard } from "./ideas-card";
+import { CardSkeleton, GreyPage, LoadError } from "./parts";
 import { ProfileCard } from "./profile-card";
 import { TasksCard } from "./tasks-card";
 
@@ -50,6 +53,7 @@ const PAIR = "grid gap-3 sm:grid-cols-2 md:gap-4";
 
 function Resident({ city, me }: { city: City; me: Me }) {
   const team = city.teams.find((team) => team.id === me.person.team_id);
+  const openTasks = me.tasks.filter((task) => !task.completed);
   return (
     <div className={COLUMNS}>
       <div className="grid min-w-0 gap-3 md:gap-4">
@@ -67,26 +71,29 @@ function Resident({ city, me }: { city: City; me: Me }) {
           <ColleaguesCard city={city} me={me} />
         </div>
       </div>
-      <TasksCard tasks={me.tasks} />
+      <div className="grid min-w-0 gap-3 md:gap-4">
+        <TasksCard tasks={me.tasks} />
+        {openTasks.length < 2 && <IdeasCard me={me} />}
+      </div>
     </div>
   );
 }
 
 function Visitor({ user, city }: { user: User; city: City }) {
   return (
-    <div className="mx-auto grid max-w-3xl gap-3 md:gap-4">
-      <ProfileCard
-        name={user.name}
-        position={user.position.name}
-        email={user.email}
-      />
-      <CityPreview city={city} />
-      <Panel>
-        <p className="text-sm text-pretty text-muted-foreground">
-          Вы пока не живёте в городе, поэтому задач и отметок о приходе здесь
-          нет. Город можно посмотреть.
-        </p>
-      </Panel>
+    <div className={cn(COLUMNS, "lg:items-stretch")}>
+      <div className="grid min-w-0 content-start gap-3 md:gap-4">
+        <ProfileCard
+          name={user.name}
+          position={user.position.name}
+          email={user.email}
+        />
+        <CityPreview city={city} className="lg:h-96" />
+      </div>
+      <Invitation>
+        Пока вы в гостях. С персонажем здесь появятся ваши задачи, график и
+        коллеги.
+      </Invitation>
     </div>
   );
 }

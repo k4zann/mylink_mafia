@@ -8,7 +8,6 @@ import {
   WHOLE_CITY,
   zoomAt,
 } from "../camera";
-import type { Point } from "../layout";
 import { COS, pan, type Runtime, SIN, type View } from "../runtime";
 import type { SceneControls, SceneFocus } from "../types";
 
@@ -59,6 +58,8 @@ export function CameraRig({
     from: { ...runtime.view } as View,
     flight: 1,
     placed: false,
+    /** What the frame is around: nothing yet, a building or a person outdoors. */
+    around: "",
   });
 
   const key = focusKey(focus);
@@ -227,10 +228,24 @@ export function CameraRig({
     if (state.follows) {
       const frame = state.wholeCity
         ? WHOLE_CITY
-        : frameOf(now.focus, now.teamKeys, (id): Point | undefined =>
-            runtime.walkers.get(id),
-          );
+        : frameOf(now.focus, now.teamKeys, (id) => runtime.walkers.get(id));
       if (frame) viewOf(frame, size, now.insets, state.goal);
+      else if (!state.placed) viewOf(WHOLE_CITY, size, now.insets, state.goal);
+
+      // The person may appear later than the focus, or go into a building.
+      const around =
+        now.focus?.kind === "person" && !state.wholeCity
+          ? frame
+            ? (runtime.walkers.get(now.focus.personId)?.office ?? "outdoors")
+            : "nobody"
+          : "";
+      if (around !== state.around) {
+        if (state.around && around && state.flight === 1) {
+          state.from = { ...view };
+          state.flight = 0;
+        }
+        state.around = around;
+      }
     }
     if (!state.placed || now.still) {
       Object.assign(view, state.goal);

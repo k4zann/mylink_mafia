@@ -4,7 +4,6 @@ import { buttonVariants } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import type { City, Me, Team } from "../api";
 import { Links } from "../links";
-import { leaders } from "../panels/city-view";
 import { CityScene } from "../scene";
 import { MAIN_BUTTON } from "./parts";
 
@@ -13,16 +12,21 @@ export function CityPreview({
   city,
   me,
   team,
+  className,
 }: {
   city: City;
   me?: Me;
   team?: Team;
+  className?: string;
 }) {
   const answered = me?.quests.filter((quest) => quest.answer !== null).length;
   return (
     <section
       aria-label="MyCity"
-      className="relative isolate h-72 overflow-hidden rounded-3xl bg-[#d5e1f7]"
+      className={cn(
+        "relative isolate h-72 overflow-hidden rounded-3xl bg-[#d5e1f7]",
+        className,
+      )}
     >
       <div className="absolute inset-0 -z-10" aria-hidden inert>
         <CityScene
@@ -32,7 +36,6 @@ export function CityPreview({
           people={city.people}
           labels={{}}
           companyAwards={city.company_awards}
-          leaders={leaders(city.teams)}
           residents={city.residents}
           residentsGoal={city.residents_goal}
           celebration={city.celebration}

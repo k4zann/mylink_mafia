@@ -43,8 +43,6 @@ export type CitySceneProps = {
   markers?: SceneMarker[];
   /** Keys of collected company awards; each adds something to the city. */
   companyAwards: string[];
-  /** The three best teams, for the board in the square. */
-  leaders: { name: string; score: number }[];
   residents: number;
   residentsGoal: number;
   celebration: boolean;

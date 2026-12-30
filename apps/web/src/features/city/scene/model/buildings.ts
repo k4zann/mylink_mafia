@@ -8,8 +8,9 @@ import {
   roundedRect,
   transformOutline,
 } from "./geometry";
-import { pine, roundTree, seededRandom } from "./nature";
+import { pine, roundTree } from "./nature";
 import { CLAY, GLASS, GLOW, TOY, teamAccent } from "./palette";
+import { seededRandom } from "./random";
 import { Shapes, type Triple } from "./shapes";
 
 /** The camera never turns, so walls that face away from it need no windows. */

@@ -17,6 +17,10 @@ type Frame = {
   height: number;
   /** Moves the frame down the picture, in units. */
   below?: number;
+  /** Pixels over the frame for a label, whose size does not follow the zoom. */
+  label?: number;
+  /** Units per pixel at the closest, where a large picture has room to spare. */
+  closest?: number;
 };
 
 export const WHOLE_CITY: Frame = {
@@ -28,18 +32,27 @@ export const WHOLE_CITY: Frame = {
 
 const CLOSEST = 1 / 100;
 
+/** A team's block with its open office, whose far corner is the highest point. */
+const OFFICE_FRAME = {
+  width: 15,
+  height: 10.2,
+  below: -0.4,
+  label: 68,
+  closest: 1 / 56,
+};
+/** Close enough to recognise a face. */
+const PERSON_FRAME = { width: 9, height: 6.5, below: -0.9, closest: 1 / 74 };
+
 /** What the camera has to show, or null when it is not in the city (yet). */
 export function frameOf(
   focus: SceneFocus | null,
   teamKeys: Map<number, string>,
-  personAt: (id: number) => Point | undefined,
+  personAt: (id: number) => (Point & { office: string | null }) | undefined,
 ): Frame | null {
   if (!focus) return WHOLE_CITY;
   if (focus.kind === "team") {
     const cell = TEAM_CELLS[teamKeys.get(focus.teamId) ?? ""];
-    return (
-      cell && { center: cellCenter(cell), width: 19.5, height: 15.5, below: -1 }
-    );
+    return cell && { center: cellCenter(cell), ...OFFICE_FRAME };
   }
   if (focus.kind === "place") {
     const wide = focus.place === "homes";
@@ -50,26 +63,31 @@ export function frameOf(
       below: -0.8,
     };
   }
-  const center = personAt(focus.personId);
-  return center ? { center, width: 14, height: 11, below: -0.6 } : null;
+  const person = personAt(focus.personId);
+  if (!person) return null;
+  // Closer, a panel would cover a part of the room and of the team around them.
+  return person.office
+    ? { center: cellCenter(TEAM_CELLS[person.office]), ...OFFICE_FRAME }
+    : { center: person, ...PERSON_FRAME };
 }
 
 /** The view that puts a frame in the middle of the part without panels. */
 export function viewOf(
-  { center, width, height, below = 0 }: Frame,
+  { center, width, height, below = 0, label = 0, closest = CLOSEST }: Frame,
   picture: { width: number; height: number },
   insets: Insets,
   target: View,
 ): View {
   const freeWidth = Math.max(120, picture.width - insets.left - insets.right);
-  const freeHeight = Math.max(120, picture.height - insets.top - insets.bottom);
-  target.scale = Math.max(width / freeWidth, height / freeHeight, CLOSEST);
+  const top = insets.top + label;
+  const freeHeight = Math.max(120, picture.height - top - insets.bottom);
+  target.scale = Math.max(width / freeWidth, height / freeHeight, closest);
   target.x = center.x;
   target.z = center.z;
   pan(
     target,
     (insets.right - insets.left) / 2,
-    (insets.bottom - insets.top) / 2 + below / target.scale,
+    (insets.bottom - top) / 2 + below / target.scale,
     target.scale,
   );
   return target;

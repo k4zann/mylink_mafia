@@ -1,5 +1,5 @@
 import { type ThreeEvent, useFrame, useThree } from "@react-three/fiber";
-import { memo, useEffect, useMemo, useRef } from "react";
+import { memo, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   type Group,
   type InstancedMesh,
@@ -16,6 +16,7 @@ import type { Runtime } from "../runtime";
 import type { CitySceneProps } from "../types";
 import { Walker } from "../walker";
 import { hideHand, showHand } from "./building";
+import { Debut } from "./debut";
 import { SHADOW_TURN, SoftShadows } from "./soft-shadows";
 import { useDisposed } from "./use-disposed";
 import { placeInstance } from "./use-instances";
@@ -50,6 +51,12 @@ export function People({
 }: Props) {
   const invalidate = useThree((state) => state.invalidate);
   const placements = useRef(new Map<number, Placement>());
+  const known = useRef(new Set<number>());
+  const [newcomers, setNewcomers] = useState<number[]>([]);
+  const endDebut = useCallback(
+    (id: number) => setNewcomers((ids) => ids.filter((other) => other !== id)),
+    [],
+  );
 
   useEffect(() => {
     const next = placePeople({
@@ -62,11 +69,23 @@ export function People({
     });
     placements.current = next;
     const { walkers } = runtime;
+    // Everybody is unknown at first, and nobody of them is a newcomer.
+    const isFirst = known.current.size === 0;
+    const joined: number[] = [];
     for (const [id, placement] of next) {
       const walker = walkers.get(id);
-      if (walker) walker.goTo(placement, still);
-      else walkers.set(id, new Walker(placement));
+      if (walker) {
+        walker.goTo(placement, still);
+        continue;
+      }
+      const created = new Walker(placement);
+      walkers.set(id, created);
+      if (isFirst || still || known.current.has(id)) continue;
+      created.debut = 0;
+      joined.push(id);
     }
+    if (joined.length > 0) setNewcomers((ids) => [...ids, ...joined]);
+    for (const { id } of people) known.current.add(id);
     for (const id of walkers.keys()) if (!next.has(id)) walkers.delete(id);
     invalidate();
   }, [
@@ -98,6 +117,9 @@ export function People({
         />
       ))}
       <GroundShadows runtime={runtime} count={people.length} />
+      {newcomers.map((id) => (
+        <Debut key={id} id={id} runtime={runtime} onEnd={endDebut} />
+      ))}
     </>
   );
 }
@@ -159,12 +181,12 @@ const Character = memo(function Character({
         : walker.presence +
           (goal - walker.presence) * (1 - Math.exp(-step * 12));
     }
-    const visible = walker !== undefined && walker.presence > 0.02;
+    const visible = walker !== undefined && walker.size > 0.02;
     group.current.visible = visible;
     if (!visible) return;
     group.current.position.set(walker.x, walker.y, walker.z);
     group.current.rotation.y = walker.face;
-    group.current.scale.setScalar(PERSON_SIZE * walker.presence);
+    group.current.scale.setScalar(PERSON_SIZE * walker.size);
     rig.animate(
       walker.pose,
       walker.speed,
@@ -221,12 +243,12 @@ function GroundShadows({
     if (!mesh.current) return;
     let index = 0;
     for (const walker of runtime.walkers.values()) {
-      if (walker.presence < 0.02 || index >= count) continue;
+      if (walker.size < 0.02 || index >= count) continue;
       at[0] = walker.x - 0.32;
       at[1] = walker.y + 0.035;
       at[2] = walker.z + 0.14;
-      size[0] = 1.75 * walker.presence;
-      size[2] = 0.95 * walker.presence;
+      size[0] = 1.75 * walker.size;
+      size[2] = 0.95 * walker.size;
       placeInstance(mesh.current, index++, at, SHADOW_TURN, size);
     }
     mesh.current.count = index;

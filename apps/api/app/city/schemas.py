@@ -18,7 +18,7 @@ class LookOut(BaseModel):
 
 
 class AppearanceOut(BaseModel):
-    """What a person cannot buy: fixed when the character is made."""
+    """What links cannot buy. The person can change it at any time."""
 
     hair: Literal["short", "long", "bun", "curly", "bald"]
     hair_color: str
@@ -252,6 +252,18 @@ class AnswerIn(BaseModel):
 
 class VoteIn(BaseModel):
     item: str
+
+
+class AppearanceIn(BaseModel):
+    hair: Literal["short", "long", "bun", "curly", "bald"]
+    hair_color: Literal["#2b211d", "#6b4226", "#a8452c", "#c98d4b", "#e6c36a", "#9aa0a8", "#4aa79b"]
+    skin: Literal["#f3cfae", "#e8b98f", "#cf9668", "#a56f48", "#7a4c31"]
+
+
+class CharacterIn(BaseModel):
+    appearance: AppearanceIn
+    color: Literal["blue", "green", "coral", "purple", "yellow"]
+    team_id: int
 
 
 class LookIn(BaseModel):

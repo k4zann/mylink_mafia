@@ -10,8 +10,9 @@ import {
   useCityAction,
   useMe,
 } from "../api";
+import { Invitation } from "../character/invitation";
 import { CityHeader } from "../city-header";
-import { CardSkeleton, GreyPage, LoadError, Panel } from "../home/parts";
+import { CardSkeleton, GreyPage, LoadError } from "../home/parts";
 import { AwardCard } from "./award-card";
 import { AwardDialog } from "./award-dialog";
 
@@ -42,13 +43,9 @@ function Content() {
     ) : (
       <>
         <Title />
-        <Panel className="mt-6 py-12 text-center text-balance sm:py-14">
-          <p className="font-medium">Награды собирают жители города</p>
-          <p className="mx-auto mt-1 max-w-md text-sm text-muted-foreground">
-            Вы пока не состоите в команде. Награды компании и команд можно
-            увидеть в самом городе.
-          </p>
-        </Panel>
+        <Invitation className="mt-6" title="Награды собирают жители города">
+          Создайте персонажа, и первая награда будет ждать вас здесь.
+        </Invitation>
       </>
     );
   const failed = [city, me].filter((query) => query.isError);

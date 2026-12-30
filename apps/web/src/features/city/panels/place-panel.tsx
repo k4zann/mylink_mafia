@@ -1,12 +1,10 @@
 "use client";
 
-import { buttonVariants } from "@/components/ui/button";
-import { cn } from "@/lib/utils";
 import type { City, Me } from "../api";
 import type { PlaceKey } from "../scene/types";
 import { questHref } from "./address";
 import { placeOf } from "./city-view";
-import { Bar, RoundIcon } from "./look";
+import { Bar, MAIN_BUTTON, RoundIcon } from "./look";
 import { CityLink } from "./navigation";
 import { Panel } from "./panel";
 import { PersonRow } from "./person-row";
@@ -41,13 +39,7 @@ export function PlacePanel({
       <div className="space-y-4">
         <p className="text-[0.9375rem] leading-5">{about}</p>
         {quest && (
-          <CityLink
-            href={questHref(quest.key)}
-            className={cn(
-              buttonVariants({ variant: "brand" }),
-              "h-11 w-full rounded-full text-base font-bold text-white",
-            )}
-          >
+          <CityLink href={questHref(quest.key)} className={MAIN_BUTTON}>
             Задание: {quest.title}
           </CityLink>
         )}

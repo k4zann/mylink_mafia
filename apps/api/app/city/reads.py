@@ -127,6 +127,13 @@ class City:
             team.learned,
         )
 
+    def confirmer(self, employee: CityEmployee) -> CityEmployee | None:
+        """The lead who confirms the person's steps, if there is one who can sign in to do it."""
+        lead = self.employees.get(self.teams[employee.user.team_id or 0].lead_id or 0)
+        if lead is None or lead is employee or lead.user.email not in catalog.PASSWORDS:
+            return None
+        return lead
+
     def ready_links(self, team_id: int) -> int:
         return sum(goal.links for goal in self.goals(team_id) if goal.state == "ready")
 
@@ -296,7 +303,17 @@ def get_city(db: Session, user_id: int) -> CityOut:
 
 
 def voters(city: City, team_id: int) -> list[CityEmployee]:
-    return [e for e in city.members(team_id) if e.status not in ON_LEAVE]
+    """Who the team waits for. People without fixed hours count once they come today or vote."""
+    return [
+        e
+        for e in city.members(team_id)
+        if e.status not in ON_LEAVE
+        and (
+            e.shift_start
+            or e.user_id in city.votes
+            or ((row := city.attendance[e.user_id].get(city.today)) and row.check_in)
+        )
+    ]
 
 
 def winning_item(city: City, team_id: int) -> str | None:
@@ -508,9 +525,9 @@ def _skills(db: Session, city: City, employee: CityEmployee) -> list[SkillOut]:
         s.key: s.status
         for s in db.scalars(select(GrowthStep).where(GrowthStep.user_id == employee.user_id))
     }
-    lead = city.employees.get(city.teams[employee.user.team_id or 0].lead_id or 0)
+    lead = city.confirmer(employee)
     confirmed_by = "Отметьте сами, когда сделаете"
-    if lead and lead is not employee:
+    if lead:
         confirmed_by = f"Подтвердит {lead.user.name.split()[0]}"
     return [
         SkillOut(

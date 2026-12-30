@@ -38,11 +38,7 @@ export function CityControls({
   return (
     <fieldset
       aria-label="Вид города"
-      className={cn(
-        FLOATING,
-        "flex w-fit rounded-full p-1 lg:flex-col",
-        className,
-      )}
+      className={cn(FLOATING, "flex w-fit rounded-full p-1", className)}
     >
       <ViewButton
         icon={PlusIcon}
@@ -76,12 +72,14 @@ export function CityControls({
           <CircleQuestionMarkIcon className="size-5" aria-hidden />
         </PopoverTrigger>
         <PopoverContent
-          side="left"
+          side="top"
           align="end"
-          sideOffset={12}
+          // The window ends where the bar does, 4 px from its last button.
+          alignOffset={-4}
+          sideOffset={16}
           className={cn(
             POPOVER,
-            "max-h-(--available-height) w-[min(22rem,calc(100vw-1.5rem))] overflow-y-auto p-5",
+            "max-h-(--available-height) w-[min(23.5rem,calc(100vw-1.5rem))] overflow-y-auto p-5",
           )}
         >
           <Legend hasTeam={hasTeam} />

@@ -2,10 +2,12 @@ from typing import Annotated
 
 from fastapi import APIRouter, Depends, HTTPException, Path, status
 
-from app.city import actions, demo, reads
+from app.city import actions, characters, demo, reads
 from app.city.models import CityEmployee
 from app.city.schemas import (
     AnswerIn,
+    AppearanceIn,
+    CharacterIn,
     CityOut,
     DemoAction,
     DemoTeamIn,
@@ -47,6 +49,17 @@ def get_city(db: Db, user: CurrentUser) -> CityOut:
 def get_me(db: Db, user: CurrentUser) -> MeOut | None:
     """Everything only the user may see. Null for users who do not live in the city."""
     return reads.get_me(db, user.id)
+
+
+@router.post("/me", operation_id="createCharacter", responses=ACTION_ERRORS)
+def create_character(data: CharacterIn, db: Db, user: CurrentUser) -> ResultOut:
+    """For users who do not live in the city yet."""
+    return characters.create(db, user, data)
+
+
+@router.put("/me/appearance", operation_id="changeAppearance", responses=ACTION_ERRORS)
+def change_appearance(data: AppearanceIn, db: Db, employee: Employee) -> ResultOut:
+    return characters.change_appearance(db, employee, data)
 
 
 @router.get("/teams/{team_id}", operation_id="getCityTeam")

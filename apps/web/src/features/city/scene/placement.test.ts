@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { Person, WorkStatus } from "../api";
-import { SHARED_SPOTS } from "./layout";
+import { cellAt, officeAt, type Point } from "./layout";
 import { placePeople } from "./placement";
 
 const person = (id: number, status: WorkStatus | null, team = 1): Person => ({
@@ -92,6 +92,69 @@ describe("placePeople", () => {
   });
 });
 
-it("has room in the square for the whole company", () => {
-  expect(SHARED_SPOTS.celebration.length).toBeGreaterThanOrEqual(34);
+const apart = (spots: Point[]) => {
+  let closest = Number.POSITIVE_INFINITY;
+  spots.forEach((a, index) => {
+    for (const b of spots.slice(index + 1))
+      closest = Math.min(closest, Math.hypot(a.x - b.x, a.z - b.z));
+  });
+  return closest;
+};
+
+describe("a crowd", () => {
+  const sixty = Array.from({ length: 60 }, (_, index) => index + 1);
+
+  it.each(["on_break", "away", "remote", "vacation"] as const)(
+    "of sixty people with the status %s has room for everybody",
+    (status) => {
+      const people = sixty.map((id) => person(id, status));
+      const spots = [...placePeople({ ...base, people }).values()];
+      expect(spots).toHaveLength(60);
+      expect(apart(spots)).toBeGreaterThan(0.7);
+      for (const spot of spots) expect(cellAt(spot)).not.toBeNull();
+    },
+  );
+
+  it("of sixty people fits around the monument", () => {
+    const people = sixty.map((id) => person(id, "working"));
+    const places = placePeople({ ...base, people, celebration: true });
+    expect(apart([...places.values()])).toBeGreaterThan(0.7);
+  });
+
+  it("of twelve members fits in an office, whoever of them has a meeting", () => {
+    const twelve = sixty.slice(0, 12);
+    const seats = (status: WorkStatus) => {
+      const people = twelve.map((id) => person(id, status));
+      return placePeople({ ...base, people });
+    };
+    const desks = seats("working");
+    const meeting = seats("meeting");
+    for (const id of twelve)
+      for (const other of twelve) {
+        if (id === other) continue;
+        for (const [a, b] of [
+          [desks, desks],
+          [desks, meeting],
+          [meeting, meeting],
+        ])
+          expect(
+            apart([a.get(id), b.get(other)].filter((spot) => !!spot)),
+          ).toBeGreaterThan(0.75);
+      }
+    for (const spot of [...desks.values(), ...meeting.values()])
+      expect(officeAt(spot)).toBe("myteam");
+  });
+
+  it("does not move anybody when somebody joins", () => {
+    for (const status of everyStatus.slice(0, 6)) {
+      const people = sixty.slice(0, 9).map((id) => person(id, status));
+      const before = placePeople({ ...base, people });
+      const joined = [person(99, status), ...people];
+      // Without `previous`, as after loading the page again.
+      const after = placePeople({ ...base, people: joined });
+      for (const { id } of people)
+        expect(after.get(id)).toEqual(before.get(id));
+      expect(after.size).toBe(10);
+    }
+  });
 });

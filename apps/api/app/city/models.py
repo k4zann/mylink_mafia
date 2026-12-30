@@ -69,7 +69,8 @@ class CityEmployee(Base):
     user_id: Mapped[int] = mapped_column(ForeignKey("users.id"), primary_key=True)
     status: Mapped[WorkStatus] = mapped_column(_enum(WorkStatus, "status"))
     shares_status: Mapped[bool] = mapped_column(default=True)
-    shift_start: Mapped[time] = mapped_column(Time)
+    # Null for people who made their own character: they come when they like and are never late.
+    shift_start: Mapped[time | None] = mapped_column(Time)
     experience: Mapped[int]  # 100 a level
     appearance: Mapped[dict[str, str]] = mapped_column(JSONB)
     outfit: Mapped[str] = mapped_column(String(30))

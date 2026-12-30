@@ -54,6 +54,8 @@ const MARKER_ICONS: Record<SceneMarker["icon"], typeof Coffee> = {
 
 /** Names of people and places appear at this many pixels per unit. */
 const NEAR = 21;
+/** In an open office there are few people, so their names appear earlier. */
+const NEAR_OFFICE = 14;
 
 type Data = Pick<
   CitySceneProps,
@@ -92,11 +94,13 @@ export function Labels({
   runtime,
   layer,
   focusedTeamId,
+  focusedPersonId,
   ...data
 }: Data & {
   runtime: Runtime;
   layer: RefObject<HTMLDivElement | null>;
   focusedTeamId: number | null;
+  focusedPersonId: number | null;
 }) {
   const { teams, people, labels, markers = [], viewerId, viewerTeamId } = data;
   const isNear = () => runtime.view.scale < 1 / NEAR;
@@ -104,7 +108,7 @@ export function Labels({
   return (
     <div
       ref={layer}
-      className="group/labels pointer-events-none absolute inset-0 overflow-hidden"
+      className="group/labels pointer-events-none absolute inset-0 overflow-clip"
     >
       {teams.map((team) => {
         const label = labels[team.id];
@@ -213,15 +217,19 @@ export function Labels({
 
       {people.map((person) => {
         const isViewer = person.id === viewerId;
+        const isFocused = person.id === focusedPersonId;
         return (
           <Floating
             key={person.id}
             runtime={runtime}
             id={`person ${person.id}`}
-            rank={isViewer ? 1 : 3}
+            rank={isFocused ? 1 : isViewer ? 2 : 3}
+            guardsFace={isFocused}
             anchor={(target) => {
               const walker = runtime.walkers.get(person.id);
-              if (!walker || walker.presence < 0.5 || !isNear()) return false;
+              if (!walker || walker.size < 0.5) return false;
+              const near = walker.office ? NEAR_OFFICE : NEAR;
+              if (!isFocused && runtime.view.scale > 1 / near) return false;
               target.x = walker.x;
               target.y = walker.y + 2.05;
               target.z = walker.z;
@@ -305,6 +313,7 @@ function Floating({
   id,
   anchor,
   rank = 0,
+  guardsFace = false,
   className,
   ...props
 }: ComponentProps<"button"> & {
@@ -312,12 +321,14 @@ function Floating({
   id: string;
   anchor: LabelEntry["anchor"];
   rank?: number;
+  guardsFace?: boolean;
 }) {
   const button = useRef<HTMLButtonElement>(null);
   const entry = useRef<LabelEntry>(null);
 
   useLayoutEffect(() => {
-    if (entry.current) Object.assign(entry.current, { anchor, rank });
+    if (entry.current)
+      Object.assign(entry.current, { anchor, rank, guardsFace });
   });
 
   // biome-ignore lint/correctness/useExhaustiveDependencies: the effect above keeps the anchor fresh
@@ -328,6 +339,7 @@ function Floating({
       element,
       anchor,
       rank,
+      guardsFace,
       width: element.offsetWidth,
       height: element.offsetHeight,
       left: 0,

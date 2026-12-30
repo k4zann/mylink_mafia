@@ -1,14 +1,6 @@
 import { CLAY, GLOW, TOY } from "./palette";
+import { seededRandom } from "./random";
 import type { Shapes, Triple } from "./shapes";
-
-/** The same sequence every time, so that the city never changes between visits. */
-export function seededRandom(seed: number) {
-  let state = seed;
-  return () => {
-    state = (state * 1664525 + 1013904223) % 4294967296;
-    return state / 4294967296;
-  };
-}
 
 const TREE = "#ccd6f4";
 const TREE_LIGHT = "#d9e1f8";

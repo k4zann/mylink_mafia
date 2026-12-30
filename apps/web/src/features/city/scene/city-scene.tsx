@@ -36,7 +36,6 @@ function Scene({
   teams,
   people,
   companyAwards,
-  leaders,
   celebration,
   night,
   viewerId,
@@ -141,7 +140,6 @@ function Scene({
         <Landmarks
           runtime={runtime}
           awards={companyAwards.join(" ")}
-          leaders={leaders}
           still={still}
           onSelectPlace={interactive ? onSelectPlace : undefined}
         />
@@ -183,7 +181,9 @@ function Scene({
         {interactive && sharpness > 1 && (
           <KeepPace onSlow={() => setSharpness((now) => now - 0.5)} />
         )}
-        {interactive && <LabelLayout runtime={runtime} layer={layer} />}
+        {interactive && (
+          <LabelLayout runtime={runtime} layer={layer} insets={insets} />
+        )}
       </Canvas>
       <div
         className={cn(
@@ -211,6 +211,7 @@ function Scene({
           runtime={runtime}
           layer={layer}
           focusedTeamId={focus?.kind === "team" ? focus.teamId : null}
+          focusedPersonId={focus?.kind === "person" ? focus.personId : null}
         />
       )}
     </div>
