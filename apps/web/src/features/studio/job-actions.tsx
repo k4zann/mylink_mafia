@@ -17,8 +17,19 @@ type ActionButton = {
 };
 
 function availableActions(job: Job, isAdmin: boolean): ActionButton[] {
+  const reject: ActionButton = {
+    action: "reject",
+    label: "Отклонить",
+    variant: "destructive",
+  };
   const regenerate: ActionButton[] = isAdmin
-    ? [{ action: "regenerate", label: "Сделать заново", variant: "outline" }]
+    ? [
+        {
+          action: "regenerate",
+          label: "Начать с новой истории",
+          variant: "outline",
+        },
+      ]
     : [];
   switch (job.status) {
     case "review":
@@ -26,13 +37,12 @@ function availableActions(job: Job, isAdmin: boolean): ActionButton[] {
         ...(job.can_publish
           ? [{ action: "publish" as const, label: "Опубликовать" }]
           : []),
-        { action: "reject", label: "Отклонить", variant: "destructive" },
+        reject,
         ...regenerate,
       ];
+    case "draft":
+      return isAdmin ? [...regenerate, reject] : [];
     case "failed":
-      return isAdmin
-        ? [{ action: "retry", label: "Повторить" }, ...regenerate]
-        : [];
     case "rejected":
       return regenerate;
     default:
@@ -40,7 +50,20 @@ function availableActions(job: Job, isAdmin: boolean): ActionButton[] {
   }
 }
 
-export function JobActions({ job, isAdmin }: { job: Job; isAdmin: boolean }) {
+/** Decisions about the whole video. Moving to the next stage is the main button's job. */
+export function JobActions({
+  job,
+  isAdmin,
+  unsaved,
+  onEdit,
+}: {
+  job: Job;
+  isAdmin: boolean;
+  /** The video does not have the latest edits yet, so it can't be published. */
+  unsaved?: boolean;
+  /** Opens the animation again, for a video that can still be changed. */
+  onEdit?: () => void;
+}) {
   const router = useRouter();
   const run = useJobAction(job.id);
   const actions = availableActions(job, isAdmin);
@@ -49,9 +72,14 @@ export function JobActions({ job, isAdmin }: { job: Job; isAdmin: boolean }) {
     run.isPending || (run.isSuccess && run.variables === "regenerate");
 
   function start(action: JobAction) {
+    if (
+      job.status === "draft" &&
+      !window.confirm("Нынешний черновик будет отклонён. Продолжить?")
+    )
+      return;
     run.mutate(action, {
       onSuccess: (result) => {
-        if (action === "regenerate") router.push(`/studio/${result.id}`);
+        if (action === "regenerate") router.push(`/studio/ai/${result.id}`);
       },
     });
   }
@@ -71,6 +99,12 @@ export function JobActions({ job, isAdmin }: { job: Job; isAdmin: boolean }) {
         </Alert>
       )}
       <FormError error={run.error} />
+      {job.status === "review" && unsaved && (
+        <p role="status" className="text-sm text-muted-foreground">
+          Последние правки не сохранены. Вернитесь к правкам, прежде чем
+          публиковать видео.
+        </p>
+      )}
       {actions.length > 0 && (
         <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap">
           {actions.map(({ action, label, variant }) => (
@@ -78,7 +112,7 @@ export function JobActions({ job, isAdmin }: { job: Job; isAdmin: boolean }) {
               key={action}
               variant={variant}
               className="h-11 sm:px-4"
-              disabled={busy}
+              disabled={busy || (action === "publish" && unsaved)}
               onClick={() => start(action)}
             >
               {busy && run.variables === action && (
@@ -87,6 +121,16 @@ export function JobActions({ job, isAdmin }: { job: Job; isAdmin: boolean }) {
               {label}
             </Button>
           ))}
+          {job.status === "review" && onEdit && (
+            <Button
+              variant="outline"
+              className="h-11 sm:px-4"
+              disabled={busy}
+              onClick={onEdit}
+            >
+              Вернуться к правкам
+            </Button>
+          )}
         </div>
       )}
       {job.status === "published" && job.video_id !== null && (

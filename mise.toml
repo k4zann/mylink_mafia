@@ -11,7 +11,7 @@ compose = "docker compose -f infra/compose.yaml"
 # --- Run the app ---
 
 [tasks.setup]
-description = "First run: install everything, create the database, load sample accounts and clips"
+description = "First run: install everything, create the database, load sample accounts and videos"
 run = [
   { tasks = ["install:api", "install:web", "install:video", "up"] },
   { task = "migrate" },
@@ -35,9 +35,9 @@ dir = "apps/video"
 run = "pnpm install"
 
 [tasks.dev]
-description = "Run PostgreSQL, the API (:8000), the website (:3000) and the worker"
+description = "Run PostgreSQL, the API (:8000) and the website (:3000)"
 depends = ["up"]
-run = [{ tasks = ["dev:api", "dev:web", "worker"] }]
+run = [{ tasks = ["dev:api", "dev:web"] }]
 
 [tasks."dev:api"]
 description = "Run only the API"
@@ -50,7 +50,7 @@ dir = "apps/web"
 run = "pnpm dev"
 
 [tasks.worker]
-description = "Run only the worker, which makes the videos ordered in the studio"
+description = "Run the worker, which makes AI videos (on hold)"
 dir = "apps/api"
 run = "uv run python -m app.worker"
 
@@ -75,7 +75,7 @@ dir = "apps/api"
 run = "uv run alembic upgrade head"
 
 [tasks.seed]
-description = "Load sample accounts and clips; safe to run again"
+description = "Load sample accounts and videos; safe to run again"
 dir = "apps/api"
 run = "uv run python -m app.seed"
 

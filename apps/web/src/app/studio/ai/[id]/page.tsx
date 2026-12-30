@@ -17,14 +17,14 @@ export default async function StudioJobPage({
 }) {
   const { id } = await params;
   if (!/^\d{1,9}$/.test(id)) notFound();
-  const user = await requireUser(`/studio/${id}`);
+  const user = await requireUser(`/studio/ai/${id}`);
   if (!canOpenStudio(user)) redirect("/");
   return (
     <>
       <AppHeader user={user} />
-      <main className="mx-auto flex w-full max-w-3xl flex-1 flex-col gap-4 px-4 py-4">
+      <main className="mx-auto flex w-full max-w-300 flex-1 flex-col gap-4 px-4 pt-2 pb-6">
         <Link
-          href="/studio"
+          href="/studio/ai"
           className={buttonVariants({
             variant: "ghost",
             className: "-ml-2.5 h-11 self-start",

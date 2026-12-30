@@ -36,7 +36,7 @@ export function AppHeader({ user }: { user: User }) {
   }
 
   return (
-    <AppBar>
+    <AppBar wide={inStudio}>
       {areas.length > 1 && (
         <nav className="flex max-md:hidden" aria-label="Разделы">
           {areas.map((area) => (

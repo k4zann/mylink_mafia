@@ -13,6 +13,7 @@ import {
 import { useEffect, useRef, useState } from "react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { cn } from "@/lib/utils";
 import { setPreferences, usePreferences } from "./preferences";
 import { useMarkWatched, type Video } from "./queries";
 import { nextChoice, type SubtitleChoice, subtitleAt } from "./subtitles";
@@ -46,6 +47,7 @@ export function VideoSlide({
   const reported = useRef(video.watched);
   const [seconds, setSeconds] = useState(0);
   const [failed, setFailed] = useState(false);
+  const [horizontal, setHorizontal] = useState(false);
   const { sound, subtitles } = usePreferences();
   const { mutate: markWatched } = useMarkWatched();
   const muted = !sound || soundBlocked;
@@ -96,10 +98,16 @@ export function VideoSlide({
         ref={player}
         src={video.video_url}
         poster={video.cover_url}
-        className="size-full object-cover"
+        className={cn(
+          "size-full",
+          horizontal ? "object-contain" : "object-cover",
+        )}
         preload="auto"
         playsInline
         loop
+        onLoadedMetadata={({ currentTarget: { videoWidth, videoHeight } }) =>
+          setHorizontal(videoWidth > videoHeight)
+        }
         onTimeUpdate={(event) => showProgress(event.currentTarget)}
         onError={() => setFailed(true)}
       />
@@ -144,7 +152,7 @@ export function VideoSlide({
           </h2>
           <div className="flex flex-wrap items-center gap-2">
             <Badge>{video.author ?? "Создано ИИ"}</Badge>
-            <Badge variant="secondary">{video.topic}</Badge>
+            {video.topic && <Badge variant="secondary">{video.topic}</Badge>}
             {video.positions.map((position) => (
               <Badge key={position.id} variant="secondary">
                 {position.name}

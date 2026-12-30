@@ -1,13 +1,18 @@
 import { expect, it } from "vitest";
 import {
+  canOpen,
   groupJobs,
   type Job,
+  type JobDetail,
   jobTitle,
   requestError,
-  stepStates,
-  stepText,
+  STAGES,
+  stageOf,
+  stageState,
   upsertJob,
+  workText,
 } from "./jobs";
+import { STORY } from "./story.fixture";
 
 const job = (change: Partial<Job> = {}): Job => ({
   id: 1,
@@ -25,15 +30,28 @@ const job = (change: Partial<Job> = {}): Job => ({
   ...change,
 });
 
-const states = (change: Partial<Job>) =>
-  stepStates(job(change)).map(({ state }) => state);
+const detail = (change: Partial<JobDetail> = {}): JobDetail => ({
+  ...job(),
+  story: STORY,
+  translation: null,
+  drawings: STORY.drawings.map(({ id }) => ({ id, url: null })),
+  preview_url: null,
+  video_url: null,
+  cover_url: null,
+  ...change,
+});
+const drawn = STORY.drawings.map(({ id }) => ({ id, url: `/${id}.png` }));
 
-it("puts jobs waiting for review first and hides empty groups", () => {
+const states = (change: Partial<JobDetail>) =>
+  STAGES.map((stage) => stageState(detail(change), stage));
+
+it("puts jobs that wait for the admin first and hides empty groups", () => {
   const jobs = [
-    job({ id: 5, status: "published" }),
-    job({ id: 4, status: "producing" }),
-    job({ id: 3, status: "review" }),
-    job({ id: 2, status: "queued" }),
+    job({ id: 6, status: "published" }),
+    job({ id: 5, status: "producing" }),
+    job({ id: 4, status: "review" }),
+    job({ id: 3, status: "queued" }),
+    job({ id: 2, status: "draft" }),
     job({ id: 1, status: "rejected" }),
   ];
   expect(
@@ -42,42 +60,70 @@ it("puts jobs waiting for review first and hides empty groups", () => {
       group.jobs.map(({ id }) => id),
     ]),
   ).toEqual([
-    ["Ждут проверки", [3]],
-    ["В работе", [4, 2]],
-    ["Готовые", [5, 1]],
+    ["Ждут вас", [4, 2]],
+    ["В работе", [5, 3]],
+    ["Готовые", [6, 1]],
   ]);
 });
 
-it("describes the current step", () => {
-  expect(stepText(job({ step: "pictures" }))).toBe(
-    "Шаг 4 из 5: рисуем картинки",
-  );
-  expect(stepText(job())).toBe("Шаг 1 из 5: пишем сценарий");
+it("finds the stage from the step and the status", () => {
+  expect(stageOf(job())).toBe("story");
+  expect(stageOf(job({ status: "draft", step: "script" }))).toBe("story");
+  expect(stageOf(job({ step: "translation" }))).toBe("animation");
+  expect(stageOf(job({ status: "failed", step: "assembly" }))).toBe("video");
+  expect(stageOf(job({ status: "review", step: null }))).toBe("video");
 });
 
-it("shows progress for each status", () => {
-  expect(states({ step: "voice" })).toEqual([
-    "done",
+it("moves on as soon as a draft is accepted, before the worker starts", () => {
+  const queued = (change: Partial<JobDetail>) =>
+    stageOf(detail({ status: "queued", ...change }));
+  expect(queued({ step: null, story: null, drawings: [] })).toBe("story");
+  expect(queued({ step: "script" })).toBe("pictures");
+  expect(queued({ step: "pictures", drawings: drawn })).toBe("animation");
+  expect(
+    queued({ step: "voice", drawings: drawn, preview_url: "/preview" }),
+  ).toBe("video");
+});
+
+it("shows the state of each stage", () => {
+  expect(states({ status: "draft", step: "pictures" })).toEqual([
     "done",
     "current",
     "waiting",
     "waiting",
   ]);
-  expect(states({ status: "failed", step: "translation" })).toEqual([
-    "done",
-    "failed",
-    "waiting",
-    "waiting",
-    "waiting",
-  ]);
-  expect(states({ status: "queued", step: "translation" })).toEqual([
-    "done",
-    "waiting",
-    "waiting",
-    "waiting",
-    "waiting",
-  ]);
-  expect(new Set(states({ status: "review" }))).toEqual(new Set(["done"]));
+  expect(states({ step: "voice" })[2]).toBe("working");
+  expect(states({ status: "failed", step: "voice" })[2]).toBe("failed");
+  expect(states({ status: "published" })).toEqual(Array(4).fill("done"));
+});
+
+it("opens only the current stage and the stages with content", () => {
+  const open = (change: Partial<JobDetail>) =>
+    STAGES.filter((stage) => canOpen(detail(change), stage));
+  expect(open({ status: "draft", step: "script" })).toEqual(["story"]);
+  expect(
+    open({ step: "assembly", drawings: drawn, preview_url: "/p" }),
+  ).toEqual([...STAGES]);
+  expect(
+    open({ status: "review", story: null, drawings: [], video_url: "/v" }),
+  ).toEqual(["video"]);
+});
+
+it("counts the drawn pictures and estimates the rest", () => {
+  expect(
+    workText(
+      detail({
+        step: "pictures",
+        drawings: [
+          { id: "a", url: "/a" },
+          ...["b", "c", "d", "e"].map((id) => ({ id, url: null })),
+        ],
+      }),
+    ),
+  ).toEqual({
+    title: "Рисуем картинки: готово 1 из 5",
+    detail: "Осталось примерно 1 мин 20 с.",
+  });
 });
 
 it("updates a known job in place and adds a new one first", () => {

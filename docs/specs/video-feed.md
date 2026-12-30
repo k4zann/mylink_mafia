@@ -83,10 +83,18 @@ Each user has one position. The starting positions are electrician, car sales co
 
 ### 4.6 Fun newsroom (admin)
 
+**On hold:** making AI videos, here and in 4.7, is hidden until it no longer needs the Mac to draw pictures. Until then, admins upload ready-made videos.
+
 1. Every morning, AI suggests about 10 video ideas from the calendar, company news entered by admins, and jokes submitted by employees.
-2. The admin selects 3-4, edits the script if needed, and starts production.
-3. AI makes each video.
-4. The admin previews it, then publishes, regenerates or rejects it.
+2. The admin selects 3-4 and starts production.
+3. AI makes each video in stages, and the admin checks and corrects each one before continuing:
+   - **Story:** what is said, what is drawn and how it moves.
+   - **Pictures:** each can be redrawn, with the same or a new description.
+   - **Animation:** a preview with voice plays in the browser before the video is made.
+   - **Video:** the finished file.
+4. The admin publishes, regenerates or rejects it.
+
+The story and pictures can still be changed during review or after a failure. The video then goes back to the earliest stage that changed, and only what no longer matches is made again (see section 5).
 
 Admins can also write their own idea or request new suggestions at any time.
 
@@ -96,16 +104,26 @@ Admins can also write their own idea or request new suggestions at any time.
 
 ### 4.7 AI Learning videos (admin)
 
-- The admin enters a position and a topic, or pastes source text. AI writes the script and makes the video.
+- The admin enters a position and a topic, or pastes source text. AI makes the video in the same four stages as in 4.6.
 - The admin can request a batch, such as "20 lessons for electricians". AI proposes the topics, and the admin edits the list before production.
 - Each script is checked for safety content: electricity, tools, machinery, lifting, chemicals, vehicles or protective equipment.
   - **Safety lesson:** stays hidden until an expert in that position approves it. If the check is unsure, the video counts as a safety lesson.
-  - **Other lesson:** published immediately with the "AI-made" label.
+  - **Other lesson:** an admin approves it.
+- Nothing is published automatically. Published lessons have the "AI-made" label.
 - Any user can report a video. A reported safety lesson is hidden until an expert reviews it **(default)**.
 
 **Done when:** a lesson on testing a cable cannot appear in any feed before an expert approves it.
 
-### 4.8 Expert videos
+### 4.8 Uploaded videos
+
+**Built so far:** admins and experts upload a ready-made video in the studio, and it is published at once.
+
+- Admins upload to Fun or Learning, for any position or for everyone. Experts upload only Learning videos for their own position.
+- MP4, MOV, MKV and WebM up to 3 minutes and 300 MB. Formats that some browsers can't play are converted, and the place of filming is removed.
+- The limit of four Fun videos a day applies.
+- Admins can delete any video, and experts their own.
+
+**Later, for expert videos:**
 
 1. The expert records in the browser or uploads a file, speaking Russian or Kazakh.
 2. AI removes long pauses, creates subtitles, translates them, and suggests a title, topic and positions.
@@ -126,17 +144,29 @@ Admins can also write their own idea or request new suggestions at any time.
 
 ## 5. How AI videos are made
 
-Every AI video goes through the same steps:
+Every AI video goes through the same steps. It pauses after steps 1, 2 and 4 until an admin continues.
 
-1. **Script:** Claude returns structured scenes: spoken text, on-screen text, character, pose, background and visual style.
-2. **Check:** Claude checks the script for safety content, offensive jokes and company facts missing from the source news.
+1. **Story:** Claude returns the drawings and 1-16 short shots. A shot has a spoken line, on-screen text, a place, up to three figures, and how they and the camera move. Movements come from a fixed list. Claude then checks the story for safety content, offensive jokes and company facts missing from the source news.
+2. **Pictures:** places are full-screen backgrounds. Figures are people and objects cut out of their background, so they can move separately. A new pose is redrawn from the original figure, which keeps the character the same. Several shots reuse one picture.
 3. **Translation:** Claude translates each spoken line into Kazakh.
-4. **Voice:** each line becomes a separate audio file. Its length sets the scene length and subtitle timing.
-5. **Images:** backgrounds and lesson illustrations are generated. Characters come from a prepared library.
-6. **Assembly:** a template combines images, motion, on-screen text and sound into a vertical 1080×1920 MP4.
-7. **Review or publish:** according to the rules in section 4.
+4. **Voice:** each line becomes a separate audio file. Its length sets the shot length and subtitle timing.
+5. **Assembly:** a template combines pictures, motion, on-screen text, voice and sound effects into a vertical 1080×1920 MP4. The studio's preview uses the same template.
+6. **Review:** every video waits for a person: an expert in that position for a safety lesson, an admin for the rest.
 
-**Character library:** each cast member's poses and expressions are generated once, approved by a person and saved with transparent backgrounds. Videos reuse these images, which keeps characters consistent.
+Claude writes the text online. Pictures, voice and video are made on this Mac.
+
+**Changes:** a change redoes only what depends on it.
+
+| Change | Made again |
+|---|---|
+| Spoken line | Translation, voice, video |
+| Description of a drawing, or a redraw | That picture and the poses based on it, then the video |
+| Visual style | All pictures, then the video |
+| On-screen text or movement | The video |
+
+Claude also checks the story again after any change except to movement.
+
+**Recurring cast:** each cast member's poses and expressions are generated once, approved by a person and saved with transparent backgrounds. Videos reuse these images.
 
 **Templates:** news, sketch with dialogue, holiday greeting, step-by-step lesson, and tip with illustration.
 
@@ -153,7 +183,7 @@ Every AI video goes through the same steps:
 | Video | Section, type (AI or expert), status, title, topic, author, file, cover, length, safety flag, publish date |
 | Video position | Which positions a video is for, or general |
 | Subtitle track | Video, language, timed lines |
-| Script | Structured scenes and source text |
+| Story | Drawings, shots and source text |
 | Production job | Video, current step, status, error, saved step results |
 | Fun idea | Text, source (calendar, news, joke, admin), status |
 | News item | Text and date, entered by an admin |
@@ -161,7 +191,9 @@ Every AI video goes through the same steps:
 | Reaction, comment, poll, vote, send, report, view | User, video and their details |
 | Expert question | Employee, expert, source video, text, answer video |
 
-**Video status:** draft → producing → waiting for review → published, or rejected / hidden / failed.
+**Production job status:** queued → producing → draft (paused for an admin) → queued again for the next stage; after the last one, waiting for review → published. Or rejected / failed.
+
+**Video status:** unpublished → published, or hidden.
 
 ## 7. Starting content
 

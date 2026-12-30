@@ -306,6 +306,105 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/feed/studio/jobs/{job_id}/story": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Save Story
+         * @description Allowed in a draft, after a failure and during review; the job becomes a draft.
+         *
+         *     Only the results that no longer match the story are dropped.
+         */
+        put: operations["saveStory"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/feed/studio/jobs/{job_id}/continue": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Continue Job
+         * @description Accepts a draft: the worker runs the missing steps up to the next pause.
+         */
+        post: operations["continueJob"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/feed/studio/jobs/{job_id}/drawings/{drawing_id}/redraw": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Redraw
+         * @description Draws one picture again, with the poses based on it. Allowed when saving a story is.
+         */
+        post: operations["redraw"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/feed/studio/jobs/{job_id}/drawings/{drawing_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Drawing */
+        get: operations["getDrawing"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/feed/studio/jobs/{job_id}/preview/{file_name}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Preview File
+         * @description index.html is the animation of the current story; the other files are what it loads.
+         */
+        get: operations["getPreviewFile"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/feed/studio/jobs/{job_id}/publish": {
         parameters: {
             query?: never;
@@ -374,7 +473,7 @@ export interface paths {
         put?: never;
         /**
          * Regenerate Job
-         * @description Makes a new video from the same request. A job waiting for review becomes rejected.
+         * @description Makes a new video from the same request. A draft or a job in review becomes rejected.
          */
         post: operations["regenerateJob"];
         delete?: never;
@@ -412,6 +511,47 @@ export interface paths {
         put?: never;
         post?: never;
         delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/feed/studio/videos": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Studio Videos
+         * @description Published videos, newest first. Admins see every video; experts see their own.
+         */
+        get: operations["listStudioVideos"];
+        put?: never;
+        /**
+         * Upload Video
+         * @description Refuses a fifth Fun video in one day, like publishing an AI video does.
+         */
+        post: operations["uploadVideo"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/feed/studio/videos/{video_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Delete Video */
+        delete: operations["deleteVideo"];
         options?: never;
         head?: never;
         patch?: never;
@@ -478,6 +618,17 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        /**
+         * Action
+         * @description What a figure keeps doing after it has entered.
+         * @enum {string}
+         */
+        Action: "none" | "breathe" | "bounce" | "jump" | "shake" | "sway" | "float" | "spin";
+        /**
+         * Camera
+         * @enum {string}
+         */
+        Camera: "still" | "push_in" | "pull_out" | "pan_left" | "pan_right" | "shake";
         /** CardOut */
         CardOut: {
             /** Last4 */
@@ -522,10 +673,50 @@ export interface components {
          * @enum {string}
          */
         Destination: "mylink_card" | "bank_card";
+        /** Drawing */
+        Drawing: {
+            /** Id */
+            id: string;
+            kind: components["schemas"]["DrawingKind"];
+            /** Name */
+            name: string;
+            /** Description */
+            description: string;
+            /** Based On */
+            based_on?: string | null;
+        };
+        /**
+         * DrawingKind
+         * @enum {string}
+         */
+        DrawingKind: "place" | "figure";
+        /**
+         * Effect
+         * @enum {string}
+         */
+        Effect: "none" | "confetti" | "sparks" | "questions" | "exclamations" | "sleep" | "steam" | "hearts" | "speed_lines";
+        /**
+         * Entrance
+         * @enum {string}
+         */
+        Entrance: "none" | "pop" | "slide_left" | "slide_right" | "drop" | "rise";
         /** ErrorResponse */
         ErrorResponse: {
             /** Detail */
             detail: string;
+        };
+        /** Figure */
+        Figure: {
+            /** Drawing */
+            drawing: string;
+            /** @default center */
+            side: components["schemas"]["Side"];
+            /** @default medium */
+            size: components["schemas"]["Size"];
+            /** @default pop */
+            entrance: components["schemas"]["Entrance"];
+            /** @default breathe */
+            action: components["schemas"]["Action"];
         };
         /** HTTPValidationError */
         HTTPValidationError: {
@@ -562,12 +753,24 @@ export interface components {
              * Format: date-time
              */
             created_at: string;
-            /** Scenes */
-            scenes: components["schemas"]["JobScene"][];
+            story: components["schemas"]["Story"] | null;
+            /** Translation */
+            translation: string[] | null;
+            /** Drawings */
+            drawings: components["schemas"]["JobDrawing"][];
+            /** Preview Url */
+            preview_url: string | null;
             /** Video Url */
             video_url: string | null;
             /** Cover Url */
             cover_url: string | null;
+        };
+        /** JobDrawing */
+        JobDrawing: {
+            /** Id */
+            id: string;
+            /** Url */
+            url: string | null;
         };
         /** JobIn */
         JobIn: {
@@ -603,25 +806,17 @@ export interface components {
              */
             created_at: string;
         };
-        /** JobScene */
-        JobScene: {
-            /** Headline */
-            headline: string;
-            /** Narration */
-            narration: string;
-            /** Translation */
-            translation: string | null;
-        };
         /**
          * JobStatus
          * @enum {string}
          */
-        JobStatus: "queued" | "producing" | "review" | "published" | "rejected" | "failed";
+        JobStatus: "queued" | "producing" | "draft" | "review" | "published" | "rejected" | "failed";
         /**
          * JobStep
+         * @description In order. The job pauses after `script`, `pictures` and `voice`.
          * @enum {string}
          */
-        JobStep: "script" | "translation" | "voice" | "pictures" | "assembly";
+        JobStep: "script" | "pictures" | "translation" | "voice" | "assembly";
         /**
          * Language
          * @enum {string}
@@ -650,6 +845,11 @@ export interface components {
             name: string;
             /** Has Physical Risk */
             has_physical_risk: boolean;
+        };
+        /** RedrawIn */
+        RedrawIn: {
+            /** Description */
+            description?: string | null;
         };
         /** RegisterIn */
         RegisterIn: {
@@ -735,6 +935,47 @@ export interface components {
             token_type: "bearer";
             user: components["schemas"]["UserOut"];
         };
+        /** Shot */
+        Shot: {
+            /** Line */
+            line: string;
+            /**
+             * Headline
+             * @default
+             */
+            headline: string;
+            /** Place */
+            place: string;
+            /** Figures */
+            figures: components["schemas"]["Figure"][];
+            /** @default push_in */
+            camera: components["schemas"]["Camera"];
+            /** @default none */
+            effect: components["schemas"]["Effect"];
+        };
+        /**
+         * Side
+         * @enum {string}
+         */
+        Side: "left" | "center" | "right";
+        /**
+         * Size
+         * @enum {string}
+         */
+        Size: "small" | "medium" | "large";
+        /** Story */
+        Story: {
+            /** Title */
+            title: string;
+            /** Topic */
+            topic: string;
+            /** Visual Style */
+            visual_style: string;
+            /** Drawings */
+            drawings: components["schemas"]["Drawing"][];
+            /** Shots */
+            shots: components["schemas"]["Shot"][];
+        };
         /** SubtitleLine */
         SubtitleLine: {
             /** Start */
@@ -749,6 +990,24 @@ export interface components {
             language: components["schemas"]["Language"];
             /** Lines */
             lines: components["schemas"]["SubtitleLine"][];
+        };
+        /** UploadIn */
+        UploadIn: {
+            /**
+             * File
+             * Format: binary
+             */
+            file: string;
+            section: components["schemas"]["Section"];
+            /** Title */
+            title: string;
+            /**
+             * Topic
+             * @default
+             */
+            topic: string;
+            /** Position Id */
+            position_id?: number | null;
         };
         /** UserOut */
         UserOut: {
@@ -1556,6 +1815,330 @@ export interface operations {
             };
         };
     };
+    saveStory: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                job_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Story"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["JobDetail"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    continueJob: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                job_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["JobOut"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    redraw: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                job_id: number;
+                drawing_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RedrawIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["JobDetail"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    getDrawing: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                job_id: number;
+                drawing_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    getPreviewFile: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                job_id: number;
+                file_name: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     publishJob: {
         parameters: {
             query?: never;
@@ -1893,6 +2476,169 @@ export interface operations {
         responses: {
             /** @description Successful Response */
             200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    listStudioVideos: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VideoOut"][];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    uploadVideo: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": components["schemas"]["UploadIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VideoOut"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Content Too Large */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unprocessable Content */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    deleteVideo: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                video_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
                 headers: {
                     [name: string]: unknown;
                 };

@@ -1006,6 +1006,475 @@
         }
       }
     },
+    "/api/feed/studio/jobs/{job_id}/story": {
+      "put": {
+        "tags": [
+          "studio"
+        ],
+        "summary": "Save Story",
+        "description": "Allowed in a draft, after a failure and during review; the job becomes a draft.\n\nOnly the results that no longer match the story are dropped.",
+        "operationId": "saveStory",
+        "security": [
+          {
+            "HTTPBearer": []
+          },
+          {
+            "APIKeyCookie": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "job_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Job Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Story"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/JobDetail"
+                }
+              }
+            }
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/feed/studio/jobs/{job_id}/continue": {
+      "post": {
+        "tags": [
+          "studio"
+        ],
+        "summary": "Continue Job",
+        "description": "Accepts a draft: the worker runs the missing steps up to the next pause.",
+        "operationId": "continueJob",
+        "security": [
+          {
+            "HTTPBearer": []
+          },
+          {
+            "APIKeyCookie": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "job_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Job Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/JobOut"
+                }
+              }
+            }
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/feed/studio/jobs/{job_id}/drawings/{drawing_id}/redraw": {
+      "post": {
+        "tags": [
+          "studio"
+        ],
+        "summary": "Redraw",
+        "description": "Draws one picture again, with the poses based on it. Allowed when saving a story is.",
+        "operationId": "redraw",
+        "security": [
+          {
+            "HTTPBearer": []
+          },
+          {
+            "APIKeyCookie": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "job_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Job Id"
+            }
+          },
+          {
+            "name": "drawing_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[a-z][a-z0-9-]{0,29}$",
+              "title": "Drawing Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RedrawIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/JobDetail"
+                }
+              }
+            }
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/feed/studio/jobs/{job_id}/drawings/{drawing_id}": {
+      "get": {
+        "tags": [
+          "studio"
+        ],
+        "summary": "Get Drawing",
+        "operationId": "getDrawing",
+        "security": [
+          {
+            "HTTPBearer": []
+          },
+          {
+            "APIKeyCookie": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "job_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Job Id"
+            }
+          },
+          {
+            "name": "drawing_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[a-z][a-z0-9-]{0,29}$",
+              "title": "Drawing Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/feed/studio/jobs/{job_id}/preview/{file_name}": {
+      "get": {
+        "tags": [
+          "studio"
+        ],
+        "summary": "Get Preview File",
+        "description": "index.html is the animation of the current story; the other files are what it loads.",
+        "operationId": "getPreviewFile",
+        "security": [
+          {
+            "HTTPBearer": []
+          },
+          {
+            "APIKeyCookie": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "job_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Job Id"
+            }
+          },
+          {
+            "name": "file_name",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "File Name"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/feed/studio/jobs/{job_id}/publish": {
       "post": {
         "tags": [
@@ -1284,7 +1753,7 @@
           "studio"
         ],
         "summary": "Regenerate Job",
-        "description": "Makes a new video from the same request. A job waiting for review becomes rejected.",
+        "description": "Makes a new video from the same request. A draft or a job in review becomes rejected.",
         "operationId": "regenerateJob",
         "security": [
           {
@@ -1470,6 +1939,221 @@
         ],
         "responses": {
           "200": {
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/feed/studio/videos": {
+      "get": {
+        "tags": [
+          "studio"
+        ],
+        "summary": "List Studio Videos",
+        "description": "Published videos, newest first. Admins see every video; experts see their own.",
+        "operationId": "listStudioVideos",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/VideoOut"
+                  },
+                  "type": "array",
+                  "title": "Response Liststudiovideos"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          },
+          {
+            "APIKeyCookie": []
+          }
+        ]
+      },
+      "post": {
+        "tags": [
+          "studio"
+        ],
+        "summary": "Upload Video",
+        "description": "Refuses a fifth Fun video in one day, like publishing an AI video does.",
+        "operationId": "uploadVideo",
+        "requestBody": {
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "$ref": "#/components/schemas/UploadIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VideoOut"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "Content Too Large",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Content",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          },
+          {
+            "APIKeyCookie": []
+          }
+        ]
+      }
+    },
+    "/api/feed/studio/videos/{video_id}": {
+      "delete": {
+        "tags": [
+          "studio"
+        ],
+        "summary": "Delete Video",
+        "operationId": "deleteVideo",
+        "security": [
+          {
+            "HTTPBearer": []
+          },
+          {
+            "APIKeyCookie": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "video_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Video Id"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
             "description": "Successful Response"
           },
           "401": {
@@ -1710,6 +2394,33 @@
   },
   "components": {
     "schemas": {
+      "Action": {
+        "type": "string",
+        "enum": [
+          "none",
+          "breathe",
+          "bounce",
+          "jump",
+          "shake",
+          "sway",
+          "float",
+          "spin"
+        ],
+        "title": "Action",
+        "description": "What a figure keeps doing after it has entered."
+      },
+      "Camera": {
+        "type": "string",
+        "enum": [
+          "still",
+          "push_in",
+          "pull_out",
+          "pan_left",
+          "pan_right",
+          "shake"
+        ],
+        "title": "Camera"
+      },
       "CardOut": {
         "properties": {
           "last4": {
@@ -1800,6 +2511,85 @@
         ],
         "title": "Destination"
       },
+      "Drawing": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9-]{0,29}$",
+            "title": "Id"
+          },
+          "kind": {
+            "$ref": "#/components/schemas/DrawingKind"
+          },
+          "name": {
+            "type": "string",
+            "maxLength": 40,
+            "minLength": 1,
+            "title": "Name"
+          },
+          "description": {
+            "type": "string",
+            "maxLength": 600,
+            "minLength": 1,
+            "title": "Description"
+          },
+          "based_on": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^[a-z][a-z0-9-]{0,29}$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Based On"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "kind",
+          "name",
+          "description"
+        ],
+        "title": "Drawing"
+      },
+      "DrawingKind": {
+        "type": "string",
+        "enum": [
+          "place",
+          "figure"
+        ],
+        "title": "DrawingKind"
+      },
+      "Effect": {
+        "type": "string",
+        "enum": [
+          "none",
+          "confetti",
+          "sparks",
+          "questions",
+          "exclamations",
+          "sleep",
+          "steam",
+          "hearts",
+          "speed_lines"
+        ],
+        "title": "Effect"
+      },
+      "Entrance": {
+        "type": "string",
+        "enum": [
+          "none",
+          "pop",
+          "slide_left",
+          "slide_right",
+          "drop",
+          "rise"
+        ],
+        "title": "Entrance"
+      },
       "ErrorResponse": {
         "properties": {
           "detail": {
@@ -1812,6 +2602,36 @@
           "detail"
         ],
         "title": "ErrorResponse"
+      },
+      "Figure": {
+        "properties": {
+          "drawing": {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9-]{0,29}$",
+            "title": "Drawing"
+          },
+          "side": {
+            "$ref": "#/components/schemas/Side",
+            "default": "center"
+          },
+          "size": {
+            "$ref": "#/components/schemas/Size",
+            "default": "medium"
+          },
+          "entrance": {
+            "$ref": "#/components/schemas/Entrance",
+            "default": "pop"
+          },
+          "action": {
+            "$ref": "#/components/schemas/Action",
+            "default": "breathe"
+          }
+        },
+        "type": "object",
+        "required": [
+          "drawing"
+        ],
+        "title": "Figure"
       },
       "HTTPValidationError": {
         "properties": {
@@ -1928,12 +2748,47 @@
             "format": "date-time",
             "title": "Created At"
           },
-          "scenes": {
+          "story": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Story"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "translation": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Translation"
+          },
+          "drawings": {
             "items": {
-              "$ref": "#/components/schemas/JobScene"
+              "$ref": "#/components/schemas/JobDrawing"
             },
             "type": "array",
-            "title": "Scenes"
+            "title": "Drawings"
+          },
+          "preview_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Preview Url"
           },
           "video_url": {
             "anyOf": [
@@ -1972,11 +2827,40 @@
           "can_publish",
           "video_id",
           "created_at",
-          "scenes",
+          "story",
+          "translation",
+          "drawings",
+          "preview_url",
           "video_url",
           "cover_url"
         ],
         "title": "JobDetail"
+      },
+      "JobDrawing": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9-]{0,29}$",
+            "title": "Id"
+          },
+          "url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Url"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "url"
+        ],
+        "title": "JobDrawing"
       },
       "JobIn": {
         "properties": {
@@ -2115,41 +2999,12 @@
         ],
         "title": "JobOut"
       },
-      "JobScene": {
-        "properties": {
-          "headline": {
-            "type": "string",
-            "title": "Headline"
-          },
-          "narration": {
-            "type": "string",
-            "title": "Narration"
-          },
-          "translation": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Translation"
-          }
-        },
-        "type": "object",
-        "required": [
-          "headline",
-          "narration",
-          "translation"
-        ],
-        "title": "JobScene"
-      },
       "JobStatus": {
         "type": "string",
         "enum": [
           "queued",
           "producing",
+          "draft",
           "review",
           "published",
           "rejected",
@@ -2161,12 +3016,13 @@
         "type": "string",
         "enum": [
           "script",
+          "pictures",
           "translation",
           "voice",
-          "pictures",
           "assembly"
         ],
-        "title": "JobStep"
+        "title": "JobStep",
+        "description": "In order. The job pauses after `script`, `pictures` and `voice`."
       },
       "Language": {
         "type": "string",
@@ -2232,6 +3088,25 @@
           "has_physical_risk"
         ],
         "title": "PositionOut"
+      },
+      "RedrawIn": {
+        "properties": {
+          "description": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 600,
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Description"
+          }
+        },
+        "type": "object",
+        "title": "RedrawIn"
       },
       "RegisterIn": {
         "properties": {
@@ -2400,6 +3275,117 @@
         ],
         "title": "SessionOut"
       },
+      "Shot": {
+        "properties": {
+          "line": {
+            "type": "string",
+            "maxLength": 90,
+            "minLength": 1,
+            "title": "Line"
+          },
+          "headline": {
+            "type": "string",
+            "maxLength": 24,
+            "title": "Headline",
+            "default": ""
+          },
+          "place": {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9-]{0,29}$",
+            "title": "Place"
+          },
+          "figures": {
+            "items": {
+              "$ref": "#/components/schemas/Figure"
+            },
+            "type": "array",
+            "maxItems": 3,
+            "title": "Figures"
+          },
+          "camera": {
+            "$ref": "#/components/schemas/Camera",
+            "default": "push_in"
+          },
+          "effect": {
+            "$ref": "#/components/schemas/Effect",
+            "default": "none"
+          }
+        },
+        "type": "object",
+        "required": [
+          "line",
+          "place",
+          "figures"
+        ],
+        "title": "Shot"
+      },
+      "Side": {
+        "type": "string",
+        "enum": [
+          "left",
+          "center",
+          "right"
+        ],
+        "title": "Side"
+      },
+      "Size": {
+        "type": "string",
+        "enum": [
+          "small",
+          "medium",
+          "large"
+        ],
+        "title": "Size"
+      },
+      "Story": {
+        "properties": {
+          "title": {
+            "type": "string",
+            "maxLength": 60,
+            "minLength": 1,
+            "title": "Title"
+          },
+          "topic": {
+            "type": "string",
+            "maxLength": 40,
+            "minLength": 1,
+            "title": "Topic"
+          },
+          "visual_style": {
+            "type": "string",
+            "maxLength": 400,
+            "minLength": 1,
+            "title": "Visual Style"
+          },
+          "drawings": {
+            "items": {
+              "$ref": "#/components/schemas/Drawing"
+            },
+            "type": "array",
+            "maxItems": 12,
+            "minItems": 1,
+            "title": "Drawings"
+          },
+          "shots": {
+            "items": {
+              "$ref": "#/components/schemas/Shot"
+            },
+            "type": "array",
+            "maxItems": 16,
+            "minItems": 1,
+            "title": "Shots"
+          }
+        },
+        "type": "object",
+        "required": [
+          "title",
+          "topic",
+          "visual_style",
+          "drawings",
+          "shots"
+        ],
+        "title": "Story"
+      },
       "SubtitleLine": {
         "properties": {
           "start": {
@@ -2442,6 +3428,49 @@
           "lines"
         ],
         "title": "SubtitleTrackOut"
+      },
+      "UploadIn": {
+        "properties": {
+          "file": {
+            "type": "string",
+            "format": "binary",
+            "contentMediaType": "application/octet-stream",
+            "title": "File"
+          },
+          "section": {
+            "$ref": "#/components/schemas/Section"
+          },
+          "title": {
+            "type": "string",
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Title"
+          },
+          "topic": {
+            "type": "string",
+            "maxLength": 100,
+            "title": "Topic",
+            "default": ""
+          },
+          "position_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Position Id"
+          }
+        },
+        "type": "object",
+        "required": [
+          "file",
+          "section",
+          "title"
+        ],
+        "title": "UploadIn"
       },
       "UserOut": {
         "properties": {

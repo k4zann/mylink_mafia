@@ -1,84 +1,69 @@
-"""Create the sample clips and publish them. Safe to run again."""
+"""Loads the finished AI videos kept in `ready/`, so every teammate has a feed without a Mac.
 
-from concurrent.futures import ThreadPoolExecutor
-from datetime import UTC, datetime, timedelta
+To keep a new one: `uv run python -m app.feed.seed <video id>`, then commit the files.
+"""
+
+import json
+import shutil
+import sys
+from datetime import UTC, datetime
+from pathlib import Path
 
 from sqlalchemy import select
 
 from app.config import settings
 from app.core.models import Position
 from app.db import SessionLocal
-from app.feed.models import Language, Section, SubtitleTrack, Video
-from app.feed.render import SCENE_SECONDS, render
-from app.feed.samples import FUN, LEARNING, Sample
+from app.feed.models import SubtitleTrack, Video
 
-
-def video_file(sample: Sample) -> str:
-    return f"sample-{sample.slug}.mp4"
-
-
-def cover_file(sample: Sample) -> str:
-    return f"sample-{sample.slug}.jpg"
-
-
-def subtitles(sample: Sample) -> list[SubtitleTrack]:
-    return [
-        SubtitleTrack(
-            language=language,
-            lines=[
-                {
-                    "start": i * SCENE_SECONDS,
-                    "end": (i + 1) * SCENE_SECONDS,
-                    "text": getattr(scene, language),
-                }
-                for i, scene in enumerate(sample.scenes)
-            ],
-        )
-        for language in Language
-    ]
+READY = Path(__file__).with_name("ready")
+FIELDS = ("section", "title", "topic", "duration_seconds")
 
 
 def seed() -> None:
     settings.media_dir.mkdir(parents=True, exist_ok=True)
-    missing = [
-        (seed, sample)
-        for seed, sample in enumerate(FUN + LEARNING)
-        if not (settings.media_dir / video_file(sample)).exists()
-    ]
-    if missing:
-        print(f"Drawing {len(missing)} sample clips…")
-
-    def draw(job: tuple[int, Sample]) -> None:
-        seed, sample = job
-        folder = settings.media_dir
-        render(sample.scenes, seed, folder / video_file(sample), folder / cover_file(sample))
-
-    with ThreadPoolExecutor(max_workers=3) as pool:
-        list(pool.map(draw, missing))
-
-    now = datetime.now(UTC)
     with SessionLocal.begin() as db:
-        positions = {position.name: position for position in db.scalars(select(Position))}
-        published = set(db.scalars(select(Video.video_file)))
-        for section, samples in ((Section.fun, FUN), (Section.learning, LEARNING)):
-            for i, sample in enumerate(samples):
-                if video_file(sample) in published:
-                    continue
-                db.add(
-                    Video(
-                        section=section,
-                        title=sample.title,
-                        topic=sample.topic,
-                        positions=[positions[sample.position]] if sample.position else [],
-                        video_file=video_file(sample),
-                        cover_file=cover_file(sample),
-                        duration_seconds=len(sample.scenes) * SCENE_SECONDS,
-                        # One Fun set shares a moment, so it can't be split by midnight. It is
-                        # yesterday's, which leaves room for the four videos allowed today.
-                        published_at=now - timedelta(days=1)
-                        if section == Section.fun
-                        else now - timedelta(hours=i * 7 % 20),
-                        subtitles=subtitles(sample),
-                    )
+        existing = set(db.scalars(select(Video.video_file)))
+        for file in sorted(READY.glob("*.json")):
+            video_file, cover_file = f"{file.stem}.mp4", f"{file.stem}.jpg"
+            for name in (video_file, cover_file):
+                if not (settings.media_dir / name).exists():
+                    shutil.copy(READY / name, settings.media_dir)
+            if video_file in existing:
+                continue
+            saved = json.loads(file.read_text(encoding="utf-8"))
+            positions = select(Position).where(Position.name.in_(saved["positions"]))
+            db.add(
+                Video(
+                    **{field: saved[field] for field in FIELDS},
+                    video_file=video_file,
+                    cover_file=cover_file,
+                    positions=list(db.scalars(positions)),
+                    subtitles=[SubtitleTrack(**track) for track in saved["subtitles"]],
+                    published_at=datetime.now(UTC),
                 )
-                db.flush()  # keeps ids, and so the Fun order, as above
+            )
+
+
+def keep(video_id: int) -> None:
+    """Copies a published video into `ready/`."""
+    with SessionLocal() as db:
+        video = db.get_one(Video, video_id)
+        if video.published_at is None:
+            sys.exit("This video is not published.")
+        name = Path(video.video_file).stem
+        saved = {field: getattr(video, field) for field in FIELDS} | {
+            "positions": [position.name for position in video.positions],
+            "subtitles": [
+                {"language": track.language, "lines": track.lines} for track in video.subtitles
+            ],
+        }
+    READY.mkdir(exist_ok=True)
+    text = json.dumps(saved, ensure_ascii=False, indent=2)
+    (READY / f"{name}.json").write_text(text + "\n", encoding="utf-8")
+    for file in (video.video_file, video.cover_file):
+        shutil.copy(settings.media_dir / file, READY)
+
+
+if __name__ == "__main__":
+    keep(int(sys.argv[1]))

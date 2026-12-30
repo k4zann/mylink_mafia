@@ -2,29 +2,37 @@ import type { components } from "@/lib/api/schema";
 
 export type Job = components["schemas"]["JobOut"];
 export type JobDetail = components["schemas"]["JobDetail"];
+export type JobDrawing = components["schemas"]["JobDrawing"];
 export type JobStatus = components["schemas"]["JobStatus"];
 export type JobStep = components["schemas"]["JobStep"];
-export type StepState = "done" | "current" | "failed" | "waiting";
 
-const STEPS: { step: JobStep; label: string; action: string }[] = [
-  { step: "script", label: "Сценарий", action: "пишем сценарий" },
-  {
-    step: "translation",
-    label: "Перевод на казахский",
-    action: "переводим на казахский",
-  },
-  { step: "voice", label: "Озвучка", action: "записываем голос" },
-  { step: "pictures", label: "Картинки", action: "рисуем картинки" },
-  { step: "assembly", label: "Сборка видео", action: "собираем видео" },
-];
+export const STAGES = ["story", "pictures", "animation", "video"] as const;
+export type Stage = (typeof STAGES)[number];
+export type StageState = "done" | "current" | "working" | "failed" | "waiting";
+
+export const STAGE_NAMES: Record<Stage, string> = {
+  story: "История",
+  pictures: "Картинки",
+  animation: "Анимация",
+  video: "Видео",
+};
+
+const STAGE_OF_STEP: Record<JobStep, Stage> = {
+  script: "story",
+  pictures: "pictures",
+  translation: "animation",
+  voice: "animation",
+  assembly: "video",
+};
 
 const GROUPS: { title: string; statuses: JobStatus[] }[] = [
-  { title: "Ждут проверки", statuses: ["review"] },
+  { title: "Ждут вас", statuses: ["draft", "review"] },
   { title: "В работе", statuses: ["queued", "producing"] },
   { title: "С ошибкой", statuses: ["failed"] },
   { title: "Готовые", statuses: ["published", "rejected"] },
 ];
 
+const SECONDS_PER_PICTURE = 20;
 const REQUEST_MIN = 3;
 const REQUEST_MAX = 20_000;
 const TITLE_MAX = 100;
@@ -57,35 +65,67 @@ export function jobTitle(job: Job): string {
     : request;
 }
 
-// A job that has not reported a step yet is at the first one.
-function stepIndex(job: Job): number {
-  return Math.max(
-    0,
-    STEPS.findIndex(({ step }) => step === job.step),
-  );
+export function stageOf(job: Job | JobDetail): Stage {
+  if (["review", "published", "rejected"].includes(job.status)) return "video";
+  // Until the worker starts, `step` is the pause just accepted, so look at what is missing.
+  if (job.status === "queued" && "story" in job && job.story) {
+    if (job.drawings.some(({ url }) => !url)) return "pictures";
+    return job.preview_url ? "video" : "animation";
+  }
+  return job.step ? STAGE_OF_STEP[job.step] : "story";
 }
 
-export function stepText(job: Job): string {
-  const index = stepIndex(job);
-  return `Шаг ${index + 1} из ${STEPS.length}: ${STEPS[index].action}`;
+export function stageState(job: JobDetail, stage: Stage): StageState {
+  const distance = STAGES.indexOf(stage) - STAGES.indexOf(stageOf(job));
+  if (distance < 0) return "done";
+  if (distance > 0) return "waiting";
+  if (isActive(job)) return "working";
+  if (job.status === "failed") return "failed";
+  return job.status === "published" ? "done" : "current";
 }
 
-/** A retried job is queued at the step that failed: the steps before it stay done. */
-export function stepStates(
-  job: Job,
-): { step: JobStep; label: string; state: StepState }[] {
-  const reached = stepIndex(job);
-  const state = (index: number): StepState => {
-    if (!isActive(job) && job.status !== "failed") return "done";
-    if (index < reached) return "done";
-    if (index > reached || job.status === "queued") return "waiting";
-    return job.status === "failed" ? "failed" : "current";
-  };
-  return STEPS.map(({ step, label }, index) => ({
-    step,
-    label,
-    state: state(index),
-  }));
+export function canOpen(job: JobDetail, stage: Stage): boolean {
+  if (stage === stageOf(job)) return true;
+  return {
+    story: job.story !== null,
+    pictures: job.drawings.some(({ url }) => url),
+    animation: job.preview_url !== null,
+    video: job.video_url !== null,
+  }[stage];
+}
+
+/** What the worker is doing now, and roughly how long it takes. */
+export function workText(job: JobDetail): { title: string; detail: string } {
+  if (job.status === "queued" || !job.step)
+    return {
+      title: "В очереди",
+      detail: "Начнём, как только студия закончит предыдущую работу.",
+    };
+  const drawn = job.drawings.filter(({ url }) => url).length;
+  const total = job.drawings.length;
+  return {
+    script: { title: "Пишем историю", detail: "Обычно около 40 секунд." },
+    pictures: {
+      title: `Рисуем картинки: готово ${drawn} из ${total}`,
+      detail: `Осталось примерно ${duration(
+        Math.max(1, total - drawn) * SECONDS_PER_PICTURE,
+      )}.`,
+    },
+    translation: {
+      title: "Проверяем реплики и переводим на казахский",
+      detail: "Вместе с озвучкой это около 15 секунд.",
+    },
+    voice: { title: "Записываем голос", detail: "Обычно около 15 секунд." },
+    assembly: { title: "Собираем видео", detail: "Обычно около 30 секунд." },
+  }[job.step];
+}
+
+function duration(seconds: number): string {
+  const minutes = Math.floor(seconds / 60);
+  const rest = seconds % 60;
+  return [minutes && `${minutes} мин`, rest && `${rest} с`]
+    .filter(Boolean)
+    .join(" ");
 }
 
 export function requestError(request: string): string | undefined {

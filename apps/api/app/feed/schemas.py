@@ -1,10 +1,12 @@
 from datetime import datetime
 from typing import Annotated
 
+from fastapi import UploadFile
 from pydantic import BaseModel, StringConstraints
 
 from app.core.schemas import PositionOut
 from app.feed.models import JobStatus, JobStep, Language, Section
+from app.feed.story import DrawingId, Story
 
 
 class SubtitleLine(BaseModel):
@@ -23,6 +25,7 @@ class VideoOut(BaseModel):
     section: Section
     title: str
     topic: str
+    """May be empty for an uploaded Fun video."""
     author: str | None
     """Empty for AI-made videos, which must be labelled as such."""
     positions: list[PositionOut]
@@ -32,6 +35,16 @@ class VideoOut(BaseModel):
     cover_url: str
     subtitles: list[SubtitleTrackOut]
     watched: bool
+
+
+class UploadIn(BaseModel):
+    file: UploadFile
+    section: Section
+    title: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=200)]
+    topic: Annotated[str, StringConstraints(strip_whitespace=True, max_length=100)] = ""
+    """Required for Learning."""
+    position_id: int | None = None
+    """Only for Learning. Empty: the video is for everyone, which only an admin may choose."""
 
 
 class JobIn(BaseModel):
@@ -51,7 +64,7 @@ class JobOut(BaseModel):
     request: str
     status: JobStatus
     step: JobStep | None
-    """The step in progress, or the one that failed."""
+    """The step in progress or the one that failed. In a draft: the last step before the pause."""
     error: str | None
     title: str | None
     """Empty until the script is written."""
@@ -63,15 +76,28 @@ class JobOut(BaseModel):
     created_at: datetime
 
 
-class JobScene(BaseModel):
-    headline: str
-    narration: str
-    translation: str | None
+class JobDrawing(BaseModel):
+    id: DrawingId
+    url: str | None
+    """Empty until it is drawn. It changes when the drawing is redrawn."""
 
 
 class JobDetail(JobOut):
-    scenes: list[JobScene]
-    """Empty until the script is written."""
+    story: Story | None
+    """Empty until it is written, and for videos made before stories existed."""
+    translation: list[str] | None
+    """Kazakh lines in shot order. Empty while it is out of date."""
+    drawings: list[JobDrawing]
+    """In story order. They appear one by one while the pictures are being drawn."""
+    preview_url: str | None
+    """A page that plays the current animation with its voice, once there are pictures and voice."""
     video_url: str | None
-    """A preview, available before the video is published."""
+    """The finished video, available before it is published."""
     cover_url: str | None
+
+
+class RedrawIn(BaseModel):
+    description: Annotated[
+        str | None, StringConstraints(strip_whitespace=True, min_length=1, max_length=600)
+    ] = None
+    """English. Empty: another attempt with the same description."""

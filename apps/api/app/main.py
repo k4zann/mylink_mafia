@@ -6,6 +6,7 @@ from pydantic import BaseModel
 from app.core import auth, positions, users
 from app.feed.router import router as feed_router
 from app.feed.studio import router as studio_router
+from app.feed.uploads import router as uploads_router
 from app.salary.router import router as salary_router
 
 app = FastAPI(
@@ -40,5 +41,6 @@ api.include_router(positions.router)
 api.include_router(users.router)
 api.include_router(feed_router)
 api.include_router(studio_router)
+api.include_router(uploads_router)
 api.include_router(salary_router)
 app.include_router(api)

@@ -22,7 +22,7 @@ mise run dev
 - API docs: http://localhost:8000/api/docs
 - Sample accounts: `apps/api/app/seed.py`
 
-Already set up? After pulling changes, run `mise run migrate` and `mise run seed`. Seeding draws the sample clips into `var/media`, which takes about half a minute the first time.
+Already set up? After pulling changes, run `mise run migrate` and `mise run seed`. Seeding adds the finished AI videos from `apps/api/app/feed/ready` to your feed.
 
 ## Structure
 
@@ -39,21 +39,27 @@ Already set up? After pulling changes, run `mise run migrate` and `mise run seed
 
 | Command | What it does |
 |---|---|
-| `mise run dev` | Runs PostgreSQL, the API, the website and the worker |
+| `mise run dev` | Runs PostgreSQL, the API and the website |
 | `mise run check` | Runs every check: lint, types and unit tests |
 | `mise run fix` | Formats the code and fixes simple lint problems |
 | `mise run generate` | Updates the website's API types after a backend change |
 | `mise run migrate` | Applies database migrations |
-| `mise run seed` | Loads sample accounts and clips |
+| `mise run seed` | Loads sample accounts and the finished videos |
 | `mise run produce -- learning "Тема"` | Makes an AI video; see below |
-| `mise run worker` | Runs only the worker, which makes the videos ordered in the studio |
+| `mise run worker` | Runs the worker, which makes AI videos; see below |
 | `mise run down` | Stops PostgreSQL and keeps its data |
 
 `mise tasks` lists the rest.
 
+## Adding videos
+
+Admins and experts upload ready-made videos in the studio at `/studio`. They are published at once. Phone formats are converted automatically.
+
 ## Making an AI video
 
-Admins order videos in the studio, and the worker makes them one at a time, in about 4 minutes each. `mise run dev` starts the worker too. Unlike the API, the worker does not reload by itself: restart it after changing the code.
+**On hold.** Drawing the pictures slows the computer down, so `mise run dev` does not start the worker, and nothing in the app links to the pages. They still work at `/studio/ai` while `mise run worker` is running.
+
+Admins order videos in the studio, and the worker makes them one at a time, in about 4 minutes each. Unlike the API, the worker does not reload by itself: restart it after changing the code.
 
 If the worker or the command below stops in the middle of a video, that video is marked as failed when the worker starts again or begins its next video. Press «Повторить» to continue it.
 

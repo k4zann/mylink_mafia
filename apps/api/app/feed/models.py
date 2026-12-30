@@ -71,6 +71,8 @@ class SubtitleTrack(Base):
 class JobStatus(StrEnum):
     queued = "queued"
     producing = "producing"
+    # Paused between steps: an admin checks the result so far, may change it, and continues.
+    draft = "draft"
     # Finished, but a person must approve it: an admin for Fun, an expert for a safety lesson.
     review = "review"
     published = "published"
@@ -79,10 +81,12 @@ class JobStatus(StrEnum):
 
 
 class JobStep(StrEnum):
+    """In order. The job pauses after `script`, `pictures` and `voice`."""
+
     script = "script"
+    pictures = "pictures"
     translation = "translation"
     voice = "voice"
-    pictures = "pictures"
     assembly = "assembly"
 
 

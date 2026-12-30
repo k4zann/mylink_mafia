@@ -9,6 +9,12 @@ const nextConfig: NextConfig = {
   async rewrites() {
     return [{ source: "/api/:path*", destination: `${API_URL}/api/:path*` }];
   },
+  experimental: {
+    // Uploaded videos are up to 300 MB. A larger body is cut off and never answered.
+    proxyClientMaxBodySize: "310mb",
+    // Converting a phone video can take longer than the default 30 seconds.
+    proxyTimeout: 300_000,
+  },
   turbopack: {
     rules: {
       "*.css": {
