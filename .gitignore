@@ -3,6 +3,8 @@
 .env.*
 !.env.example
 /var/
+# Flutter leftovers from before the app moved to apps/mobile
+/mobile/
 
 # Python
 .venv/
