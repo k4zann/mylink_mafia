@@ -5,7 +5,7 @@ import '../data/demo_data.dart';
 import '../widgets/app_card.dart';
 import 'labeled_value.dart';
 import 'salary.dart';
-import 'salary_store.dart';
+import 'salary_api.dart';
 
 class HistoryCard extends StatelessWidget {
   const HistoryCard({required this.withdrawals, super.key});

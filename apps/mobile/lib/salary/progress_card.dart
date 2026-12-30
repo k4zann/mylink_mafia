@@ -9,6 +9,21 @@ import 'salary_store.dart';
 import 'streak_badge.dart';
 import 'withdraw_sheet.dart';
 
+const _months = [
+  'Январь',
+  'Февраль',
+  'Март',
+  'Апрель',
+  'Май',
+  'Июнь',
+  'Июль',
+  'Август',
+  'Сентябрь',
+  'Октябрь',
+  'Ноябрь',
+  'Декабрь',
+];
+
 class ProgressCard extends StatelessWidget {
   const ProgressCard({required this.store, super.key});
 
@@ -24,7 +39,7 @@ class ProgressCard extends StatelessWidget {
         .fold(0, (sum, d) => sum + month.earnedOn(d, now));
     return AppCard(
       icon: LucideIcons.wallet,
-      title: 'Декабрь',
+      title: _months[now.month - 1],
       subtitle: 'До налогов',
       trailing: StreakBadge(store: store),
       child: Column(
@@ -84,7 +99,7 @@ class ProgressCard extends StatelessWidget {
           ShadButton(
             height: 44,
             leading: const Icon(LucideIcons.banknoteArrowDown, size: 18),
-            enabled: store.available >= 100,
+            enabled: store.canWithdraw,
             onPressed: () => withdraw(context, store),
             child: const Text('Вывести'),
           ),

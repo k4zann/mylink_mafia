@@ -3,13 +3,20 @@ import 'dart:io';
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:mylink_salary/data/demo_data.dart';
 import 'package:mylink_salary/main.dart';
 import 'package:mylink_salary/salary/salary_page.dart';
 import 'package:mylink_salary/salary/salary_store.dart';
 
+import 'fake_server.dart';
+
 void main() {
+  late FakeServer server;
   late SalaryStore store;
+
+  setUp(() {
+    server = FakeServer();
+    store = server.store;
+  });
 
   // The default test font is far wider than Roboto and overflows buttons.
   setUpAll(() {
@@ -23,16 +30,30 @@ void main() {
     return loader.load();
   });
 
-  Future<void> open(WidgetTester tester, {required bool isUnlocked}) async {
+  Future<void> start(WidgetTester tester, {bool isUnlocked = true}) async {
     tester.view.physicalSize = const Size(375, 667);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
-    final now = DateTime(2026, 12, 22, 14, 20);
-    store = SalaryStore(month: demoSalaryStore().month, clock: () => now);
+    await store.load();
     await tester.pumpWidget(
       SalaryApp(store: store, unlock: (_) async => isUnlocked),
     );
+  }
+
+  Future<void> open(WidgetTester tester, {required bool isUnlocked}) async {
+    await start(tester, isUnlocked: isUnlocked);
     await tester.tap(find.text('Открыть по Face ID'));
+    await tester.pumpAndSettle();
+  }
+
+  Future<void> withdrawAll(WidgetTester tester) async {
+    await tester.ensureVisible(find.text('Вывести'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Вывести'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Всё'));
+    await tester.pump();
+    await tester.tap(find.text('Подтвердить'));
     await tester.pumpAndSettle();
   }
 
@@ -69,18 +90,47 @@ void main() {
   testWidgets('withdraws everything to the MyLink card', (tester) async {
     await open(tester, isUnlocked: true);
     final available = store.available;
-    await tester.ensureVisible(find.text('Вывести'));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('Вывести'));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('Всё'));
-    await tester.pump();
-    await tester.tap(find.text('Подтвердить'));
-    await tester.pumpAndSettle();
+    await withdrawAll(tester);
 
-    expect(store.cardBalance, available ~/ 100 * 100);
-    expect(store.available, lessThan(100));
-    expect(() => store.withdraw(100, toMyLinkCard: true), throwsArgumentError);
+    final withdrawn = store.withdrawn;
+    // The amount keeps growing while the test runs, so allow a few seconds of it.
+    expect(
+      withdrawn,
+      inInclusiveRange(available ~/ 100 * 100, available + 2000),
+    );
+    expect(store.card!.balance, withdrawn);
+    expect(find.textContaining('₸ выведено'), findsOneWidget);
     await tester.pumpAndSettle(const Duration(seconds: 6));
+  });
+
+  testWidgets('says so when the server refuses a withdrawal', (tester) async {
+    await open(tester, isUnlocked: true);
+    server.refuseWithAvailable = 0;
+    await withdrawAll(tester);
+    expect(find.text('Сумма больше доступной'), findsOneWidget);
+    expect(store.withdrawn, 0);
+    await tester.pumpAndSettle(const Duration(seconds: 6));
+  });
+
+  testWidgets('adds the card to the wallet', (tester) async {
+    await open(tester, isUnlocked: true);
+    await tester.ensureVisible(find.text('Добавить в Google Pay'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Добавить в Google Pay'));
+    await tester.pumpAndSettle();
+    expect(server.inWallet, isTrue);
+    expect(find.text('Добавлена в Google Pay'), findsOneWidget);
+    await tester.pumpAndSettle(const Duration(seconds: 6));
+  });
+
+  testWidgets('offers a retry when the server is down', (tester) async {
+    server.isDown = true;
+    await start(tester);
+    expect(find.text('Не удалось загрузить'), findsOneWidget);
+
+    server.isDown = false;
+    await tester.tap(find.text('Повторить'));
+    await tester.pumpAndSettle();
+    expect(find.text('Открыть по Face ID'), findsOneWidget);
   });
 }

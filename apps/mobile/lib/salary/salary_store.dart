@@ -1,58 +1,84 @@
+import 'dart:async';
+
 import 'package:flutter/foundation.dart';
 
 import 'salary.dart';
+import 'salary_api.dart';
 
-class Withdrawal {
-  const Withdrawal({
-    required this.amount,
-    required this.toMyLinkCard,
-    required this.at,
-  });
-
-  final int amount;
-  final bool toMyLinkCard;
-  final DateTime at;
-}
-
-/// Screen state. The backend service replaces the mutations.
+/// The last server answer, counted up locally between requests.
 class SalaryStore extends ChangeNotifier {
-  SalaryStore({
-    required this.month,
-    required this.clock,
-    List<Withdrawal> withdrawals = const [],
-  }) : withdrawals = [...withdrawals];
+  SalaryStore(this._api);
 
-  final SalaryMonth month;
-  final DateTime Function() clock;
+  final SalaryApi _api;
+  SalarySnapshot? _snapshot;
+  final _sinceLoad = Stopwatch();
+  int _lastLoad = 0;
+  int _running = 0;
+
+  /// Everything below [isBusy] may be read only once this is true.
+  bool get isLoaded => _snapshot != null;
+
+  /// The data may be behind the server: never loaded, a reload failed, or a change was just sent.
+  bool isStale = true;
+
+  bool get isBusy => _running > 0;
+
+  SalaryMonth get month => _snapshot!.month;
 
   /// Newest first.
-  final List<Withdrawal> withdrawals;
-  bool cardInWallet = false;
+  List<Withdrawal> get withdrawals => _snapshot!.withdrawals;
+  SalaryCardInfo? get card => _snapshot!.card;
 
-  DateTime get now => clock();
+  DateTime get now => _snapshot!.serverTime.add(_sinceLoad.elapsed);
   int get earned => month.earned(now);
   int get withdrawn => withdrawals.fold(0, (sum, w) => sum + w.amount);
   int get available => month.available(now, withdrawn: withdrawn);
-  int get cardBalance => withdrawals
-      .where((w) => w.toMyLinkCard)
-      .fold(0, (sum, w) => sum + w.amount);
   double get progress => earned / month.salary;
+
+  // Not on stale data: a withdrawal without an answer may have gone through.
+  bool get canWithdraw => !isStale && !isBusy && available >= 100;
 
   void tick() => notifyListeners();
 
-  void withdraw(int amount, {required bool toMyLinkCard}) {
-    if (amount <= 0 || amount > available) {
-      throw ArgumentError.value(amount, 'amount', 'must be in 1..$available');
+  Future<void> load() => _track(() async {
+    final load = ++_lastLoad;
+    try {
+      final snapshot = await _api.current();
+      if (load != _lastLoad) return; // a newer request replaced this one
+      _snapshot = snapshot;
+      _sinceLoad
+        ..reset()
+        ..start();
+      isStale = false;
+    } on Exception catch (e) {
+      debugPrint('Salary was not loaded: $e');
+      if (load == _lastLoad) isStale = true;
     }
-    withdrawals.insert(
-      0,
-      Withdrawal(amount: amount, toMyLinkCard: toMyLinkCard, at: now),
-    );
-    notifyListeners();
-  }
+  });
 
-  void addCardToWallet() {
-    cardInWallet = true;
+  Future<void> withdraw(int amount, {required bool toMyLinkCard}) =>
+      _change(() => _api.withdraw(amount, toMyLinkCard: toMyLinkCard));
+
+  Future<void> addCardToWallet() => _change(_api.addCardToWallet);
+
+  /// Sends a change, then reloads whether or not it succeeded.
+  Future<void> _change(Future<void> Function() send) => _track(() async {
+    isStale = true;
+    try {
+      await send();
+    } finally {
+      unawaited(load());
+    }
+  });
+
+  Future<void> _track(Future<void> Function() work) async {
+    _running++;
     notifyListeners();
+    try {
+      await work();
+    } finally {
+      _running--;
+      notifyListeners();
+    }
   }
 }

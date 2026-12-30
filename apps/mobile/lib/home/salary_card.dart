@@ -40,18 +40,24 @@ class _SalaryCardState extends State<SalaryCard> {
   }
 
   @override
-  Widget build(BuildContext context) {
-    final text = ShadTheme.of(context).textTheme;
-    final store = widget.store;
-    return ListenableBuilder(
-      listenable: store,
-      builder: (context, _) => AppCard(
+  Widget build(BuildContext context) => ListenableBuilder(
+    listenable: widget.store,
+    builder: (context, _) {
+      final text = ShadTheme.of(context).textTheme;
+      final store = widget.store;
+      final isLoaded = store.isLoaded;
+      final isFailed = !isLoaded && !store.isBusy;
+      return AppCard(
         icon: LucideIcons.wallet,
         title: 'Зарплата',
-        subtitle: 'Отработано ${(store.progress * 100).floor()}% месяца',
+        subtitle: isLoaded
+            ? 'Отработано ${(store.progress * 100).floor()}% месяца'
+            : isFailed
+            ? 'Не удалось загрузить'
+            : 'Загрузка…',
         hasChevron: true,
-        trailing: StreakBadge(store: store),
-        onTap: _open,
+        trailing: isLoaded ? StreakBadge(store: store) : null,
+        onTap: isLoaded ? _open : null,
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
@@ -66,20 +72,28 @@ class _SalaryCardState extends State<SalaryCard> {
             ),
             const SizedBox(height: 12),
             ShadProgress(
-              value: store.progress,
+              value: isLoaded
+                  ? store.progress
+                  : isFailed
+                  ? 0
+                  : null,
               minHeight: 8,
               semanticsLabel: 'Отработано за месяц',
             ),
             const SizedBox(height: 12),
             ShadButton.secondary(
               height: 44,
-              leading: const Icon(LucideIcons.scanFace, size: 18),
-              onPressed: _open,
-              child: const Text('Открыть по Face ID'),
+              enabled: isLoaded || isFailed,
+              leading: Icon(
+                isFailed ? LucideIcons.refreshCw : LucideIcons.scanFace,
+                size: 18,
+              ),
+              onPressed: isFailed ? store.load : _open,
+              child: Text(isFailed ? 'Повторить' : 'Открыть по Face ID'),
             ),
           ],
         ),
-      ),
-    );
-  }
+      );
+    },
+  );
 }

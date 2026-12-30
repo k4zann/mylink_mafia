@@ -4,6 +4,7 @@ import 'package:shadcn_ui/shadcn_ui.dart';
 import '../data/demo_data.dart';
 import '../theme.dart';
 import 'salary.dart';
+import 'salary_api.dart';
 import 'salary_store.dart';
 
 /// Asks for an amount and a destination, then withdraws.
@@ -12,10 +13,31 @@ Future<void> withdraw(BuildContext context, SalaryStore store) async {
   final choice = await showShadSheet<({int amount, bool toMyLinkCard})>(
     context: context,
     side: ShadSheetSide.bottom,
-    builder: (_) => _WithdrawSheet(maxTenge: store.available ~/ 100),
+    builder: (_) => _WithdrawSheet(
+      maxTenge: store.available ~/ 100,
+      hasMyLinkCard: store.card != null,
+    ),
   );
   if (choice == null) return;
-  store.withdraw(choice.amount, toMyLinkCard: choice.toMyLinkCard);
+  try {
+    await store.withdraw(choice.amount, toMyLinkCard: choice.toMyLinkCard);
+  } on Exception catch (e) {
+    final (title, details) = switch (e) {
+      ApiRefusal(code: 'insufficient_available') => (
+        'Сумма больше доступной',
+        'Ничего не выведено, сумма обновлена',
+      ),
+      ApiRefusal() => ('Вывод отклонён', 'Ничего не выведено'),
+      _ => (
+        'Нет ответа от сервера',
+        'Проверьте историю выводов, прежде чем повторить',
+      ),
+    };
+    toaster.show(
+      ShadToast.destructive(title: Text(title), description: Text(details)),
+    );
+    return;
+  }
   toaster.show(
     ShadToast(
       title: Text('${money(choice.amount)} выведено'),
@@ -29,9 +51,10 @@ Future<void> withdraw(BuildContext context, SalaryStore store) async {
 }
 
 class _WithdrawSheet extends StatefulWidget {
-  const _WithdrawSheet({required this.maxTenge});
+  const _WithdrawSheet({required this.maxTenge, required this.hasMyLinkCard});
 
   final int maxTenge;
+  final bool hasMyLinkCard;
 
   @override
   State<_WithdrawSheet> createState() => _WithdrawSheetState();
@@ -39,7 +62,7 @@ class _WithdrawSheet extends StatefulWidget {
 
 class _WithdrawSheetState extends State<_WithdrawSheet> {
   late final _slider = ShadSliderController(initialValue: widget.maxTenge / 2);
-  bool _toMyLinkCard = true;
+  late bool _toMyLinkCard = widget.hasMyLinkCard;
 
   /// Whole 500 ₸ steps, except that the end of the slider is the full amount.
   int get _tenge {
@@ -106,13 +129,14 @@ class _WithdrawSheetState extends State<_WithdrawSheet> {
               initialValue: _toMyLinkCard,
               spacing: 16,
               onChanged: (value) => setState(() => _toMyLinkCard = value!),
-              items: const [
-                ShadRadio(
-                  value: true,
-                  label: Text('Карта MyLink'),
-                  sublabel: Text('Платить телефоном сразу'),
-                ),
-                ShadRadio(
+              items: [
+                if (widget.hasMyLinkCard)
+                  const ShadRadio(
+                    value: true,
+                    label: Text('Карта MyLink'),
+                    sublabel: Text('Платить телефоном сразу'),
+                  ),
+                const ShadRadio(
                   value: false,
                   label: Text('Карта банка $demoBankCard'),
                   sublabel: Text('Обычный перевод'),
