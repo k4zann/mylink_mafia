@@ -28,7 +28,7 @@ mise run dev
 |---|---|
 | `apps/api` | FastAPI backend. `app/core` is shared (users, sign-in); each slice has its own package, such as `app/feed` |
 | `apps/web` | Next.js website and studio. Slice code is in `src/features` |
-| `apps/mobile` | Placeholder for the Flutter app, with notes for the mobile developer |
+| `apps/mobile` | Flutter app: a salary progress prototype on demo data. Run it with Flutter; see its [README](apps/mobile/README.md) |
 | `docs/specs` | One spec per slice |
 | `infra` | Docker Compose with PostgreSQL |
 
