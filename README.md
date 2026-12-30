@@ -27,6 +27,7 @@ mise run dev
 | Folder | What it is |
 |---|---|
 | `apps/api` | FastAPI backend. `app/core` is shared (users, sign-in); each slice has its own package, such as `app/feed` |
+| `backend` | Standalone salary demo API with its own Docker Compose; see its [README](backend/README.md) |
 | `apps/web` | Next.js website and studio. Slice code is in `src/features` |
 | `apps/mobile` | Flutter app: a salary progress prototype on demo data. Run it with Flutter; see its [README](apps/mobile/README.md) |
 | `docs/specs` | One spec per slice |
