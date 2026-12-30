@@ -1,15 +1,14 @@
 "use client";
 
-import { useSearchParams } from "next/navigation";
+import { ArrowUpRightIcon } from "lucide-react";
+import Link from "next/link";
 import { useState } from "react";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { type City, type Clothing, type Me, useCity, useMe } from "../api";
 import { CityHeader } from "../city-header";
 import { CardSkeleton, GreyPage, LoadError, Panel } from "../home/parts";
 import { Links } from "../links";
 import { CharacterCard } from "./character-card";
 import { withItem } from "./look";
-import { Skills } from "./skills";
 import { StatusSharing } from "./status-sharing";
 import { Wardrobe } from "./wardrobe";
 
@@ -39,8 +38,8 @@ function Content() {
       <Panel className="mx-auto max-w-xl py-14 text-center text-balance sm:py-16">
         <h2 className="text-lg font-semibold">Персонажа пока нет</h2>
         <p className="mt-1 text-sm text-muted-foreground">
-          Он появится, когда вас добавят в команду. Тогда здесь будут ваши
-          навыки, шаги для роста и гардероб.
+          Он появится, когда вас добавят в команду. Тогда здесь будет ваш
+          гардероб.
         </p>
       </Panel>
     );
@@ -62,11 +61,7 @@ function Content() {
   );
 }
 
-const TAB = "rounded-full px-5 data-active:bg-card";
-
 function Growth({ city, me }: { city: City; me: Me }) {
-  // Personal awards link here to show the clothes that they open.
-  const wardrobeFirst = useSearchParams().get("tab") === "wardrobe";
   // An item the character tries on before it is worn or bought.
   const [trying, setTrying] = useState<Clothing | null>(null);
   const { look } = me.person;
@@ -84,34 +79,31 @@ function Growth({ city, me }: { city: City; me: Me }) {
         trying={trying && !trying.owned ? trying.name : null}
       />
       <div className="grid min-w-0 gap-3 md:gap-4">
-        <Panel className="sm:p-7" aria-label="Рост и гардероб">
-          <Tabs
-            defaultValue={wardrobeFirst ? "wardrobe" : "growth"}
-            className="gap-5"
-            onValueChange={() => setTrying(null)}
-          >
-            <div className="flex items-center justify-between gap-3">
-              <TabsList
-                aria-label="Рост и гардероб"
-                className="rounded-full p-1 group-data-horizontal/tabs:h-11"
-              >
-                <TabsTrigger value="growth" className={TAB}>
-                  Рост
-                </TabsTrigger>
-                <TabsTrigger value="wardrobe" className={TAB}>
-                  Гардероб
-                </TabsTrigger>
-              </TabsList>
-              <Links amount={me.links} className="text-base" />
-            </div>
-            <TabsContent value="growth">
-              <Skills skills={me.skills} />
-            </TabsContent>
-            <TabsContent value="wardrobe">
-              <Wardrobe me={me} trying={trying} onTry={setTrying} />
-            </TabsContent>
-          </Tabs>
+        <Panel className="sm:p-7" aria-labelledby="wardrobe">
+          <div className="mb-5 flex items-center justify-between gap-3">
+            <h2 id="wardrobe" className="text-xl font-medium tracking-tight">
+              Гардероб
+            </h2>
+            <Links amount={me.links} className="text-base" />
+          </div>
+          <Wardrobe me={me} trying={trying} onTry={setTrying} />
         </Panel>
+        {/* Skills and their steps gave way to grades, which have a page of their own. */}
+        <Link
+          href="/growth"
+          className="flex items-center justify-between gap-3 rounded-3xl bg-card p-4 font-medium outline-none hover:bg-card/70 focus-visible:ring-3 focus-visible:ring-ring sm:px-7 sm:py-5"
+        >
+          <span>
+            Мой грейд
+            <span className="block text-sm font-normal text-muted-foreground">
+              Задачи для роста и линки за них
+            </span>
+          </span>
+          <ArrowUpRightIcon
+            className="size-5 text-muted-foreground"
+            aria-hidden
+          />
+        </Link>
         <StatusSharing shares={me.shares_status} />
       </div>
     </div>

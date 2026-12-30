@@ -10,7 +10,7 @@ Employees do not know what they must do to reach the next grade, and their growt
 
 **Goal:** an employee sees their grade, the tasks that lead to the next one and the links they earned for them. The links are the same ones [MyCity](my-city.md) uses, so career growth dresses the character and helps the team's building.
 
-Grading is the career track. MyCity's level, skills and steps are its game progress. Neither changes the other.
+Grading is the career track. In the web app it takes the place of MyCity's skills and growth steps, which are no longer shown; MyCity's API, level, score and awards are unchanged.
 
 ## 2. Users
 
@@ -51,7 +51,8 @@ Grading is the career track. MyCity's level, skills and steps are its game progr
 
 - The home page has a card with the grade, the next grade and the bar. It opens the progress page, `/growth`.
 - The page shows the grade, the next grade and the bar: approved required tasks out of all required tasks.
-- It lists required and extra tasks separately, each with its title, description, type, links and status.
+- It follows the look MyCity's «Рост» tab had: the grade on top, then two cards, one for required and one for extra tasks, each with a count and a bar. Choosing a card lists its tasks with title, description, type, links and status.
+- A round button on an open task opens the optional comment and submits it. A submitted task shows «Ждёт подтверждения»; an approved one shows a tick.
 - It shows the links earned from grading so far. The balance itself is MyCity's.
 - At the top grade the bar is replaced by «Максимальный грейд». Extra tasks still appear and still pay.
 - The page follows MyCity's light, rounded look.
@@ -121,7 +122,7 @@ Grading is the career track. MyCity's level, skills and steps are its game progr
 
 ## 7. Not included
 
-- Changes to MyCity's level, skills, steps, score or awards
+- Changes to MyCity's API, level, score or awards. Its skills and steps are only hidden from the web: `/city/growth` shows the character, the wardrobe and a link to `/growth`
 - Mobile screens
 - Per-task or admin-set link amounts
 - Applying a ladder edit to current plans, and reordering grades
