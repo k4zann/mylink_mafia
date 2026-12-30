@@ -1,4 +1,4 @@
-"""Load the starting positions, sample accounts and sample clips. Safe to run again."""
+"""Load the starting positions, sample accounts, demo salary and sample clips. Safe to run again."""
 
 from sqlalchemy import select
 
@@ -6,6 +6,7 @@ from app.core.models import Position, Role, User
 from app.core.security import hash_password
 from app.db import SessionLocal
 from app.feed.seed import seed as seed_feed
+from app.salary.seed import seed_salary
 
 POSITIONS = [  # name, has_physical_risk
     ("Электрик", True),
@@ -56,6 +57,11 @@ def seed() -> None:
                         position=positions[position],
                     )
                 )
+
+        db.flush()
+        employee_id = db.scalar(select(User.id).where(User.email == "employee@example.com"))
+        if employee_id is not None:
+            seed_salary(db, employee_id)
 
 
 if __name__ == "__main__":

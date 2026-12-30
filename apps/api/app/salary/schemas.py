@@ -1,6 +1,5 @@
 from datetime import datetime
 from typing import Annotated
-from uuid import UUID
 
 from pydantic import AfterValidator, BaseModel, ConfigDict, Field
 
@@ -32,7 +31,7 @@ class WithdrawalIn(BaseModel):
 class WithdrawalOut(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 
-    id: UUID
+    id: int
     amount: Tiyn
     destination: Destination
     status: WithdrawalStatus

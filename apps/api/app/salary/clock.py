@@ -11,9 +11,9 @@ _started = monotonic()
 
 
 def now() -> datetime:
-    if settings.demo_now is None:
+    if settings.salary_demo_now is None:
         return datetime.now(UTC)
-    return settings.demo_now.astimezone(UTC) + timedelta(seconds=monotonic() - _started)
+    return settings.salary_demo_now.astimezone(UTC) + timedelta(seconds=monotonic() - _started)
 
 
 def get_clock() -> Callable[[], datetime]:

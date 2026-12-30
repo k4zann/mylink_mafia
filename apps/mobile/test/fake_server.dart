@@ -5,13 +5,14 @@ import 'package:http/testing.dart';
 import 'package:mylink_salary/salary/salary_api.dart';
 import 'package:mylink_salary/salary/salary_store.dart';
 
-/// Answers like `backend/`: two full shifts and a third one that is running, at 14:20.
+/// Answers like `apps/api`: two full shifts and a third one that is running, at 14:20.
 class FakeServer {
   bool isDown = false;
 
   /// Handles the next withdrawal but loses the answer, this many times.
   int lostAnswers = 0;
-  int? refuseWithAvailable;
+  bool refusesWithdrawals = false;
+  int logins = 0;
   bool inWallet = false;
   final withdrawals = <String, Map<String, dynamic>>{};
   final requests = <http.Request>[];
@@ -21,19 +22,20 @@ class FakeServer {
   Future<http.Response> _handle(http.Request request) async {
     requests.add(request);
     if (isDown) throw http.ClientException('offline');
+    if (request.url.path == '/api/auth/login') {
+      return _json(200, {'access_token': 'token-${++logins}'});
+    }
+    if (request.headers['Authorization'] != 'Bearer token-$logins') {
+      return _json(401, {'detail': ''});
+    }
     switch (request.url.path) {
-      case '/api/v1/salary/current':
+      case '/api/salary/current':
         return _json(200, _current);
-      case '/api/v1/salary/card/wallet':
+      case '/api/salary/card/wallet':
         inWallet = true;
         return _json(200, {});
-      case '/api/v1/salary/withdrawals':
-        if (refuseWithAvailable case final available?) {
-          return _json(409, {
-            'code': 'insufficient_available',
-            'available': available,
-          });
-        }
+      case '/api/salary/withdrawals':
+        if (refusesWithdrawals) return _json(409, {'detail': ''});
         final body = withdrawals.putIfAbsent(
           request.headers['Idempotency-Key']!,
           () => {
@@ -47,7 +49,7 @@ class FakeServer {
         }
         return _json(201, body);
     }
-    return _json(404, {'code': 'not_found'});
+    return _json(404, {'detail': ''});
   }
 
   http.Response _json(int status, Object body) =>

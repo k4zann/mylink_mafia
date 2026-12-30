@@ -9,8 +9,9 @@ const demoCheckIn = '08:57';
 const demoSchedule = 'График с 09:00 до 18:00';
 const demoBankCard = '•• 4821';
 
-/// The employee that `backend/app/seed.py` creates.
-const demoEmployeeId = '00000000-0000-4000-8000-000000000001';
+/// A sample account from `apps/api/app/seed.py`, used until the app has a login screen.
+const demoEmail = 'employee@example.com';
+const demoPassword = 'employee-dev-only';
 
 const demoNews = [
   (LucideIcons.gift, 'График работы в праздники', 'Объявления', '21 дек'),

@@ -2,16 +2,14 @@
 
 Flutter app for the gamification case: an employee watches the salary grow during the shift, withdraws part of it before payday, and keeps it on a card for phone payments.
 
-The salary comes from the demo service in [`backend/`](../../backend/README.md). All data is made up: no real money moves and no real card is issued.
+The salary comes from the salary slice of [`apps/api`](../api/README.md). All data is made up: no real money moves and no real card is issued.
 
 ## Run
 
-Needs Docker and Flutter 3.47.2 (`.fvmrc`).
-
-Start the backend, from `backend/`:
+Needs Flutter 3.47.2 (`.fvmrc`) and the backend. From the repository root, run `mise run setup` once. If you set the project up before the salary slice was added, run `mise run migrate` and `mise run seed` instead. Then:
 
 ```bash
-docker compose up --build --wait
+mise run dev
 ```
 
 Then the app, from this folder:
@@ -61,9 +59,9 @@ The backend's demo clock starts at 14:20 on 22 December 2026 and then runs in re
 
 ## Connecting to the backend
 
-- **Addresses:** Chrome uses the page's own origin, forwarded to port 8001. The iOS Simulator uses `localhost:8001` and the Android emulator `10.0.2.2:8001`. For anything else, pass `--dart-define=API_URL=http://host:port`.
-- **Employee:** the app sends the demo employee's id in the `MY-EMPLOYEE` header. This stands in for sign-in and is not secure: in production the gateway sets the header after it authenticates the user.
+- **Addresses:** Chrome uses the page's own origin, forwarded to port 8000. The iOS Simulator uses `localhost:8000` and the Android emulator `10.0.2.2:8000`. For anything else, pass `--dart-define=API_URL=http://host:port`.
+- **Sign-in:** there is no login screen yet, so the app signs in by itself as the sample employee in `lib/data/demo_data.dart` and sends the session token with every request. It signs in again if the session ends.
 - **Counter:** the app loads the shifts and the server time, then counts up on its own. It loads again after every change and when you return to the app.
 - **Withdrawals:** the server decides what is available. If an answer is lost, the app retries once with the same `Idempotency-Key`, so it cannot pay twice. If there is still no answer, withdrawing stays off until the data loads again.
 
-The API is described in [`backend/README.md`](../../backend/README.md) and at http://localhost:8001/docs.
+The rules are in [`docs/specs/salary.md`](../../docs/specs/salary.md), and the API docs at http://localhost:8000/api/docs.

@@ -31,15 +31,15 @@ typedef SalarySnapshot = ({
 
 /// The server understood the request and refused it, so nothing changed.
 class ApiRefusal implements Exception {
-  const ApiRefusal(this.code);
+  const ApiRefusal(this.status);
 
-  final String? code;
+  final int status;
 
   @override
-  String toString() => 'ApiRefusal($code)';
+  String toString() => 'ApiRefusal($status)';
 }
 
-/// The salary service in `backend/`. Anything thrown except [ApiRefusal] means
+/// The salary slice of `apps/api`. Anything thrown except [ApiRefusal] means
 /// the outcome is unknown.
 class SalaryApi {
   SalaryApi(this._client);
@@ -53,18 +53,18 @@ class SalaryApi {
   static final _base = switch (_apiUrl) {
     '' when kIsWeb => Uri.base,
     '' when defaultTargetPlatform == TargetPlatform.android => Uri.parse(
-      'http://10.0.2.2:8001',
+      'http://10.0.2.2:8000',
     ),
-    '' => Uri.parse('http://localhost:8001'),
+    '' => Uri.parse('http://localhost:8000'),
     _ => Uri.parse(_apiUrl),
   };
 
-  // In production the gateway sets this header after sign-in, not the app.
-  static const _headers = {'MY-EMPLOYEE': demoEmployeeId};
+  /// Shared, so requests sent together sign in once.
+  Future<String>? _token;
 
   Future<SalarySnapshot> current() async => _snapshot(
-    _read(
-      await _client.get(_url('current'), headers: _headers).timeout(_timeout),
+    await _signedIn(
+      (headers) => _client.get(_url('salary/current'), headers: headers),
     ),
   );
 
@@ -76,7 +76,7 @@ class SalaryApi {
         random.nextInt(256).toRadixString(16).padLeft(2, '0'),
     ].join();
     Future<void> send() => _post(
-      'withdrawals',
+      'salary/withdrawals',
       headers: {'Idempotency-Key': key, 'Content-Type': 'application/json'},
       body: jsonEncode({
         'amount': amount,
@@ -92,26 +92,61 @@ class SalaryApi {
     }
   }
 
-  Future<void> addCardToWallet() => _post('card/wallet');
+  Future<void> addCardToWallet() => _post('salary/card/wallet');
 
   Future<void> _post(
     String path, {
     Map<String, String> headers = const {},
     String? body,
-  }) async => _read(
-    await _client
-        .post(_url(path), headers: {..._headers, ...headers}, body: body)
-        .timeout(_timeout),
+  }) => _signedIn(
+    (auth) =>
+        _client.post(_url(path), headers: {...auth, ...headers}, body: body),
   );
 
-  Uri _url(String path) => _base.resolve('/api/v1/salary/$path');
+  /// Signs in when needed, and once more if the session has ended.
+  Future<Map<String, dynamic>> _signedIn(
+    Future<http.Response> Function(Map<String, String> headers) send,
+  ) async {
+    Future<Map<String, dynamic>> attempt() async {
+      final token = await (_token ??= _signIn());
+      final headers = {'Authorization': 'Bearer $token'};
+      return _read(await send(headers).timeout(_timeout));
+    }
+
+    try {
+      return await attempt();
+    } on ApiRefusal catch (e) {
+      if (e.status != 401) rethrow;
+      _token = null;
+      return attempt();
+    }
+  }
+
+  Future<String> _signIn() async {
+    try {
+      final response = await _client
+          .post(
+            _url('auth/login'),
+            headers: {'Content-Type': 'application/json'},
+            body: jsonEncode({'email': demoEmail, 'password': demoPassword}),
+          )
+          .timeout(_timeout);
+      return _read(response)['access_token'] as String;
+    } on Exception {
+      _token = null;
+      rethrow;
+    }
+  }
+
+  Uri _url(String path) => _base.resolve('/api/$path');
 }
 
 Map<String, dynamic> _read(http.Response response) {
   final status = response.statusCode;
   if (status >= 500) throw http.ClientException('Server error $status');
+  // Decoded before the status check: a proxy's HTML page is not a refusal.
   final body = jsonDecode(response.body) as Map<String, dynamic>;
-  if (status >= 400) throw ApiRefusal(body['code'] as String?);
+  if (status >= 400) throw ApiRefusal(status);
   return body;
 }
 

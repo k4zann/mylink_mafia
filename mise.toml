@@ -6,14 +6,13 @@ gitleaks = "8"
 
 [vars]
 compose = "docker compose -f infra/compose.yaml"
-compose_salary = "docker compose -f backend/compose.yaml"
 
 # --- Run the app ---
 
 [tasks.setup]
 description = "First run: install everything, create the database, load sample accounts and clips"
 run = [
-  { tasks = ["install:api", "install:web", "install:backend", "up"] },
+  { tasks = ["install:api", "install:web", "up"] },
   { task = "migrate" },
   { task = "seed" },
   "mise generate git-pre-commit --write --task=pre-commit",
@@ -28,11 +27,6 @@ run = "uv sync"
 hide = true
 dir = "apps/web"
 run = "pnpm install"
-
-[tasks."install:backend"]
-hide = true
-dir = "backend"
-run = "uv sync"
 
 [tasks.dev]
 description = "Run PostgreSQL, the API (:8000) and the website (:3000)"
@@ -64,14 +58,6 @@ run = "{{vars.compose}} up -d --wait"
 description = "Stop PostgreSQL and keep its data"
 run = "{{vars.compose}} down"
 
-[tasks.salary]
-description = "Run the salary demo API (:8001) that the mobile app uses"
-run = "{{vars.compose_salary}} up --build --wait"
-
-[tasks."salary:down"]
-description = "Stop the salary demo API and keep its data"
-run = "{{vars.compose_salary}} down"
-
 [tasks.migrate]
 description = "Apply database migrations"
 dir = "apps/api"
@@ -90,7 +76,7 @@ depends = ["lint", "typecheck", "test"]
 
 [tasks.fix]
 description = "Format the code and fix simple lint problems"
-depends = ["fix:api", "fix:web", "fix:backend"]
+depends = ["fix:api", "fix:web"]
 
 [tasks."fix:api"]
 hide = true
@@ -101,11 +87,6 @@ run = ["uv run ruff check --fix", "uv run ruff format"]
 hide = true
 dir = "apps/web"
 run = "pnpm exec biome check --write"
-
-[tasks."fix:backend"]
-hide = true
-dir = "backend"
-run = ["uv run ruff check --fix", "uv run ruff format"]
 
 [tasks.lint]
 description = "Check code style and common mistakes"
@@ -121,11 +102,6 @@ hide = true
 dir = "apps/web"
 run = "pnpm exec biome check --error-on-warnings"
 
-[tasks."lint:backend"]
-hide = true
-dir = "backend"
-run = ["uv run ruff check", "uv run ruff format --check"]
-
 [tasks.typecheck]
 description = "Check types"
 depends = ["typecheck:*"]
@@ -139,11 +115,6 @@ run = "uv run ty check"
 hide = true
 dir = "apps/web"
 run = "pnpm exec tsc --noEmit"
-
-[tasks."typecheck:backend"]
-hide = true
-dir = "backend"
-run = "uv run ty check"
 
 [tasks.test]
 description = "Run unit tests"
@@ -159,10 +130,6 @@ run = "uv run pytest -q"
 description = "Run website tests"
 dir = "apps/web"
 run = "pnpm exec vitest run"
-
-[tasks."test:backend"]
-description = "Run salary API tests; needs Docker"
-run = ["{{vars.compose_salary}} up -d --wait db", "cd backend && uv run pytest -q"]
 
 [tasks.generate]
 description = "Update the website's API types after a backend change"

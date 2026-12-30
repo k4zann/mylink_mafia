@@ -268,10 +268,111 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/salary/current": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Current Salary */
+        get: operations["currentSalary"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/salary/withdrawals": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Withdraw
+         * @description Repeating a key with the same body returns the first withdrawal and takes nothing more.
+         */
+        post: operations["withdrawSalary"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/salary/card/wallet": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Add Card To Wallet
+         * @description Simulation: only sets `in_wallet`. No card is issued and no wallet provider is called.
+         */
+        post: operations["addSalaryCardToWallet"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        /** CardOut */
+        CardOut: {
+            /** Last4 */
+            last4: string;
+            /**
+             * Balance
+             * @description Tiyn, 1 KZT = 100 tiyn
+             */
+            balance: number;
+            /** In Wallet */
+            in_wallet: boolean;
+        };
+        /** DayOut */
+        DayOut: {
+            /**
+             * Start
+             * Format: date-time
+             */
+            start: string;
+            /**
+             * End
+             * Format: date-time
+             */
+            end: string;
+            /**
+             * Break Start
+             * Format: date-time
+             */
+            break_start: string;
+            /**
+             * Break End
+             * Format: date-time
+             */
+            break_end: string;
+            /** Check In */
+            check_in: string | null;
+            /** Check Out */
+            check_out: string | null;
+        };
+        /**
+         * Destination
+         * @enum {string}
+         */
+        Destination: "mylink_card" | "bank_card";
         /** ErrorResponse */
         ErrorResponse: {
             /** Detail */
@@ -335,6 +436,55 @@ export interface components {
          * @enum {string}
          */
         Role: "employee" | "expert" | "admin";
+        /** SalaryOut */
+        SalaryOut: {
+            /**
+             * Server Time
+             * Format: date-time
+             */
+            server_time: string;
+            /**
+             * Month
+             * @example 2026-12
+             */
+            month: string;
+            /**
+             * Salary
+             * @description Tiyn, 1 KZT = 100 tiyn
+             */
+            salary: number;
+            /** Advance Percent */
+            advance_percent: number;
+            /** Planned Seconds */
+            planned_seconds: number;
+            /** Worked Seconds */
+            worked_seconds: number;
+            /**
+             * Earned
+             * @description Tiyn, 1 KZT = 100 tiyn
+             */
+            earned: number;
+            /**
+             * Withdrawn
+             * @description This month, in tiyn
+             */
+            withdrawn: number;
+            /**
+             * Available
+             * @description Tiyn, 1 KZT = 100 tiyn
+             */
+            available: number;
+            /** Streak */
+            streak: number;
+            /** Days */
+            days: components["schemas"]["DayOut"][];
+            /**
+             * Withdrawals
+             * @description This month, newest first
+             */
+            withdrawals: components["schemas"]["WithdrawalOut"][];
+            card: components["schemas"]["CardOut"] | null;
+        };
         /**
          * Section
          * @enum {string}
@@ -417,6 +567,37 @@ export interface components {
             /** Watched */
             watched: boolean;
         };
+        /** WithdrawalIn */
+        WithdrawalIn: {
+            /**
+             * Amount
+             * @description Tiyn, 1 KZT = 100 tiyn
+             */
+            amount: number;
+            destination: components["schemas"]["Destination"];
+        };
+        /** WithdrawalOut */
+        WithdrawalOut: {
+            /** Id */
+            id: number;
+            /**
+             * Amount
+             * @description Tiyn, 1 KZT = 100 tiyn
+             */
+            amount: number;
+            destination: components["schemas"]["Destination"];
+            status: components["schemas"]["WithdrawalStatus"];
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+        };
+        /**
+         * WithdrawalStatus
+         * @enum {string}
+         */
+        WithdrawalStatus: "completed";
     };
     responses: never;
     parameters: never;
@@ -990,6 +1171,144 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    currentSalary: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SalaryOut"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    withdrawSalary: {
+        parameters: {
+            query?: never;
+            header: {
+                "idempotency-key": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["WithdrawalIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WithdrawalOut"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unprocessable Content */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    addSalaryCardToWallet: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CardOut"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
         };

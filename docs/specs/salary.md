@@ -56,12 +56,13 @@ The demo employee has a salary of 450 000 KZT and an advance percent of 50.
 
 ## 4. How it is built
 
-- **Service:** `backend/`, separate from `apps/api` on purpose. It has its own database and takes the employee id from a header set by a gateway, so that it can later move behind an existing one. Endpoints and errors are in [its README](../../backend/README.md).
+- **API:** the slice `apps/api/app/salary`, under `/api/salary`. It uses the shared sign-in, and a user sees only their own data. Every withdrawal needs an `Idempotency-Key` header.
+- **Clock:** starts at 14:20 on 22 December 2026 when the API starts, then runs in real time, because the demo data covers only that month. An empty `MYLINK_SALARY_DEMO_NOW` selects the real clock.
 - **App:** `apps/mobile` loads the shifts and the server time, then counts up on its own. It loads again after every change.
 - **Shifts** are read in one function, so a real timesheet service can replace the demo data.
 
 ## 5. Not included
 
 - Taxes, KPI, overtime, approvals and an admin panel
-- Sign-in: the app sends the demo employee's id, which is not secure
+- A login screen in the mobile app: it signs in as the sample employee
 - Real payments, card issuing and wallet providers

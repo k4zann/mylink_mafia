@@ -1,6 +1,5 @@
 from datetime import datetime
 from enum import StrEnum
-from uuid import UUID, uuid7
 
 from sqlalchemy import (
     BigInteger,
@@ -29,22 +28,24 @@ def _enum(enum: type[StrEnum], name: str) -> Enum:
     return Enum(enum, name=name, native_enum=False, create_constraint=True, length=20)
 
 
-class Employee(Base):
-    __tablename__ = "employees"
+class SalaryProfile(Base):
+    """What a user earns. Users without one have no salary screen data."""
+
+    __tablename__ = "salary_profiles"
     __table_args__ = (
         CheckConstraint("salary > 0", name="salary_positive"),
         CheckConstraint("advance_percent BETWEEN 0 AND 100", name="advance_percent_range"),
     )
 
-    id: Mapped[UUID] = mapped_column(primary_key=True)
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id"), primary_key=True)
     salary: Mapped[int] = mapped_column(BigInteger)
     advance_percent: Mapped[int]
 
 
 class ShiftRow(Base):
-    __tablename__ = "shifts"
+    __tablename__ = "salary_shifts"
     __table_args__ = (
-        UniqueConstraint("employee_id", "start"),
+        UniqueConstraint("user_id", "start"),
         CheckConstraint(
             '"start" <= break_start AND break_start <= break_end AND break_end <= "end"',
             name="break_inside_shift",
@@ -57,8 +58,8 @@ class ShiftRow(Base):
         ),
     )
 
-    id: Mapped[UUID] = mapped_column(primary_key=True, default=uuid7)
-    employee_id: Mapped[UUID] = mapped_column(ForeignKey("employees.id"))
+    id: Mapped[int] = mapped_column(primary_key=True)
+    user_id: Mapped[int] = mapped_column(ForeignKey("salary_profiles.user_id"))
     start: Mapped[datetime] = mapped_column(DateTime(timezone=True))
     end: Mapped[datetime] = mapped_column(DateTime(timezone=True))
     break_start: Mapped[datetime] = mapped_column(DateTime(timezone=True))
@@ -68,14 +69,14 @@ class ShiftRow(Base):
 
 
 class Withdrawal(Base):
-    __tablename__ = "withdrawals"
+    __tablename__ = "salary_withdrawals"
     __table_args__ = (
-        UniqueConstraint("employee_id", "idempotency_key"),
+        UniqueConstraint("user_id", "idempotency_key"),
         CheckConstraint("amount > 0", name="amount_positive"),
     )
 
-    id: Mapped[UUID] = mapped_column(primary_key=True, default=uuid7)
-    employee_id: Mapped[UUID] = mapped_column(ForeignKey("employees.id"))
+    id: Mapped[int] = mapped_column(primary_key=True)
+    user_id: Mapped[int] = mapped_column(ForeignKey("salary_profiles.user_id"))
     idempotency_key: Mapped[str] = mapped_column(String(255))
     amount: Mapped[int] = mapped_column(BigInteger)
     destination: Mapped[Destination] = mapped_column(_enum(Destination, "destination"))
@@ -86,9 +87,9 @@ class Withdrawal(Base):
 class Card(Base):
     """A virtual card. Its balance is the sum of withdrawals to it, so it is not stored."""
 
-    __tablename__ = "cards"
+    __tablename__ = "salary_cards"
     __table_args__ = (CheckConstraint("last4 ~ '^[0-9]{4}$'", name="last4_digits"),)
 
-    employee_id: Mapped[UUID] = mapped_column(ForeignKey("employees.id"), primary_key=True)
+    user_id: Mapped[int] = mapped_column(ForeignKey("salary_profiles.user_id"), primary_key=True)
     last4: Mapped[str] = mapped_column(String(4))
     in_wallet: Mapped[bool] = mapped_column(default=False)
