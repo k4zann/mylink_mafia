@@ -1,0 +1,40 @@
+from fastapi import APIRouter, FastAPI, Request
+from fastapi.exceptions import RequestValidationError
+from fastapi.responses import JSONResponse
+from pydantic import BaseModel
+
+from app.core import auth, positions, users
+from app.feed.router import router as feed_router
+
+app = FastAPI(
+    title="MyLink API",
+    version="0.1.0",
+    docs_url="/api/docs",
+    redoc_url=None,
+    openapi_url="/api/openapi.json",
+)
+
+
+@app.exception_handler(RequestValidationError)
+def invalid_request(request: Request, exc: RequestValidationError) -> JSONResponse:
+    # FastAPI's default detail is a list; clients expect the same string as in other errors.
+    return JSONResponse({"detail": "Проверьте введённые данные"}, status_code=422)
+
+
+class Health(BaseModel):
+    status: str
+
+
+api = APIRouter(prefix="/api")
+
+
+@api.get("/health", operation_id="health", tags=["health"])
+def health() -> Health:
+    return Health(status="ok")
+
+
+api.include_router(auth.router)
+api.include_router(positions.router)
+api.include_router(users.router)
+api.include_router(feed_router)
+app.include_router(api)

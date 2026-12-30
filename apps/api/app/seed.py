@@ -1,0 +1,49 @@
+"""Load the starting positions and sample accounts. Safe to run again."""
+
+from sqlalchemy import select
+
+from app.core.models import Position, Role, User
+from app.core.security import hash_password
+from app.db import SessionLocal
+
+POSITIONS = [  # name, has_physical_risk
+    ("Электрик", True),
+    ("Консультант по продаже автомобилей", False),
+    ("Работник склада", True),
+    ("Фронтенд-разработчик", False),
+    ("Новый сотрудник", False),
+]
+
+# Sample accounts for local development only.
+USERS = [  # email, password, name, role, position
+    ("employee@example.com", "employee-dev-only", "Тестовый Сотрудник", Role.employee, "Работник склада"),
+    ("expert@example.com", "expert-dev-only", "Тестовый Эксперт", Role.expert, "Электрик"),
+    ("admin@example.com", "admin-dev-only", "Тестовый Администратор", Role.admin, "Фронтенд-разработчик"),
+]
+
+
+def seed() -> None:
+    with SessionLocal.begin() as db:
+        positions = {position.name: position for position in db.scalars(select(Position))}
+        for name, has_physical_risk in POSITIONS:
+            if name not in positions:
+                positions[name] = Position(name=name, has_physical_risk=has_physical_risk)
+                db.add(positions[name])
+                db.flush()  # keeps ids in the order above
+
+        emails = set(db.scalars(select(User.email)))
+        for email, password, name, role, position in USERS:
+            if email not in emails:
+                db.add(
+                    User(
+                        email=email,
+                        password_hash=hash_password(password),
+                        name=name,
+                        role=role,
+                        position=positions[position],
+                    )
+                )
+
+
+if __name__ == "__main__":
+    seed()

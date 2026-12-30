@@ -1,0 +1,17 @@
+from alembic import context
+
+import app.core.models  # noqa: F401  registers the tables on Base.metadata
+from app.db import Base, engine
+
+
+def include_name(name: str | None, type_: str, parent_names: dict) -> bool:
+    # Procrastinate's tables have no models; without this, autogenerate would drop them.
+    return not (type_ == "table" and name and name.startswith("procrastinate_"))
+
+
+with engine.connect() as connection:
+    context.configure(
+        connection=connection, target_metadata=Base.metadata, include_name=include_name
+    )
+    with context.begin_transaction():
+        context.run_migrations()
