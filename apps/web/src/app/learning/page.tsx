@@ -8,7 +8,7 @@ export const metadata: Metadata = { title: "Обучение" };
 export default async function LearningPage() {
   const user = await requireUser("/learning");
   return (
-    <FeedShell user={user} section="learning">
+    <FeedShell user={user}>
       <LearningFeed />
     </FeedShell>
   );

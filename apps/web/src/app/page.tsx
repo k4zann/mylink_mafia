@@ -5,7 +5,7 @@ import { FunFeed } from "@/features/feed/fun-feed";
 export default async function FunPage() {
   const user = await requireUser();
   return (
-    <FeedShell user={user} section="fun">
+    <FeedShell user={user}>
       <FunFeed />
     </FeedShell>
   );
