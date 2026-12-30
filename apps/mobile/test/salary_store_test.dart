@@ -1,14 +1,18 @@
+import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:mylink_salary/salary/salary_api.dart';
+import 'package:mylink_salary/api/session.dart';
 
 import 'fake_server.dart';
 
 void main() {
   late FakeServer server;
-  setUp(() => server = FakeServer());
+  setUp(() {
+    FlutterSecureStorage.setMockInitialValues({});
+    server = FakeServer();
+  });
 
   test('reads the server answer in Almaty time on any device', () async {
-    final store = server.store;
+    final store = await server.signedInStore();
     await store.load();
     expect((store.now.day, store.now.hour, store.now.minute), (3, 14, 20));
     expect(store.month.days.first.start.hour, 9);
@@ -18,7 +22,7 @@ void main() {
   });
 
   test('a lost answer is retried with the same key and pays once', () async {
-    final store = server.store;
+    final store = await server.signedInStore();
     await store.load();
     server.lostAnswers = 1;
     await store.withdraw(100000, toMyLinkCard: true);
@@ -30,7 +34,7 @@ void main() {
   });
 
   test('without any answer, withdrawing waits for a reload', () async {
-    final store = server.store;
+    final store = await server.signedInStore();
     await store.load();
     server.isDown = true;
     await expectLater(
@@ -45,18 +49,8 @@ void main() {
     expect((store.isStale, store.canWithdraw), (false, true));
   });
 
-  test('signs in once, and again when the session ends', () async {
-    final store = server.store;
-    await Future.wait([store.load(), store.load()]);
-    expect((store.isStale, server.logins), (false, 1));
-
-    server.logins = 5; // the old token stops working
-    await store.load();
-    expect((store.isStale, server.logins), (false, 6));
-  });
-
   test('two separate withdrawals use different keys', () async {
-    final store = server.store;
+    final store = await server.signedInStore();
     await store.load();
     await store.withdraw(100, toMyLinkCard: false);
     await store.withdraw(100, toMyLinkCard: false);
@@ -66,7 +60,7 @@ void main() {
   });
 
   test('a refusal is not retried', () async {
-    final store = server.store;
+    final store = await server.signedInStore();
     await store.load();
     server.refusesWithdrawals = true;
     await expectLater(

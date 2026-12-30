@@ -7,13 +7,17 @@ import 'salary_api.dart';
 
 /// The last server answer, counted up locally between requests.
 class SalaryStore extends ChangeNotifier {
-  SalaryStore(this._api);
+  SalaryStore(this._api, {required this.cardholder});
 
   final SalaryApi _api;
+
+  /// The name on the MyLink card.
+  final String cardholder;
   SalarySnapshot? _snapshot;
   final _sinceLoad = Stopwatch();
   int _lastLoad = 0;
   int _running = 0;
+  bool _isDisposed = false;
 
   /// Everything below [isBusy] may be read only once this is true.
   bool get isLoaded => _snapshot != null;
@@ -39,6 +43,18 @@ class SalaryStore extends ChangeNotifier {
   bool get canWithdraw => !isStale && !isBusy && available >= 100;
 
   void tick() => notifyListeners();
+
+  @override
+  void dispose() {
+    _isDisposed = true;
+    super.dispose();
+  }
+
+  // Answers may still arrive after the user has signed out.
+  @override
+  void notifyListeners() {
+    if (!_isDisposed) super.notifyListeners();
+  }
 
   Future<void> load() => _track(() async {
     final load = ++_lastLoad;

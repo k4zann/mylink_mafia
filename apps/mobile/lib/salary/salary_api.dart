@@ -1,10 +1,6 @@
-import 'dart:convert';
 import 'dart:math';
 
-import 'package:flutter/foundation.dart';
-import 'package:http/http.dart' as http;
-
-import '../data/demo_data.dart';
+import '../api/session.dart';
 import 'salary.dart';
 
 class Withdrawal {
@@ -29,44 +25,14 @@ typedef SalarySnapshot = ({
   SalaryCardInfo? card,
 });
 
-/// The server understood the request and refused it, so nothing changed.
-class ApiRefusal implements Exception {
-  const ApiRefusal(this.status);
-
-  final int status;
-
-  @override
-  String toString() => 'ApiRefusal($status)';
-}
-
-/// The salary slice of `apps/api`. Anything thrown except [ApiRefusal] means
-/// the outcome is unknown.
+/// The salary slice of `apps/api`.
 class SalaryApi {
-  SalaryApi(this._client);
+  SalaryApi(this._session);
 
-  final http.Client _client;
+  final Session _session;
 
-  static const _timeout = Duration(seconds: 10);
-  static const _apiUrl = String.fromEnvironment('API_URL');
-
-  /// In a browser the API is on the page's own origin; see `web_dev_config.yaml`.
-  static final _base = switch (_apiUrl) {
-    '' when kIsWeb => Uri.base,
-    '' when defaultTargetPlatform == TargetPlatform.android => Uri.parse(
-      'http://10.0.2.2:8000',
-    ),
-    '' => Uri.parse('http://localhost:8000'),
-    _ => Uri.parse(_apiUrl),
-  };
-
-  /// Shared, so requests sent together sign in once.
-  Future<String>? _token;
-
-  Future<SalarySnapshot> current() async => _snapshot(
-    await _signedIn(
-      (headers) => _client.get(_url('salary/current'), headers: headers),
-    ),
-  );
+  Future<SalarySnapshot> current() async =>
+      _snapshot(await _session.get('salary/current') as Map<String, dynamic>);
 
   /// Retries once with the same key, so a lost answer cannot pay twice.
   Future<void> withdraw(int amount, {required bool toMyLinkCard}) async {
@@ -75,13 +41,13 @@ class SalaryApi {
       for (var i = 0; i < 16; i++)
         random.nextInt(256).toRadixString(16).padLeft(2, '0'),
     ].join();
-    Future<void> send() => _post(
+    Future<void> send() => _session.post(
       'salary/withdrawals',
-      headers: {'Idempotency-Key': key, 'Content-Type': 'application/json'},
-      body: jsonEncode({
+      headers: {'Idempotency-Key': key},
+      body: {
         'amount': amount,
         'destination': toMyLinkCard ? 'mylink_card' : 'bank_card',
-      }),
+      },
     );
     try {
       await send();
@@ -92,62 +58,7 @@ class SalaryApi {
     }
   }
 
-  Future<void> addCardToWallet() => _post('salary/card/wallet');
-
-  Future<void> _post(
-    String path, {
-    Map<String, String> headers = const {},
-    String? body,
-  }) => _signedIn(
-    (auth) =>
-        _client.post(_url(path), headers: {...auth, ...headers}, body: body),
-  );
-
-  /// Signs in when needed, and once more if the session has ended.
-  Future<Map<String, dynamic>> _signedIn(
-    Future<http.Response> Function(Map<String, String> headers) send,
-  ) async {
-    Future<Map<String, dynamic>> attempt() async {
-      final token = await (_token ??= _signIn());
-      final headers = {'Authorization': 'Bearer $token'};
-      return _read(await send(headers).timeout(_timeout));
-    }
-
-    try {
-      return await attempt();
-    } on ApiRefusal catch (e) {
-      if (e.status != 401) rethrow;
-      _token = null;
-      return attempt();
-    }
-  }
-
-  Future<String> _signIn() async {
-    try {
-      final response = await _client
-          .post(
-            _url('auth/login'),
-            headers: {'Content-Type': 'application/json'},
-            body: jsonEncode({'email': demoEmail, 'password': demoPassword}),
-          )
-          .timeout(_timeout);
-      return _read(response)['access_token'] as String;
-    } on Exception {
-      _token = null;
-      rethrow;
-    }
-  }
-
-  Uri _url(String path) => _base.resolve('/api/$path');
-}
-
-Map<String, dynamic> _read(http.Response response) {
-  final status = response.statusCode;
-  if (status >= 500) throw http.ClientException('Server error $status');
-  // Decoded before the status check: a proxy's HTML page is not a refusal.
-  final body = jsonDecode(response.body) as Map<String, dynamic>;
-  if (status >= 400) throw ApiRefusal(status);
-  return body;
+  Future<void> addCardToWallet() => _session.post('salary/card/wallet');
 }
 
 SalarySnapshot _snapshot(Map<String, dynamic> json) => (

@@ -30,7 +30,9 @@ flutter analyze && flutter test
 
 ## What works
 
-- **Home:** the salary card shows progress but no amount. The blurred digits are fixed, so the real sum never reaches this screen. All other cards and the tab bar are hardcoded.
+- **Sign-in and registration:** by email, in the look of MyLink Team. An admin resets forgotten passwords.
+- **Profile:** name, position, email and sign-out.
+- **Home:** the salary card shows progress but no amount. The blurred digits are fixed, so the real sum never reaches this screen. All other cards are hardcoded, and only the home and profile tabs open.
 - **Unlock:** tapping the card asks for Face ID or a fingerprint, with the device passcode as the fallback. In a browser the scan is simulated and always succeeds.
 - **Salary:** progress, withdrawal, card, month goals, shift marks, history. Leaving the app closes this screen, so it has to be unlocked again.
 
@@ -41,7 +43,8 @@ In the iOS Simulator, turn on **Features → Face ID → Enrolled**, then use **
 | Path | What |
 | --- | --- |
 | `lib/data/demo_data.dart` | Made-up values that the backend does not provide |
-| `lib/salary/salary_api.dart` | Requests to the backend |
+| `lib/api/session.dart` | Who is signed in, and every request to the backend |
+| `lib/auth/`, `lib/profile/` | Sign-in and registration; profile and sign-out |
 | `web_dev_config.yaml` | Forwards `/api` to the backend when running in Chrome |
 | `lib/theme.dart` | Colours and text styles |
 | `lib/home/` | Tab bar, home and its cards |
@@ -60,7 +63,8 @@ The backend's demo clock starts at 14:20 on 22 December 2026 and then runs in re
 ## Connecting to the backend
 
 - **Addresses:** Chrome uses the page's own origin, forwarded to port 8000. The iOS Simulator uses `localhost:8000` and the Android emulator `10.0.2.2:8000`. For anything else, pass `--dart-define=API_URL=http://host:port`.
-- **Sign-in:** there is no login screen yet, so the app signs in by itself as the sample employee in `lib/data/demo_data.dart` and sends the session token with every request. It signs in again if the session ends.
+- **Sign-in:** sample accounts are in `apps/api/app/seed.py`. A phone keeps the session token in the Keychain or Keystore and sends it with every request; a browser uses the backend's HTTP-only cookie instead. When the session ends, the app returns to the sign-in screen.
+- **Shared cookie:** a browser shares cookies between all ports of `localhost`, so signing in or out in the app in Chrome does the same on the website.
 - **Counter:** the app loads the shifts and the server time, then counts up on its own. It loads again after every change and when you return to the app.
 - **Withdrawals:** the server decides what is available. If an answer is lost, the app retries once with the same `Idempotency-Key`, so it cannot pay twice. If there is still no answer, withdrawing stays off until the data loads again.
 

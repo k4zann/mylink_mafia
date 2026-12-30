@@ -1,10 +1,10 @@
 import 'package:flutter/widgets.dart';
 import 'package:shadcn_ui/shadcn_ui.dart';
 
+import '../api/session.dart';
 import '../data/demo_data.dart';
 import '../theme.dart';
 import 'salary.dart';
-import 'salary_api.dart';
 import 'salary_store.dart';
 
 /// Asks for an amount and a destination, then withdraws.

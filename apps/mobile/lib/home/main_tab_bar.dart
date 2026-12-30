@@ -4,7 +4,16 @@ import 'package:shadcn_ui/shadcn_ui.dart';
 import '../theme.dart';
 
 class MainTabBar extends StatelessWidget {
-  const MainTabBar({super.key});
+  const MainTabBar({
+    required this.selected,
+    required this.onSelected,
+    super.key,
+  });
+
+  static const home = 0, profile = 3;
+
+  final int selected;
+  final ValueChanged<int> onSelected;
 
   static const _tabs = [
     (LucideIcons.house, 'Главная'),
@@ -26,7 +35,15 @@ class MainTabBar extends StatelessWidget {
         child: Row(
           children: [
             for (final (i, (icon, label)) in _tabs.indexed)
-              Expanded(child: _Tab(icon, label, isSelected: i == 0)),
+              Expanded(
+                child: _Tab(
+                  icon,
+                  label,
+                  isSelected: i == selected,
+                  // The other two tabs are drawn but have no screens yet.
+                  onTap: i == home || i == profile ? () => onSelected(i) : null,
+                ),
+              ),
           ],
         ),
       ),
@@ -35,34 +52,45 @@ class MainTabBar extends StatelessWidget {
 }
 
 class _Tab extends StatelessWidget {
-  const _Tab(this.icon, this.label, {required this.isSelected});
+  const _Tab(
+    this.icon,
+    this.label, {
+    required this.isSelected,
+    required this.onTap,
+  });
 
   final IconData icon;
   final String label;
   final bool isSelected;
+  final VoidCallback? onTap;
 
   @override
   Widget build(BuildContext context) {
     final color = isSelected ? AppColors.primary : AppColors.textSecondary;
     return Semantics(
       selected: isSelected,
-      child: Container(
-        height: 64,
-        decoration: BoxDecoration(
-          color: isSelected ? AppColors.primaryLight : null,
-          borderRadius: BorderRadius.circular(16),
-        ),
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            Icon(icon, size: 22, color: color),
-            const SizedBox(height: 4),
-            Text(
-              label,
-              style: ShadTheme.of(context).textTheme.small
-                  .copyWith(fontSize: 13, color: color),
-            ),
-          ],
+      button: onTap != null,
+      child: GestureDetector(
+        onTap: onTap,
+        behavior: HitTestBehavior.opaque,
+        child: Container(
+          height: 64,
+          decoration: BoxDecoration(
+            color: isSelected ? AppColors.primaryLight : null,
+            borderRadius: BorderRadius.circular(16),
+          ),
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Icon(icon, size: 22, color: color),
+              const SizedBox(height: 4),
+              Text(
+                label,
+                style: ShadTheme.of(context).textTheme.small
+                    .copyWith(fontSize: 13, color: color),
+              ),
+            ],
+          ),
         ),
       ),
     );

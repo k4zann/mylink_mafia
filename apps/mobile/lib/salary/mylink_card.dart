@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:shadcn_ui/shadcn_ui.dart';
 
-import '../data/demo_data.dart';
 import '../theme.dart';
 import '../widgets/app_card.dart';
 import 'salary.dart';
@@ -75,7 +74,7 @@ class MyLinkCard extends StatelessWidget {
                     style: text.h2.copyWith(color: AppColors.surface),
                   ),
                   const Spacer(),
-                  Text('•• ${card.last4}   $demoName'),
+                  Text('•• ${card.last4}   ${store.cardholder}'),
                 ],
               ),
             ),
