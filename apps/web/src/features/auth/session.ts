@@ -3,6 +3,7 @@ import { redirect } from "next/navigation";
 import { ApiError } from "@/lib/api/errors";
 import type { components } from "@/lib/api/schema";
 import { serverApi } from "@/lib/api/server";
+import { withNext } from "./next-path";
 
 export type User = components["schemas"]["UserOut"];
 
@@ -23,15 +24,11 @@ async function getCurrentUser(): Promise<User | null> {
   return data;
 }
 
-export async function requireUser(): Promise<User> {
-  return (await getCurrentUser()) ?? redirect("/login");
+/** `next` is the current page, opened again after sign-in. */
+export async function requireUser(next = "/"): Promise<User> {
+  return (await getCurrentUser()) ?? redirect(withNext("/login", next));
 }
 
-export async function redirectIfSignedIn(): Promise<void> {
-  if (await getCurrentUser()) redirect("/");
-}
-
-/** For navigation only. The backend enforces the actual permissions. */
-export function canOpenStudio(user: User): boolean {
-  return user.role === "expert" || user.role === "admin";
+export async function redirectIfSignedIn(next: string): Promise<void> {
+  if (await getCurrentUser()) redirect(next);
 }

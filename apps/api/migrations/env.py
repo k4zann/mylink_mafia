@@ -4,6 +4,7 @@ from typing import Any
 from alembic import context
 
 import app.core.models  # noqa: F401  registers the tables on Base.metadata
+import app.feed.models  # noqa: F401
 from app.db import Base, engine
 
 

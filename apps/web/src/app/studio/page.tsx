@@ -7,12 +7,13 @@ import {
   EmptyHeader,
   EmptyTitle,
 } from "@/components/ui/empty";
-import { canOpenStudio, requireUser } from "@/features/auth/session";
+import { canOpenStudio } from "@/features/auth/roles";
+import { requireUser } from "@/features/auth/session";
 
 export const metadata: Metadata = { title: "Студия" };
 
 export default async function StudioPage() {
-  const user = await requireUser();
+  const user = await requireUser("/studio");
   if (!canOpenStudio(user)) redirect("/");
   return (
     <>

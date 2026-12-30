@@ -1,16 +1,12 @@
-import { AppHeader } from "@/components/app-header";
 import { requireUser } from "@/features/auth/session";
-import { EmptyFeed } from "@/features/feed/empty-feed";
+import { FeedShell } from "@/features/feed/feed-shell";
+import { FunFeed } from "@/features/feed/fun-feed";
 
-export default async function HomePage() {
+export default async function FunPage() {
   const user = await requireUser();
   return (
-    <>
-      <AppHeader user={user} />
-      <main className="mx-auto flex w-full max-w-3xl flex-1 flex-col px-4 py-6">
-        <h1 className="text-xl font-semibold">Лента</h1>
-        <EmptyFeed />
-      </main>
-    </>
+    <FeedShell user={user} section="fun">
+      <FunFeed />
+    </FeedShell>
   );
 }

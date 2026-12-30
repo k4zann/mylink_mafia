@@ -22,6 +22,8 @@ mise run dev
 - API docs: http://localhost:8000/api/docs
 - Sample accounts: `apps/api/app/seed.py`
 
+Already set up? After pulling changes, run `mise run migrate` and `mise run seed`. Seeding draws the sample clips into `var/media`, which takes about half a minute the first time.
+
 ## Structure
 
 | Folder | What it is |
@@ -42,6 +44,7 @@ mise run dev
 | `mise run fix` | Formats the code and fixes simple lint problems |
 | `mise run generate` | Updates the website's API types after a backend change |
 | `mise run migrate` | Applies database migrations |
+| `mise run seed` | Loads sample accounts and clips |
 | `mise run worker` | Runs background jobs |
 | `mise run salary` | Runs the salary demo API that the mobile app uses; `mise run salary:down` stops it |
 | `mise run down` | Stops PostgreSQL and keeps its data |

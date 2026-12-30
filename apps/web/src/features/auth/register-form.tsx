@@ -24,7 +24,7 @@ import {
   validateForm,
 } from "./form";
 
-export function RegisterForm() {
+export function RegisterForm({ next }: { next: string }) {
   const [errors, setErrors] = useState<FieldErrors>({});
   const positions = useQuery({
     queryKey: ["positions"],
@@ -37,7 +37,7 @@ export function RegisterForm() {
       await unwrap(api.POST("/api/auth/register", { body }));
     },
     // A full page load drops anything cached for the previous user.
-    onSuccess: () => window.location.replace("/"),
+    onSuccess: () => window.location.replace(next),
     onError: (error) => setErrors(serverFieldErrors(error)),
   });
 

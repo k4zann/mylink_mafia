@@ -1,10 +1,11 @@
-"""Load the starting positions and sample accounts. Safe to run again."""
+"""Load the starting positions, sample accounts and sample clips. Safe to run again."""
 
 from sqlalchemy import select
 
 from app.core.models import Position, Role, User
 from app.core.security import hash_password
 from app.db import SessionLocal
+from app.feed.seed import seed as seed_feed
 
 POSITIONS = [  # name, has_physical_risk
     ("Электрик", True),
@@ -59,3 +60,4 @@ def seed() -> None:
 
 if __name__ == "__main__":
     seed()
+    seed_feed()

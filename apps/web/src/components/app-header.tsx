@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { LogoutButton } from "@/features/auth/logout-button";
-import { canOpenStudio, type User } from "@/features/auth/session";
+import { canOpenStudio } from "@/features/auth/roles";
+import type { User } from "@/features/auth/session";
 
 const linkClass =
   "inline-flex h-11 items-center underline-offset-4 hover:underline";

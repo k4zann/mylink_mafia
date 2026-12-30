@@ -11,7 +11,7 @@ compose_salary = "docker compose -f backend/compose.yaml"
 # --- Run the app ---
 
 [tasks.setup]
-description = "First run: install everything, create the database, load sample accounts"
+description = "First run: install everything, create the database, load sample accounts and clips"
 run = [
   { tasks = ["install:api", "install:web", "install:backend", "up"] },
   { task = "migrate" },
@@ -78,7 +78,7 @@ dir = "apps/api"
 run = "uv run alembic upgrade head"
 
 [tasks.seed]
-description = "Load sample accounts; safe to run again"
+description = "Load sample accounts and clips; safe to run again"
 dir = "apps/api"
 run = "uv run python -m app.seed"
 

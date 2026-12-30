@@ -15,7 +15,7 @@ import {
   validateForm,
 } from "./form";
 
-export function LoginForm() {
+export function LoginForm({ next }: { next: string }) {
   const [errors, setErrors] = useState<FieldErrors>({});
   const login = useMutation({
     // Returns nothing on purpose: the response contains access_token, which must
@@ -24,7 +24,7 @@ export function LoginForm() {
       await unwrap(api.POST("/api/auth/login", { body }));
     },
     // A full page load drops anything cached for the previous user.
-    onSuccess: () => window.location.replace("/"),
+    onSuccess: () => window.location.replace(next),
     onError: (error) => setErrors(serverFieldErrors(error)),
   });
 
