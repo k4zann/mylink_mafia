@@ -1,14 +1,13 @@
 """Draws the sample clips. The AI production process will replace this."""
 
-import subprocess
 from html import escape
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from textwrap import wrap
 
 import resvg_py
-from imageio_ffmpeg import get_ffmpeg_exe
 
+from app.feed.production.tools import ffmpeg
 from app.feed.samples import Scene
 
 WIDTH, HEIGHT, FPS = 720, 1280, 30
@@ -99,8 +98,3 @@ def render(scenes: list[Scene], seed: int, video: Path, cover: Path) -> float:
         # Last, so that an interrupted run never leaves a half-written clip behind.
         video.write_bytes(unfinished.read_bytes())
     return duration
-
-
-def ffmpeg(*arguments: str) -> None:
-    command = [get_ffmpeg_exe(), "-hide_banner", "-loglevel", "error", "-y", *arguments]
-    subprocess.run(command, check=True)  # noqa: S603  the arguments come from this file

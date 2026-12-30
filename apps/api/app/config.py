@@ -14,6 +14,8 @@ class Settings(BaseSettings):
     database_url: str = "postgresql+psycopg://mylink:mylink@127.0.0.1:5432/mylink"
     cookie_secure: bool = False
     media_dir: Path = REPOSITORY / "var" / "media"
+    production_dir: Path = REPOSITORY / "var" / "production"  # working files of AI videos
+    models_dir: Path = REPOSITORY / "var" / "models"
     timezone: str = "Asia/Almaty"  # decides which videos belong to "today"
     # Where the salary demo clock starts; it then runs in real time. Empty: the real clock.
     salary_demo_now: Annotated[AwareDatetime | None, BeforeValidator(lambda v: v or None)] = (

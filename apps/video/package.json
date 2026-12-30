@@ -1,0 +1,11 @@
+{
+  "name": "video",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Turns a page with scenes, pictures and sound into an MP4. Used by apps/api/app/feed/production.",
+  "dependencies": {
+    "@fontsource-variable/rubik": "^5.2.0",
+    "gsap": "^3.14.2",
+    "hyperframes": "^0.10.0"
+  }
+}

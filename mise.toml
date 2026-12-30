@@ -3,6 +3,7 @@ node = "24"
 pnpm = "11"
 uv = "0.13"
 gitleaks = "8"
+"conda:ffmpeg" = "9"
 
 [vars]
 compose = "docker compose -f infra/compose.yaml"
@@ -12,7 +13,7 @@ compose = "docker compose -f infra/compose.yaml"
 [tasks.setup]
 description = "First run: install everything, create the database, load sample accounts and clips"
 run = [
-  { tasks = ["install:api", "install:web", "up"] },
+  { tasks = ["install:api", "install:web", "install:video", "up"] },
   { task = "migrate" },
   { task = "seed" },
   "mise generate git-pre-commit --write --task=pre-commit",
@@ -26,6 +27,11 @@ run = "uv sync"
 [tasks."install:web"]
 hide = true
 dir = "apps/web"
+run = "pnpm install"
+
+[tasks."install:video"]
+hide = true
+dir = "apps/video"
 run = "pnpm install"
 
 [tasks.dev]
@@ -47,6 +53,11 @@ run = "pnpm dev"
 description = "Run background jobs"
 dir = "apps/api"
 run = "uv run procrastinate --app=app.worker.app worker"
+
+[tasks.produce]
+description = "Make an AI video, for example: mise run produce -- learning 'Как просить о помощи'"
+dir = "apps/api"
+run = "uv run python -m app.feed.production.pipeline"
 
 # --- Database ---
 

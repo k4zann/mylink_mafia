@@ -40,7 +40,9 @@ def db() -> Iterator[Session]:
     with SessionLocal() as session:
         yield session
     with engine.begin() as connection:
-        connection.execute(text("TRUNCATE positions, users, videos RESTART IDENTITY CASCADE"))
+        connection.execute(
+            text("TRUNCATE positions, users, videos, production_jobs RESTART IDENTITY CASCADE")
+        )
 
 
 @pytest.fixture

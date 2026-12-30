@@ -68,6 +68,39 @@ class SubtitleTrack(Base):
     lines: Mapped[list[dict]] = mapped_column(JSONB)  # {"start", "end", "text"}, in seconds
 
 
+class JobStatus(StrEnum):
+    producing = "producing"
+    # Finished, but a person must approve it: an admin for Fun, an expert for a safety lesson.
+    review = "review"
+    published = "published"
+    failed = "failed"
+
+
+class ProductionJob(Base):
+    """The making of one AI video. Saved results let a retry continue from the failed step."""
+
+    __tablename__ = "production_jobs"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    section: Mapped[Section] = mapped_column(
+        Enum(Section, name="section", native_enum=False, create_constraint=True, length=20)
+    )
+    # Empty for general knowledge and Fun.
+    position_id: Mapped[int | None] = mapped_column(ForeignKey("positions.id"))
+    request: Mapped[str]  # the topic or source text
+    status: Mapped[JobStatus] = mapped_column(
+        Enum(JobStatus, name="status", native_enum=False, create_constraint=True, length=20),
+        default=JobStatus.producing,
+    )
+    step: Mapped[str | None] = mapped_column(String(20))
+    error: Mapped[str | None]
+    results: Mapped[dict] = mapped_column(JSONB, default=dict)  # by step name
+    video_id: Mapped[int | None] = mapped_column(ForeignKey("videos.id"))
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+
+    position: Mapped[Position | None] = relationship()
+
+
 class View(Base):
     """A user has watched a video."""
 

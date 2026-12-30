@@ -187,12 +187,12 @@ Everything runs locally on one Mac with free tools, except Claude, which is an o
 | Background jobs | Procrastinate | Uses PostgreSQL, so no extra service; also runs the morning ideas |
 | Files | Local folder, served by FastAPI | Must support HTTP range requests so videos can seek |
 | Text AI | Claude Opus 5.6 (`claude-opus-5-6`) | See 8.1 |
-| Voice | Piper, Russian voices | A different voice for each cast member where possible |
+| Voice | Piper, Russian voices | Natasha (CC BY 4.0) and Dmitri (CC0) allow company use. Ruslan is non-commercial and Irina's licence is unknown |
 | Speech recognition | Whisper large-v3 for Russian; `olzhasAl/whisper-large-v3-tulpar` for Kazakh | The expert selects the spoken language |
-| Images | mflux with FLUX.2 klein 4B | Runs on Apple Silicon |
+| Images | mflux with FLUX.2 klein 4B | Runs on Apple Silicon; Apache 2.0, 4-bit weights |
 | Video assembly | HyperFrames | Apache 2.0; see 8.2 |
 | Trimming and encoding | FFmpeg | H.264 video and AAC audio, prepared for fast start |
-| Tests | Pytest, Playwright | |
+| Tests | Pytest, Vitest | Fast unit tests only |
 
 ### 8.1 Claude access
 

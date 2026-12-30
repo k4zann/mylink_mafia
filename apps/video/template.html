@@ -1,0 +1,97 @@
+<!doctype html>
+<html lang="ru">
+  <head>
+    <meta charset="UTF-8" />
+    <script src="gsap.min.js"></script>
+    <style>
+      @font-face {
+        font-family: "Rubik";
+        font-weight: 300 900;
+        src: url("latin.woff2") format("woff2");
+      }
+      @font-face {
+        font-family: "Rubik";
+        font-weight: 300 900;
+        src: url("cyrillic.woff2") format("woff2");
+        unicode-range: U+0301, U+0400-045F, U+0490-0491, U+04B0-04B1, U+2116;
+      }
+      body {
+        margin: 0;
+      }
+      #root,
+      .scene {
+        position: absolute;
+        inset: 0;
+        width: 1080px;
+        height: 1920px;
+        overflow: hidden;
+        background: #101418;
+      }
+      .scene img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+      }
+      /* Darkens the top, where the headline is. The app draws its own shade at the bottom. */
+      .scene::after {
+        content: "";
+        position: absolute;
+        inset: 0 0 50%;
+        background: linear-gradient(rgb(0 0 0 / 75%), rgb(0 0 0 / 45%) 55%, transparent);
+      }
+      /* Tall phones crop the sides and the app's tabs cover the top. */
+      h1 {
+        position: absolute;
+        z-index: 1;
+        top: 230px;
+        left: 150px;
+        right: 150px;
+        margin: 0;
+        color: white;
+        font: 800 104px / 1.08 "Rubik", sans-serif;
+        letter-spacing: -0.02em;
+        text-align: center;
+        text-wrap: balance;
+      }
+      h1 span {
+        display: inline-block;
+      }
+    </style>
+  </head>
+  <body>
+    <div
+      id="root"
+      data-composition-id="main"
+      data-start="0"
+      data-duration="{{duration}}"
+      data-width="1080"
+      data-height="1920"
+    >
+      {{scenes}}
+    </div>
+    <script>
+      const timeline = gsap.timeline({ paused: true });
+      document.querySelectorAll(".scene").forEach((scene, index) => {
+        const start = Number(scene.dataset.start);
+        const length = Number(scene.dataset.duration);
+        const [from, to] = index % 2 ? [1.14, 1.02] : [1.02, 1.14];
+        timeline.fromTo(
+          scene.querySelector("img"),
+          { scale: from },
+          { scale: to, duration: length, ease: "none" },
+          start,
+        );
+        // The first frame is the cover, so the first scene starts fully drawn.
+        if (index === 0) return;
+        timeline.fromTo(scene, { opacity: 0 }, { opacity: 1, duration: 0.4 }, start);
+        timeline.fromTo(
+          scene.querySelectorAll("h1 span"),
+          { y: 60, opacity: 0 },
+          { y: 0, opacity: 1, duration: 0.5, stagger: 0.08, ease: "back.out(1.6)" },
+          start + 0.25,
+        );
+      });
+      window.__timelines = { main: timeline };
+    </script>
+  </body>
+</html>

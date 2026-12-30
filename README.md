@@ -30,6 +30,7 @@ Already set up? After pulling changes, run `mise run migrate` and `mise run seed
 |---|---|
 | `apps/api` | FastAPI backend. `app/core` is shared (users, sign-in); each slice has its own package, such as `app/feed` |
 | `apps/web` | Next.js website and studio. Slice code is in `src/features` |
+| `apps/video` | Page template and tools that turn scenes into an MP4; used by `app/feed/production` |
 | `apps/mobile` | Flutter app: salary progress, using `app/salary` in `apps/api`. Run it with Flutter; see its [README](apps/mobile/README.md) |
 | `docs/specs` | One spec per slice |
 | `infra` | Docker Compose with PostgreSQL |
@@ -44,10 +45,23 @@ Already set up? After pulling changes, run `mise run migrate` and `mise run seed
 | `mise run generate` | Updates the website's API types after a backend change |
 | `mise run migrate` | Applies database migrations |
 | `mise run seed` | Loads sample accounts and clips |
+| `mise run produce -- learning "Тема"` | Makes an AI video; see below |
 | `mise run worker` | Runs background jobs |
 | `mise run down` | Stops PostgreSQL and keeps its data |
 
 `mise tasks` lists the rest.
+
+## Making an AI video
+
+```bash
+mise run produce -- learning "Как просить о помощи"
+```
+
+Add `--position "Электрик"` to make it for one position. If a step fails, `mise run produce -- --retry <job>` continues from it. Fun videos and safety lessons stay hidden until someone approves them; the approval screen is not built yet.
+
+You need an Apple Silicon Mac with 24 GB of memory, Google Chrome, and the `claude` command signed in to your own subscription. The first run downloads about 5 GB: the picture model and its libraries, and the voice.
+
+The Russian voice is Piper's "Natasha", trained on the SOVA TTS dataset (CC BY 4.0).
 
 ## Checks
 
