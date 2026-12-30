@@ -15,7 +15,7 @@ export function usePanelKeys(open: boolean) {
     function remember(event: FocusEvent) {
       const target = event.target as HTMLElement;
       const inPopup = target.closest(
-        "[data-city-panel], [data-slot=popover-content]",
+        "[data-city-panel], [data-slot=popover-content], [data-slot=dialog-content]",
       );
       if (!inPopup) opener.current = target;
     }
@@ -27,7 +27,12 @@ export function usePanelKeys(open: boolean) {
     if (!open) return;
     function onKeyDown(event: KeyboardEvent) {
       if (event.key !== "Escape" || event.defaultPrevented) return;
-      if (document.querySelector("[data-slot=popover-content]")) return;
+      if (
+        document.querySelector(
+          "[data-slot=popover-content], [data-slot=dialog-content]",
+        )
+      )
+        return;
       close.current();
     }
     document.addEventListener("keydown", onKeyDown);

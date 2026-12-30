@@ -31,11 +31,7 @@ function Content({ user }: { user: User }) {
     return me.data && !created ? (
       <Editor person={me.data.person} />
     ) : (
-      <Creator
-        user={user}
-        city={city.data}
-        onCreated={() => setCreated(true)}
-      />
+      <Creator user={user} onCreated={() => setCreated(true)} />
     );
   const failed = [city, me].filter((query) => query.isError);
   if (failed.length > 0)

@@ -1,6 +1,6 @@
 """The presenter's controls. Each one holds the whole city, so nobody acts halfway through."""
 
-from datetime import timedelta
+from datetime import date, timedelta
 
 from sqlalchemy import delete
 from sqlalchemy.orm import Session
@@ -17,6 +17,7 @@ from app.city.writes import (
     action,
     advance_award,
     conflict,
+    grant_award,
     invalid,
     lock_city,
     not_found,
@@ -83,11 +84,22 @@ def _next_day(db: Session, city: City) -> ResultOut:
             db.add(
                 Attendance(user_id=person.user_id, day=day, expected_at=expected, check_in=check_in)
             )
+    _give_first_anniversaries(db, city, day)
     # New steps every day, or a skill could run out of them before its next level.
     db.execute(delete(GrowthStep).where(GrowthStep.status == StepStatus.done))
     start_day(city.state, rules.at(day, rules.DAY_START))
     city.state.celebration = False
     return ResultOut(message=f"Начался новый день, {day:%d.%m.%Y}")
+
+
+def _give_first_anniversaries(db: Session, city: City, day: date) -> None:
+    for person in city.employees.values():
+        year = person.started_on.year + 1
+        if year == day.year and rules.is_anniversary(person.started_on, rules.new_days(day)):
+            now = rules.at(day, rules.DAY_START)
+            grant_award(db, now, "year_together", person.user_id)
+            text = "Вы с нами уже год! Медаль и жилет ждут вас в гардеробе"
+            notify(db, now, [person.user_id], "award", text, "/city/growth?tab=wardrobe")
 
 
 def _finish_week(city: City) -> None:
@@ -122,6 +134,8 @@ def _add_overdue(db: Session, city: City, team_id: int) -> ResultOut:
     members = city.members(team_id)
     # Not for the people at the show, whose own tasks would change.
     others = [e for e in members if e.shift_start and e.user.email not in PASSWORDS]
+    if not others:
+        raise conflict("В этой команде некому дать задачу")
     number = city.overdue_tasks(team_id)
     team = city.teams[team_id]
     db.add(

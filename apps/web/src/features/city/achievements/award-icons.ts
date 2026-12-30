@@ -2,6 +2,7 @@ import {
   AwardIcon,
   CakeIcon,
   CalendarHeartIcon,
+  CrownIcon,
   GraduationCapIcon,
   HeartHandshakeIcon,
   IdCardLanyardIcon,
@@ -28,6 +29,7 @@ const ICONS: Record<string, LucideIcon> = {
   year_together: CalendarHeartIcon,
   learning_master: GraduationCapIcon,
   project_hero: MedalIcon,
+  employee_of_month: CrownIcon,
 };
 
 export const awardIcon = (key: string) => ICONS[key] ?? AwardIcon;

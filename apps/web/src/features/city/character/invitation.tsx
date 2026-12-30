@@ -1,7 +1,7 @@
 import {
   CoffeeIcon,
+  HeartHandshakeIcon,
   type LucideIcon,
-  ShirtIcon,
   UsersRoundIcon,
 } from "lucide-react";
 import Link from "next/link";
@@ -29,9 +29,18 @@ const EXAMPLES = [
 ];
 
 const REASONS: { icon: LucideIcon; text: string }[] = [
-  { icon: UsersRoundIcon, text: "Войдёте в команду и появитесь в городе" },
-  { icon: CoffeeIcon, text: "Откроете задания дня и магазин команды" },
-  { icon: ShirtIcon, text: "Получите 25 линков на первую одежду" },
+  {
+    icon: UsersRoundIcon,
+    text: "Вы появитесь в городе, а администратор добавит вас в команду",
+  },
+  {
+    icon: HeartHandshakeIcon,
+    text: "Сможете благодарить и поздравлять коллег",
+  },
+  {
+    icon: CoffeeIcon,
+    text: "Линки за работу станут чем-то настоящим, например кофе от компании",
+  },
 ];
 
 /** For people who can only look around: why and where to make a character. */
@@ -74,7 +83,7 @@ export function Invitation({
       <p className="mt-2 max-w-sm text-balance text-muted-foreground">
         {children}
       </p>
-      <ul className="mt-6 grid gap-3 text-left text-[0.9375rem]">
+      <ul className="mt-6 grid max-w-sm gap-3 text-left text-[0.9375rem]">
         {REASONS.map(({ icon: Icon, text }) => (
           <li key={text} className="flex items-center gap-3">
             <span className="grid size-9 shrink-0 place-items-center rounded-full bg-muted">

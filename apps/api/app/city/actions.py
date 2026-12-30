@@ -15,8 +15,6 @@ from app.city.models import (
     GrowthStep,
     LinkEntry,
     Notification,
-    OwnedClothing,
-    QuestAnswer,
     Skill,
     StepStatus,
     TeamItem,
@@ -25,18 +23,15 @@ from app.city.models import (
 )
 from app.city.reads import (
     ON_LEAVE,
-    QUEST_LINKS,
     City,
     clothes_out,
-    get_quest,
     goal_link_key,
     help_key,
     load_city,
-    person_links,
     winning_item,
 )
 from app.city.rules import Arrival, TeamStatus
-from app.city.schemas import GoalKey, NotificationOut, QuestKey, ResultOut
+from app.city.schemas import GoalKey, NotificationOut, ResultOut
 from app.city.writes import (
     action,
     advance_award,
@@ -47,18 +42,20 @@ from app.city.writes import (
     not_found,
     notify,
     pay,
+    publish,
     sentence,
 )
 
 HELP_LINKS = 5
-ALL_QUESTS_LINKS = 10
-ALL_QUESTS_TEAM_LINKS = 20
-QUEST_WEEK_LINKS = 20
+CHECK_IN_LINKS = 3
+TASK_LINKS = 5
+PAID_TASKS_A_DAY = 3
 CONFIRM_DAYS = 7  # how long the lead has to confirm a growth step
 ITEMS_PER_LEVEL = 3
 
 
 def _team_id(employee: CityEmployee) -> int:
+    """The routes let only people with a team do what needs one."""
     return employee.user.team_id or 0
 
 
@@ -101,9 +98,17 @@ def check_in(db: Session, employee: CityEmployee) -> ResultOut:
     late = row.expected_at is not None and rules.is_late(
         Arrival(row.expected_at, row.check_in), city.now
     )
+    links = 0
+    if not late:
+        key = f"checkin:{employee.user_id}:{city.today}"
+        links = pay(db, city.now, key, CHECK_IN_LINKS, user_id=employee.user_id)
     return ResultOut(
         message="Опоздание" if late else "Вовремя",
-        detail=_newly_ready(db, city, employee, ready_before, _team_id(employee)),
+        detail=sentence(
+            f"+{links} линка вам" if links else None,
+            _newly_ready(db, city, employee, ready_before, _team_id(employee)),
+        ),
+        links=links,
     )
 
 
@@ -132,12 +137,27 @@ def complete_task(db: Session, employee: CityEmployee, task_id: int) -> ResultOu
     task.completed_at = city.now
     task.completed_by_id = employee.user_id
     confirmed = _confirm_step(db, city, task)
+    links = 0 if task.step_key else _pay_for_task(db, city, task)
     return ResultOut(
         message="Задача закрыта",
         detail=sentence(
-            confirmed, _newly_ready(db, city, employee, ready_before, _team_id(employee))
+            confirmed,
+            f"+{links} линков вам" if links else None,
+            _newly_ready(db, city, employee, ready_before, _team_id(employee)),
         ),
+        links=links,
     )
+
+
+def _pay_for_task(db: Session, city: City, task: CityTask) -> int:
+    """Pays for the first few tasks of a day, so that nobody splits work to earn more."""
+    prefix = f"task:{task.user_id}:{city.today}:"
+    paid = db.scalar(
+        select(func.count()).select_from(LinkEntry).where(LinkEntry.key.startswith(prefix))
+    )
+    if paid is None or paid >= PAID_TASKS_A_DAY:
+        return 0
+    return pay(db, city.now, f"{prefix}{task.id}", TASK_LINKS, user_id=task.user_id)
 
 
 # --- The team ---
@@ -161,6 +181,8 @@ def collect_goal(db: Session, employee: CityEmployee, key: GoalKey) -> ResultOut
         f"+{goal.links} линков команде за цель «{goal.title}»",
         f"/city?team={city.teams[team_id].key}",
     )
+    title = f"{city.teams[team_id].name}: цель «{goal.title}» выполнена"
+    publish(db, city, "team", title, goal.meaning, team_id=team_id)
     return ResultOut(
         message=f"+{goal.links} линков команде",
         detail=f"Цель «{goal.title}» выполнена",
@@ -216,6 +238,8 @@ def purchase(db: Session, employee: CityEmployee, chosen: str) -> ResultOut:
         f"Новая покупка команды: {item.name}",
         f"/city?team={city.teams[team_id].key}",
     )
+    title = f"Новое в офисе {city.teams[team_id].name}: {item.name.lower()}"
+    publish(db, city, "purchase", title, "Выбирали всей командой.", team_id=team_id)
     return ResultOut(message=f"{item.name} уже в офисе", detail=detail, team_links=-item.price)
 
 
@@ -261,55 +285,13 @@ def help_team(db: Session, employee: CityEmployee, team_id: int) -> ResultOut:
         f"Команда {own.name} помогла вам с задачей «{task.title}»",
         "/home",
     )
+    title = f"Команда {own.name} помогла команде {other.name}"
+    publish(db, city, "team", title, "Одной задачей меньше, и всем легче.", team_id=own_id)
     return ResultOut(
         message=f"Вы помогли команде {other.name}",
         detail=sentence(f"+{HELP_LINKS} линков каждой команде", award),
         team_links=HELP_LINKS,
     )
-
-
-# --- Quests ---
-
-
-@action
-def answer_quest(db: Session, employee: CityEmployee, key: QuestKey, option: int) -> ResultOut:
-    city = lock_city(db)
-    user_id, team_id, today = employee.user_id, _team_id(employee), city.today
-    quest, colleague_id = get_quest(city, employee, key)
-    if option >= len(quest.options):
-        raise invalid("Такого варианта нет")
-    if db.get(QuestAnswer, (user_id, today, key)):
-        raise conflict("Вы уже прошли это задание сегодня")
-    db.add(QuestAnswer(user_id=user_id, day=today, quest=key, answer=option))
-    links = pay(db, city.now, f"quest:{user_id}:{today}:{key}", QUEST_LINKS, user_id=user_id)
-    team_links = 0
-    week = rules.workweek(today)
-    days = db.scalars(
-        select(QuestAnswer.day)
-        .where(QuestAnswer.user_id == user_id, QuestAnswer.day.in_(week))
-        .group_by(QuestAnswer.day)
-        .having(func.count() == len(QuestKey))
-    ).all()
-    message = f"+{links} линков"
-    if today in days:
-        prefix = f"quests:{user_id}:{today}"
-        links += pay(db, city.now, f"{prefix}:person", ALL_QUESTS_LINKS, user_id=user_id)
-        team_links = pay(db, city.now, f"{prefix}:team", ALL_QUESTS_TEAM_LINKS, team_id=team_id)
-        message = f"Все задания дня: +{links} линков вам и +{team_links} команде"
-        if len(days) == len(week):
-            week_key = f"quest-week:{user_id}:{rules.week_key(today)}"
-            links += pay(db, city.now, week_key, QUEST_WEEK_LINKS, user_id=user_id)
-            message = f"Вся неделя пройдена: +{links} линков вам и +{team_links} команде"
-    if colleague_id:
-        notify(
-            db,
-            city.now,
-            [colleague_id],
-            "coffee",
-            f"{employee.user.name} зовёт вас на кофе: {quest.options[option].lower()}",
-            f"/city?team={city.teams[team_id].key}",
-        )
-    return ResultOut(message=message, detail=quest.explanation, links=links, team_links=team_links)
 
 
 # --- Growth ---
@@ -447,6 +429,8 @@ def collect_award(db: Session, employee: CityEmployee, award_id: int) -> ResultO
             f"{owner} получает награду «{info.name}»",
             "/city/achievements",
         )
+        title = f"{owner} получает награду «{info.name}»"
+        publish(db, city, "award", title, info.reason, team_id=award.team_id)
     return ResultOut(message=f"Награда «{info.name}» получена", detail=info.reason)
 
 
@@ -454,33 +438,13 @@ def collect_award(db: Session, employee: CityEmployee, award_id: int) -> ResultO
 
 
 @action
-def buy_clothing(db: Session, employee: CityEmployee, item: str) -> ResultOut:
-    city = lock_city(db)
-    clothing = next((c for c in clothes_out(db, city, employee) if c.key == item), None)
-    if clothing is None:
-        raise not_found("Такой вещи нет")
-    if clothing.owned:
-        raise conflict("Эта вещь у вас уже есть")
-    if clothing.locked_by:
-        raise conflict(f"Эту вещь нельзя купить. {clothing.locked_by}")
-    missing = clothing.price - person_links(db, employee.user_id)
-    if missing > 0:
-        raise conflict(f"Вам не хватает линков: {missing}")
-    key = f"clothes:{employee.user_id}:{item}"
-    links = pay(db, city.now, key, -clothing.price, user_id=employee.user_id)
-    db.add(OwnedClothing(user_id=employee.user_id, item=item))
-    setattr(employee, clothing.slot, item)
-    return ResultOut(message=f"{clothing.name}: куплено и надето", links=links)
-
-
-@action
 def wear(db: Session, employee: CityEmployee, item: str) -> ResultOut:
     city = lock_city(db)
-    clothing = next((c for c in clothes_out(db, city, employee) if c.key == item), None)
+    clothing = next((c for c in clothes_out(city, employee) if c.key == item), None)
     if clothing is None:
         raise invalid("Такой вещи нет")
     if not clothing.owned:
-        raise conflict("Этой вещи у вас пока нет")
+        raise conflict(f"Эту вещь вручает компания с наградой «{clothing.award}»")
     setattr(employee, clothing.slot, item)
     return ResultOut(message="Образ обновлён", detail=clothing.name)
 

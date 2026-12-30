@@ -808,7 +808,27 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/city/quests/{quest}/answer": {
+    "/api/city/news": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get News
+         * @description What happened today and on the previous workday.
+         */
+        get: operations["getCityNews"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/city/thanks": {
         parameters: {
             query?: never;
             header?: never;
@@ -817,8 +837,65 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Answer Quest */
-        post: operations["answerQuest"];
+        /** Thank */
+        post: operations["thankColleague"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/city/wishes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Wish
+         * @description Congratulates someone whose `occasion` is today.
+         */
+        post: operations["sendWish"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/city/me/goal": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Choose Goal */
+        put: operations["chooseGoal"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/city/rewards/{reward}/claim": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Claim Reward
+         * @description Spends the links; an admin then gives the real thing.
+         */
+        post: operations["claimReward"];
         delete?: never;
         options?: never;
         head?: never;
@@ -853,26 +930,6 @@ export interface paths {
         put?: never;
         /** Collect Award */
         post: operations["collectAward"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/city/clothes/{item}/buy": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Buy Clothing
-         * @description Buys the item and puts it on.
-         */
-        post: operations["buyClothing"];
         delete?: never;
         options?: never;
         head?: never;
@@ -970,6 +1027,91 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/city/admin": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Admin */
+        get: operations["getCityAdmin"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/city/admin/people/{person_id}/team": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Set Team */
+        put: operations["setPersonTeam"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/city/admin/requests/{request_id}/give": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Give Reward */
+        post: operations["giveReward"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/city/admin/employee-of-month": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Name Employee Of Month */
+        put: operations["nameEmployeeOfMonth"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/city/admin/news": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Add News */
+        post: operations["addCityNews"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -980,10 +1122,41 @@ export interface components {
          * @enum {string}
          */
         Action: "none" | "breathe" | "bounce" | "jump" | "shake" | "sway" | "float" | "spin";
-        /** AnswerIn */
-        AnswerIn: {
-            /** Option */
-            option: number;
+        /**
+         * AdminOut
+         * @description People and teams come with the city; this is what only an admin sees.
+         */
+        AdminOut: {
+            /**
+             * Requests
+             * @description Waiting ones first
+             */
+            requests: components["schemas"]["AdminRequestOut"][];
+            /**
+             * Can Name Employee
+             * @description False when this month already has one
+             */
+            can_name_employee: boolean;
+        };
+        /** AdminRequestOut */
+        AdminRequestOut: {
+            /** Id */
+            id: number;
+            /** Reward */
+            reward: string;
+            /** Name */
+            name: string;
+            /** Price */
+            price: number;
+            /**
+             * Requested At
+             * Format: date-time
+             */
+            requested_at: string;
+            /** Given At */
+            given_at: string | null;
+            /** Person Id */
+            person_id: number;
         };
         /** AppearanceIn */
         AppearanceIn: {
@@ -1083,8 +1256,6 @@ export interface components {
              * @enum {string}
              */
             color: "blue" | "green" | "coral" | "purple" | "yellow";
-            /** Team Id */
-            team_id: number;
         };
         /** CityOut */
         CityOut: {
@@ -1110,6 +1281,7 @@ export interface components {
             residents_goal: number;
             /** Company Awards */
             company_awards: string[];
+            employee_of_month: components["schemas"]["EmployeeOfMonthOut"] | null;
             /** Teams */
             teams: components["schemas"]["TeamOut"][];
             /** People */
@@ -1126,15 +1298,13 @@ export interface components {
             slot: "outfit" | "accessory" | "color";
             /** Name */
             name: string;
-            /** Price */
-            price: number;
             /** Owned */
             owned: boolean;
             /**
-             * Locked By
-             * @description What opens it, when links cannot
+             * Award
+             * @description The award that brings it. Null for basic clothes
              */
-            locked_by: string | null;
+            award: string | null;
         };
         /** DayOut */
         DayOut: {
@@ -1200,6 +1370,25 @@ export interface components {
          * @enum {string}
          */
         Effect: "none" | "confetti" | "sparks" | "questions" | "exclamations" | "sleep" | "steam" | "hearts" | "speed_lines";
+        /** EmployeeOfMonthIn */
+        EmployeeOfMonthIn: {
+            /** Person Id */
+            person_id: number;
+            /** Reason */
+            reason: string;
+        };
+        /** EmployeeOfMonthOut */
+        EmployeeOfMonthOut: {
+            /** Person Id */
+            person_id: number;
+            /**
+             * Month
+             * @description Such as `декабрь`
+             */
+            month: string;
+            /** Reason */
+            reason: string;
+        };
         /**
          * Entrance
          * @enum {string}
@@ -1223,6 +1412,11 @@ export interface components {
             /** @default breathe */
             action: components["schemas"]["Action"];
         };
+        /** GoalIn */
+        GoalIn: {
+            /** Reward */
+            reward: string;
+        };
         /** GoalOut */
         GoalOut: {
             /**
@@ -1232,6 +1426,11 @@ export interface components {
             key: "on_time" | "tasks" | "project";
             /** Title */
             title: string;
+            /**
+             * Meaning
+             * @description What the goal changes in real life
+             */
+            meaning: string;
             /** Links */
             links: number;
             /** Done */
@@ -1385,15 +1584,37 @@ export interface components {
             level_experience: number;
             /** Links */
             links: number;
+            /**
+             * Goal
+             * @description The reward the person saves for
+             */
+            goal: string | null;
+            /** Rewards */
+            rewards: components["schemas"]["RewardOut"][];
+            /**
+             * Requests
+             * @description Newest first; at most one waits
+             */
+            requests: components["schemas"]["RewardRequestOut"][];
+            /**
+             * Thanks Left
+             * @description How many colleagues they can still thank today
+             */
+            thanks_left: number;
+            /** Thanked Today */
+            thanked_today: number[];
+            /** Wished Today */
+            wished_today: number[];
+            /**
+             * Thanks
+             * @description The latest received thanks and wishes
+             */
+            thanks: components["schemas"]["ThanksOut"][];
             /** Team Ready Links */
             team_ready_links: number;
             attendance: components["schemas"]["AttendanceOut"];
             /** Tasks */
             tasks: components["schemas"]["TaskOut"][];
-            /** Quests */
-            quests: components["schemas"]["QuestOut"][];
-            /** Quest Week */
-            quest_week: components["schemas"]["QuestDayOut"][];
             /** Skills */
             skills: components["schemas"]["SkillOut"][];
             /** Clothes */
@@ -1402,6 +1623,46 @@ export interface components {
             awards: components["schemas"]["AwardOut"][];
             /** Unread */
             unread: number;
+        };
+        /** NewsDayOut */
+        NewsDayOut: {
+            /**
+             * Seconds
+             * @description About how long it takes to read
+             */
+            seconds: number;
+            /** Items */
+            items: components["schemas"]["NewsOut"][];
+        };
+        /** NewsIn */
+        NewsIn: {
+            /** Title */
+            title: string;
+            /** Text */
+            text: string;
+        };
+        /** NewsOut */
+        NewsOut: {
+            /** Key */
+            key: string;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "company" | "birthday" | "anniversary" | "employee_of_month" | "newcomer" | "team" | "purchase" | "award" | "thanks";
+            /** Title */
+            title: string;
+            /** Text */
+            text: string;
+            /**
+             * Day
+             * Format: date
+             */
+            day: string;
+            /** Person Id */
+            person_id: number | null;
+            /** Team Id */
+            team_id: number | null;
         };
         /** NotificationOut */
         NotificationOut: {
@@ -1434,8 +1695,11 @@ export interface components {
             name: string;
             /** Position */
             position: string;
-            /** Team Id */
-            team_id: number;
+            /**
+             * Team Id
+             * @description Null until an admin chooses a team
+             */
+            team_id: number | null;
             /** Is Lead */
             is_lead: boolean;
             /** @description Null when the person hides it */
@@ -1446,6 +1710,11 @@ export interface components {
             award_count: number;
             /** Last Award */
             last_award: string | null;
+            /**
+             * Occasion
+             * @description A birthday or work anniversary today, when colleagues can send a wish
+             */
+            occasion: ("birthday" | "anniversary") | null;
             appearance: components["schemas"]["AppearanceOut"];
             look: components["schemas"]["LookOut"];
         };
@@ -1457,50 +1726,6 @@ export interface components {
             name: string;
             /** Has Physical Risk */
             has_physical_risk: boolean;
-        };
-        /** QuestDayOut */
-        QuestDayOut: {
-            /**
-             * Day
-             * Format: date
-             */
-            day: string;
-            /**
-             * State
-             * @enum {string}
-             */
-            state: "done" | "today" | "missed" | "future";
-        };
-        /**
-         * QuestKey
-         * @enum {string}
-         */
-        QuestKey: "coffee" | "question" | "role";
-        /** QuestOut */
-        QuestOut: {
-            key: components["schemas"]["QuestKey"];
-            /** Title */
-            title: string;
-            /** Text */
-            text: string;
-            /** Options */
-            options: string[];
-            /** Links */
-            links: number;
-            /**
-             * Place
-             * @enum {string}
-             */
-            place: "cafe" | "square" | "team";
-            /** Colleague Id */
-            colleague_id: number | null;
-            /** Answer */
-            answer: number | null;
-            /**
-             * Explanation
-             * @description Set after answering
-             */
-            explanation: string | null;
         };
         /** RedrawIn */
         RedrawIn: {
@@ -1546,6 +1771,41 @@ export interface components {
              * @default 0
              */
             experience: number;
+        };
+        /**
+         * RewardOut
+         * @description A real thing to save links for.
+         */
+        RewardOut: {
+            /** Key */
+            key: string;
+            /** Name */
+            name: string;
+            /** Price */
+            price: number;
+            /**
+             * Text
+             * @description What it means in real life
+             */
+            text: string;
+        };
+        /** RewardRequestOut */
+        RewardRequestOut: {
+            /** Id */
+            id: number;
+            /** Reward */
+            reward: string;
+            /** Name */
+            name: string;
+            /** Price */
+            price: number;
+            /**
+             * Requested At
+             * Format: date-time
+             */
+            requested_at: string;
+            /** Given At */
+            given_at: string | null;
         };
         /**
          * Role
@@ -1706,8 +1966,6 @@ export interface components {
             level: number;
             /** Experience */
             experience: number;
-            /** Unlocks */
-            unlocks: string | null;
             /** Steps */
             steps: components["schemas"]["StepOut"][];
         };
@@ -1794,6 +2052,11 @@ export interface components {
              */
             help: "available" | "helped" | "unavailable";
         };
+        /** TeamIn */
+        TeamIn: {
+            /** Team Id */
+            team_id: number;
+        };
         /** TeamOut */
         TeamOut: {
             /** Id */
@@ -1846,6 +2109,45 @@ export interface components {
          * @enum {string}
          */
         TeamStatus: "green" | "yellow" | "red";
+        /** ThanksIn */
+        ThanksIn: {
+            /** To Id */
+            to_id: number;
+            /**
+             * Reason
+             * @enum {string}
+             */
+            reason: "helped" | "knowledge" | "support" | "great_work" | "urgent";
+            /**
+             * Text
+             * @default
+             */
+            text: string;
+        };
+        /** ThanksOut */
+        ThanksOut: {
+            /** Id */
+            id: number;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "thanks" | "wish";
+            /** From Id */
+            from_id: number;
+            /**
+             * Reason
+             * @description Null for a wish
+             */
+            reason: ("helped" | "knowledge" | "support" | "great_work" | "urgent") | null;
+            /** Text */
+            text: string;
+            /**
+             * Day
+             * Format: date
+             */
+            day: string;
+        };
         /** UploadIn */
         UploadIn: {
             /**
@@ -1919,6 +2221,13 @@ export interface components {
         VoteIn: {
             /** Item */
             item: string;
+        };
+        /** WishIn */
+        WishIn: {
+            /** To Id */
+            to_id: number;
+            /** Text */
+            text: string;
         };
         /** WithdrawalIn */
         WithdrawalIn: {
@@ -4415,20 +4724,261 @@ export interface operations {
             };
         };
     };
-    answerQuest: {
+    getCityNews: {
         parameters: {
             query?: never;
             header?: never;
-            path: {
-                quest: components["schemas"]["QuestKey"];
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["NewsDayOut"];
+                };
             };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    thankColleague: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
             cookie?: never;
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["AnswerIn"];
+                "application/json": components["schemas"]["ThanksIn"];
             };
         };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ResultOut"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unprocessable Content */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    sendWish: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["WishIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ResultOut"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unprocessable Content */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    chooseGoal: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["GoalIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ResultOut"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unprocessable Content */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    claimReward: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                reward: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
         responses: {
             /** @description Successful Response */
             200: {
@@ -4559,73 +5109,6 @@ export interface operations {
             header?: never;
             path: {
                 award_id: number;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ResultOut"];
-                };
-            };
-            /** @description Unauthorized */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-            /** @description Forbidden */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-            /** @description Not Found */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-            /** @description Conflict */
-            409: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-            /** @description Unprocessable Content */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-        };
-    };
-    buyClothing: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                item: string;
             };
             cookie?: never;
         };
@@ -4913,6 +5396,347 @@ export interface operations {
         requestBody?: {
             content: {
                 "application/json": components["schemas"]["DemoTeamIn"] | null;
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ResultOut"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unprocessable Content */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    getCityAdmin: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminOut"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unprocessable Content */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    setPersonTeam: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                person_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TeamIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ResultOut"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unprocessable Content */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    giveReward: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                request_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ResultOut"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unprocessable Content */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    nameEmployeeOfMonth: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["EmployeeOfMonthIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ResultOut"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unprocessable Content */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    addCityNews: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NewsIn"];
             };
         };
         responses: {

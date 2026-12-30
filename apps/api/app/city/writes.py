@@ -12,11 +12,13 @@ from sqlalchemy.orm import Session
 
 from app.city import catalog
 from app.city.models import (
+    Award,
     LinkEntry,
+    News,
     Notification,
 )
 from app.city.reads import City, load_city
-from app.city.schemas import ResultOut
+from app.city.schemas import NewsKind, ResultOut
 
 CITY_LOCK = 2026_12_30  # any number that no other code locks
 
@@ -97,6 +99,32 @@ def notify(
     ]
     if rows:
         db.execute(insert(Notification), rows)
+
+
+def publish(
+    db: Session,
+    city: City,
+    kind: NewsKind,
+    title: str,
+    text: str = "",
+    *,
+    team_id: int | None = None,
+    user_id: int | None = None,
+) -> None:
+    """Adds a line to "Сегодня". It must never name a person for a problem."""
+    db.add(
+        News(day=city.today, kind=kind, title=title, text=text, team_id=team_id, user_id=user_id)
+    )
+
+
+def grant_award(db: Session, now: datetime, key: str, user_id: int) -> None:
+    """Gives a personal award from the system, so nobody has to collect it."""
+    award = db.scalar(select(Award).where(Award.key == key, Award.user_id == user_id))
+    if award is None:
+        award = Award(key=key, user_id=user_id, progress=0)
+        db.add(award)
+    award.progress = catalog.AWARDS[key].goal
+    award.collected_at = award.collected_at or now
 
 
 def advance_award(

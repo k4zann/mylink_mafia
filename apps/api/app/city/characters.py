@@ -1,15 +1,15 @@
 """Characters that people make for themselves. The invented colleagues come from the seed."""
 
+from datetime import date
+
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.city import catalog
 from app.city.models import Award, CityEmployee, WorkStatus
 from app.city.schemas import AppearanceIn, CharacterIn, ResultOut
-from app.city.writes import action, advance_award, conflict, invalid, lock_city, notify, pay
-from app.core.models import User
-
-WELCOME_LINKS = 25
+from app.city.writes import action, advance_award, conflict, lock_city, notify
+from app.core.models import Role, User
 
 
 @action
@@ -17,21 +17,13 @@ def create(db: Session, user: User, data: CharacterIn) -> ResultOut:
     city = lock_city(db)
     if user.id in city.employees:
         raise conflict("Персонаж у вас уже есть")
-    team = city.teams.get(data.team_id)
-    if team is None:
-        raise invalid("Такой команды нет")
-    teammates = [e.user_id for e in city.members(team.id)]
-    user.team_id = team.id
-    _add(db, user, data.appearance.model_dump(), data.color)
-    pay(db, city.now, f"opening:user:{user.id}", WELCOME_LINKS, user_id=user.id)
+    _add(db, user, data.appearance.model_dump(), data.color, city.today)
     advance_award(city, "fifty_people")
-    href = f"/city?person={user.id}"
-    notify(db, city.now, teammates, "city", f"Новый человек в команде: {user.name}", href)
-    notify(db, city.now, [user.id], "city", f"Вы в команде {team.name}. Осмотритесь!", href)
+    admins = [e.user_id for e in city.employees.values() if e.user.role == Role.admin]
+    notify(db, city.now, admins, "team", f"{user.name} ждёт команду", "/city/admin")
     return ResultOut(
         message="Добро пожаловать в MyCity",
-        detail=f"+{WELCOME_LINKS} линков на первую одежду",
-        links=WELCOME_LINKS,
+        detail="Администратор скоро добавит вас в команду",
     )
 
 
@@ -42,27 +34,30 @@ def change_appearance(db: Session, employee: CityEmployee, data: AppearanceIn) -
     return ResultOut(message="Внешность сохранена")
 
 
-def own_characters(db: Session) -> list[tuple[User, dict[str, str], str]]:
+type OwnCharacter = tuple[User, dict[str, str], str, date]
+
+
+def own_characters(db: Session) -> list[OwnCharacter]:
     """What a demo reset keeps. Only the invented colleagues have fixed hours."""
     rows = db.scalars(select(CityEmployee).where(CityEmployee.shift_start.is_(None)))
-    return [(row.user, dict(row.appearance), row.color) for row in rows]
+    return [(row.user, dict(row.appearance), row.color, row.started_on) for row in rows]
 
 
-def restore(db: Session, characters: list[tuple[User, dict[str, str], str]]) -> None:
-    """Puts people back after a reset with their looks, but as beginners."""
+def restore(db: Session, characters: list[OwnCharacter]) -> None:
+    """Puts people back after a reset with their looks and teams, but as beginners."""
     city = lock_city(db)
-    for user, appearance, color in characters:
-        _add(db, user, appearance, color)
-        pay(db, city.now, f"opening:user:{user.id}", WELCOME_LINKS, user_id=user.id)
+    for character in characters:
+        _add(db, *character)
         advance_award(city, "fifty_people")
 
 
-def _add(db: Session, user: User, appearance: dict[str, str], color: str) -> None:
+def _add(db: Session, user: User, appearance: dict[str, str], color: str, started_on: date) -> None:
     db.add(
         CityEmployee(
             user_id=user.id,
             status=WorkStatus.away,  # until the first check-in
             shift_start=None,
+            started_on=started_on,
             experience=100,
             appearance=appearance,
             outfit="tshirt",

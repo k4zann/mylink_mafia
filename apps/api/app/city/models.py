@@ -7,9 +7,11 @@ from sqlalchemy import (
     DateTime,
     Enum,
     ForeignKey,
+    Index,
     String,
     Time,
     UniqueConstraint,
+    text,
 )
 from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import Mapped, mapped_column, relationship
@@ -47,6 +49,10 @@ class CityState(Base):
     clock_start: Mapped[datetime] = mapped_column(DateTime(timezone=True))  # demo time
     started_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))  # real time
     celebration: Mapped[bool] = mapped_column(default=False)
+    # The latest employee of the month and the month, such as "2026-12".
+    month_person_id: Mapped[int | None] = mapped_column(ForeignKey("users.id"))
+    month_key: Mapped[str | None] = mapped_column(String(7))
+    month_reason: Mapped[str | None] = mapped_column(String(200))
 
 
 class CityTeam(Base):
@@ -62,13 +68,19 @@ class CityTeam(Base):
 
 
 class CityEmployee(Base):
-    """An employee who lives in the city. Users without this row can only look."""
+    """An employee who lives in the city. Users without this row can only look.
+
+    Until an admin gives them a team, `user.team_id` is null.
+    """
 
     __tablename__ = "city_employees"
 
     user_id: Mapped[int] = mapped_column(ForeignKey("users.id"), primary_key=True)
     status: Mapped[WorkStatus] = mapped_column(_enum(WorkStatus, "status"))
     shares_status: Mapped[bool] = mapped_column(default=True)
+    birthday: Mapped[date | None] = mapped_column(Date)  # the API never returns it
+    started_on: Mapped[date] = mapped_column(Date)
+    goal: Mapped[str | None] = mapped_column(String(30))  # what the person saves links for
     # Null for people who made their own character: they come when they like and are never late.
     shift_start: Mapped[time | None] = mapped_column(Time)
     experience: Mapped[int]  # 100 a level
@@ -140,13 +152,59 @@ class TeamItem(Base):
     item: Mapped[str] = mapped_column(String(30), primary_key=True)
 
 
-class QuestAnswer(Base):
-    __tablename__ = "city_quest_answers"
+class Thanks(Base):
+    """Thanks for work, or a wish on a birthday or work anniversary."""
 
-    user_id: Mapped[int] = mapped_column(ForeignKey("city_employees.user_id"), primary_key=True)
-    day: Mapped[date] = mapped_column(Date, primary_key=True)
-    quest: Mapped[str] = mapped_column(String(30), primary_key=True)  # coffee, question or role
-    answer: Mapped[int]
+    __tablename__ = "city_thanks"
+    __table_args__ = (
+        UniqueConstraint("kind", "from_id", "to_id", "day"),
+        CheckConstraint("from_id <> to_id", name="not_to_self"),
+        CheckConstraint("kind IN ('thanks', 'wish')", name="kind"),
+    )
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    kind: Mapped[str] = mapped_column(String(10))
+    from_id: Mapped[int] = mapped_column(ForeignKey("city_employees.user_id"))
+    to_id: Mapped[int] = mapped_column(ForeignKey("city_employees.user_id"), index=True)
+    day: Mapped[date] = mapped_column(Date)
+    reason: Mapped[str | None] = mapped_column(String(30))  # a key of THANKS_REASONS
+    text: Mapped[str] = mapped_column(String(140), default="")
+
+
+class RewardRequest(Base):
+    """A person reached a real-life goal; the company gives the thing outside the app."""
+
+    __tablename__ = "city_reward_requests"
+    __table_args__ = (
+        Index(
+            "uq_city_reward_requests_one_waiting",
+            "user_id",
+            unique=True,
+            postgresql_where=text("given_at IS NULL"),
+        ),
+    )
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    user_id: Mapped[int] = mapped_column(ForeignKey("city_employees.user_id"), index=True)
+    reward: Mapped[str] = mapped_column(String(30))
+    price: Mapped[int]
+    requested_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+    given_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    given_by_id: Mapped[int | None] = mapped_column(ForeignKey("users.id"))
+
+
+class News(Base):
+    """One line of "Сегодня". Birthdays are worked out from dates and have no row."""
+
+    __tablename__ = "city_news"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    day: Mapped[date] = mapped_column(Date, index=True)
+    kind: Mapped[str] = mapped_column(String(30))
+    title: Mapped[str] = mapped_column(String(150))
+    text: Mapped[str] = mapped_column(String(300))
+    team_id: Mapped[int | None] = mapped_column(ForeignKey("city_teams.team_id"))
+    user_id: Mapped[int | None] = mapped_column(ForeignKey("city_employees.user_id"))
 
 
 class Award(Base):
@@ -181,13 +239,6 @@ class GrowthStep(Base):
     user_id: Mapped[int] = mapped_column(ForeignKey("city_employees.user_id"), primary_key=True)
     key: Mapped[str] = mapped_column(String(80), primary_key=True)
     status: Mapped[StepStatus] = mapped_column(_enum(StepStatus, "status"))
-
-
-class OwnedClothing(Base):
-    __tablename__ = "city_owned_clothes"
-
-    user_id: Mapped[int] = mapped_column(ForeignKey("city_employees.user_id"), primary_key=True)
-    item: Mapped[str] = mapped_column(String(30), primary_key=True)
 
 
 class Notification(Base):

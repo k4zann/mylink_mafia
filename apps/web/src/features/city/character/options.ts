@@ -36,7 +36,7 @@ export const SHIRTS = {
   yellow: "Жёлтый",
 } satisfies Record<Character["color"], string>;
 
-/** What a person chooses before the team. */
+/** What a new person chooses. */
 export type Draft = Appearance & Pick<Character, "color">;
 
 /** The keys of a list, with their own type instead of `string`. */

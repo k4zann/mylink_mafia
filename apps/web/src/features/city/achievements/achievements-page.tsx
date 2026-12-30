@@ -100,7 +100,7 @@ function Awards({ city, me }: { city: City; me: Me }) {
           <h2 id={level} className="mb-3 font-semibold">
             {title}
           </h2>
-          <ul className="grid gap-3 md:grid-cols-2">
+          <ul className="grid gap-3 md:grid-cols-2 md:[&>li:last-child:nth-child(odd)]:col-span-2">
             {me.awards
               .filter((award) => award.level === level)
               .map((award) => (

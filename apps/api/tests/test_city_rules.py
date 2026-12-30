@@ -73,12 +73,14 @@ def test_workdays_skip_the_weekend():
         friday,
         monday,
     ]
-    assert rules.workweek(friday) == rules.workweek(WEDNESDAY)
-    assert rules.workweek(friday)[0] == date(2026, 12, 28)
+    assert rules.new_days(friday) == [friday]
+    assert rules.new_days(monday) == [monday, date(2027, 1, 3), date(2027, 1, 2)]
 
 
 def test_a_week_across_new_year_has_one_key():
-    assert {rules.week_key(day) for day in rules.workweek(WEDNESDAY)} == {"2026-W53"}
+    assert {rules.week_key(day) for day in (date(2026, 12, 28), WEDNESDAY, date(2027, 1, 3))} == {
+        "2026-W53"
+    }
     assert rules.week_key(date(2027, 1, 4)) == "2027-W01"
 
 

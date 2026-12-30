@@ -3,13 +3,20 @@
 import { useSearchParams } from "next/navigation";
 import { useState } from "react";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { type City, type Clothing, type Me, useCity, useMe } from "../api";
+import {
+  type City,
+  type Clothing,
+  cityActions,
+  type Me,
+  useCity,
+  useCityAction,
+  useMe,
+} from "../api";
 import { Invitation } from "../character/invitation";
 import { CityHeader } from "../city-header";
 import { CardSkeleton, GreyPage, LoadError, Panel } from "../home/parts";
-import { Links } from "../links";
 import { CharacterCard } from "./character-card";
-import { withItem } from "./look";
+import { type Look, withItem } from "./look";
 import { Skills } from "./skills";
 import { StatusSharing } from "./status-sharing";
 import { Wardrobe } from "./wardrobe";
@@ -64,13 +71,15 @@ const TAB = "rounded-full px-5 data-active:bg-card";
 function Growth({ city, me }: { city: City; me: Me }) {
   // Personal awards link here to show the clothes that they open.
   const wardrobeFirst = useSearchParams().get("tab") === "wardrobe";
-  // An item the character tries on before it is worn or bought.
-  const [trying, setTrying] = useState<Clothing | null>(null);
-  const { look } = me.person;
-  const person = {
-    ...me.person,
-    look: trying ? withItem(look, trying) : look,
-  };
+  const wear = useCityAction(cityActions.wear, { quiet: true });
+  // The clothes change at once; an error changes them back.
+  const [nextLook, setNextLook] = useState<Look | null>(null);
+  const person = { ...me.person, look: nextLook ?? me.person.look };
+
+  function putOn(item: Pick<Clothing, "slot" | "key">) {
+    setNextLook(withItem(person.look, item));
+    wear.mutate(item.key, { onSettled: () => setNextLook(null) });
+  }
 
   return (
     <div className={COLUMNS}>
@@ -78,34 +87,29 @@ function Growth({ city, me }: { city: City; me: Me }) {
         me={me}
         person={person}
         team={city.teams.find((team) => team.id === me.person.team_id)}
-        trying={trying && !trying.owned ? trying.name : null}
       />
-      <div className="grid min-w-0 gap-3 md:gap-4">
+      <div className="grid min-w-0 gap-3 md:gap-4 lg:grid-rows-[1fr_auto] lg:self-stretch">
         <Panel className="sm:p-7" aria-label="Рост и гардероб">
           <Tabs
             defaultValue={wardrobeFirst ? "wardrobe" : "growth"}
             className="gap-5"
-            onValueChange={() => setTrying(null)}
           >
-            <div className="flex items-center justify-between gap-3">
-              <TabsList
-                aria-label="Рост и гардероб"
-                className="rounded-full p-1 group-data-horizontal/tabs:h-11"
-              >
-                <TabsTrigger value="growth" className={TAB}>
-                  Рост
-                </TabsTrigger>
-                <TabsTrigger value="wardrobe" className={TAB}>
-                  Гардероб
-                </TabsTrigger>
-              </TabsList>
-              <Links amount={me.links} className="text-base" />
-            </div>
+            <TabsList
+              aria-label="Рост и гардероб"
+              className="relative z-20 rounded-full p-1 group-data-horizontal/tabs:h-11"
+            >
+              <TabsTrigger value="growth" className={TAB}>
+                Рост
+              </TabsTrigger>
+              <TabsTrigger value="wardrobe" className={TAB}>
+                Гардероб
+              </TabsTrigger>
+            </TabsList>
             <TabsContent value="growth">
-              <Skills skills={me.skills} />
+              <Skills skills={me.skills} locked={person.team_id === null} />
             </TabsContent>
             <TabsContent value="wardrobe">
-              <Wardrobe me={me} trying={trying} onTry={setTrying} />
+              <Wardrobe person={person} clothes={me.clothes} onWear={putOn} />
             </TabsContent>
           </Tabs>
         </Panel>

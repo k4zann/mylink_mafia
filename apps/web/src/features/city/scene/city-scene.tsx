@@ -39,8 +39,6 @@ function Scene({
   celebration,
   night,
   viewerId,
-  viewerTeamId,
-  visits,
   focus,
   insets: { top = 0, right = 0, bottom = 0, left = 0 } = {},
   interactive = true,
@@ -87,7 +85,6 @@ function Scene({
   const isIndoors =
     focusedPerson !== undefined &&
     !celebration &&
-    !visits?.[focusedPerson.id] &&
     (focusedPerson.status === "working" || focusedPerson.status === "meeting");
   const openTeamId =
     focus?.kind === "team"
@@ -167,7 +164,6 @@ function Scene({
           runtime={runtime}
           people={people}
           teamKeys={teamKeys}
-          visits={visits}
           celebration={celebration}
           viewerId={viewerId}
           still={still}
@@ -204,7 +200,6 @@ function Scene({
           people={people}
           companyAwards={companyAwards}
           viewerId={viewerId}
-          viewerTeamId={viewerTeamId}
           onSelectTeam={onSelectTeam}
           onSelectPerson={onSelectPerson}
           onSelectPlace={onSelectPlace}

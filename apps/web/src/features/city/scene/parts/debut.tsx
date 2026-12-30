@@ -10,7 +10,7 @@ const SPARKLES = 12;
 /** Nobody is looking at a person who stays in a closed building this long. */
 const PATIENCE = 8;
 
-/** A soft ring and sparkles around somebody who has just joined the city. */
+/** A soft ring and sparkles around somebody who has just joined the city or a team. */
 export function Debut({
   id,
   runtime,

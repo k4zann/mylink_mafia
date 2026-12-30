@@ -2,83 +2,60 @@ import { CheckIcon, LockIcon } from "lucide-react";
 import { cn } from "@/lib/utils";
 import type { Clothing, Person } from "../api";
 import { Avatar } from "../avatar";
-import { Links } from "../links";
 import { withItem } from "./look";
 
 /** One item, drawn as the user wearing it. */
 export function ClothingTile({
   item,
   person,
-  worn,
-  trying,
-  disabled,
-  onSelect,
+  onWear,
 }: {
   item: Clothing;
   person: Person;
-  worn: boolean;
-  trying: boolean;
-  disabled: boolean;
-  onSelect: () => void;
+  onWear: () => void;
 }) {
-  const locked = item.locked_by !== null;
+  const worn = person.look[item.slot] === item.key;
   return (
     <button
       type="button"
       aria-pressed={worn}
-      // A locked item stays reachable, so a screen reader can say how to open it.
-      aria-disabled={locked || disabled || undefined}
+      // A locked item stays reachable, so a screen reader can say what it is given for.
+      aria-disabled={!item.owned || undefined}
       onClick={() => {
-        if (!locked && !disabled && !worn) onSelect();
+        if (item.owned && !worn) onWear();
       }}
       className={cn(
-        "relative flex h-full w-full flex-col items-center overflow-hidden rounded-3xl bg-muted px-2 pt-6 pb-3 text-center transition-colors outline-none focus-visible:ring-3 focus-visible:ring-ring motion-reduce:transition-none",
-        !locked && !worn && "hover:bg-[#e5ebf4]",
-        locked && "cursor-default",
-        trying && "inset-ring-2 inset-ring-brand",
-        worn && "bg-primary text-primary-foreground",
+        "relative flex size-full flex-col items-center rounded-3xl border-2 border-transparent bg-muted px-2 pt-3.5 pb-2.5 text-center transition-colors outline-none focus-visible:ring-3 focus-visible:ring-ring motion-reduce:transition-none",
+        item.owned && !worn && "hover:bg-[#e0e8f2]",
+        worn && "border-primary",
+        !item.owned && "cursor-default border-dashed border-[#cdd8e6] bg-card",
       )}
     >
       <Avatar
         person={{ ...person, look: withItem(person.look, item) }}
         background={false}
-        className={cn("size-24 rounded-2xl", locked && "opacity-45 grayscale")}
+        className={cn("size-24 rounded-2xl", !item.owned && "opacity-55")}
       />
       <span className="mt-2 text-sm font-medium wrap-anywhere">
         {item.name}
       </span>
-      {locked && (
+      {item.award && (
         <span className="mt-0.5 text-xs text-balance text-muted-foreground">
-          {item.locked_by}
+          За награду «{item.award}»
         </span>
       )}
-      <Corner item={item} worn={worn} />
+      {worn && (
+        <span className="absolute top-2.5 right-2.5 grid size-6 place-items-center rounded-full bg-primary text-primary-foreground">
+          <CheckIcon className="size-3.5" strokeWidth={3} aria-hidden />
+          <span className="sr-only">Надето</span>
+        </span>
+      )}
+      {!item.owned && (
+        <span className="absolute top-2 right-2 grid size-6 place-items-center text-muted-foreground">
+          <LockIcon className="size-4" aria-hidden />
+          <span className="sr-only">Пока закрыто</span>
+        </span>
+      )}
     </button>
   );
-}
-
-function Corner({ item, worn }: { item: Clothing; worn: boolean }) {
-  const box =
-    "absolute top-2 right-2 flex h-7 items-center rounded-full bg-card text-xs text-foreground";
-  if (worn)
-    return (
-      <span className={cn(box, "w-7 justify-center")}>
-        <CheckIcon className="size-4" aria-hidden />
-        <span className="sr-only">Надето</span>
-      </span>
-    );
-  if (item.locked_by)
-    return (
-      <span className={cn(box, "w-7 justify-center")}>
-        <LockIcon className="size-3.5" aria-hidden />
-        <span className="sr-only">Закрыто</span>
-      </span>
-    );
-  if (!item.owned)
-    return (
-      <span className={cn(box, "px-2.5")}>
-        <Links amount={item.price} />
-      </span>
-    );
-  return null;
 }

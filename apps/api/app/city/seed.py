@@ -18,11 +18,12 @@ from app.city.models import (
     CityTeam,
     GrowthStep,
     LinkEntry,
+    News,
     Notification,
-    OwnedClothing,
-    QuestAnswer,
+    RewardRequest,
     Skill,
     TeamItem,
+    Thanks,
     Vote,
     WorkStatus,
 )
@@ -228,10 +229,82 @@ COMPANY_AND_TEAM_AWARDS = (
 )
 ALIYA_AWARDS = (("learning_master", 4), ("project_hero", 2))
 
+YESTERDAY = date(2026, 12, 29)
+# Everyone else's dates come from `_birthday` and `_started_on`.
+BIRTHDAYS = {
+    "Камила Ермек": date(1996, 12, 30),
+    "Сауле Нургали": date(1984, 12, 31),
+    "Олжас Бекенов": date(1992, 1, 4),
+}
+STARTED = {
+    "Алия Сериккызы": date(2025, 8, 17),
+    "Илья Воронов": date(2025, 12, 31),  # his first year ends on the second day of the demo
+}
+NEWS = (  # day, kind, team, title, text
+    (
+        FIRST_DAY,
+        "company",
+        None,
+        "Год закрыт раньше срока",
+        "Мы выполнили годовую цель по клиентам за две недели до конца года. "
+        "Спасибо каждой команде: без любой из вас этого бы не было.",
+    ),
+    (
+        FIRST_DAY,
+        "company",
+        None,
+        "31 декабря в 16:00 новогодний чай",
+        "Соберёмся на площади на полчаса: чай, мандарины и музыка. Приходите всей командой.",
+    ),
+    (
+        YESTERDAY,
+        "team",
+        "mydocs",
+        "MyDocs выпустили подпись в один шаг",
+        "Документ теперь можно подписать с телефона за несколько секунд.",
+    ),
+    (
+        YESTERDAY,
+        "team",
+        "security",
+        "Охрана показала пропуск в телефоне",
+        "Первые десять коллег уже прошли в офис без карты.",
+    ),
+    (
+        YESTERDAY,
+        "purchase",
+        "myhunt",
+        "Новое в офисе MyHunt: сад у здания",
+        "Выбирали всей командой. Загляните к ним в городе.",
+    ),
+    (
+        date(2026, 12, 31),
+        "company",
+        None,
+        "С наступающим Новым годом!",
+        "Закончите главное и отдохните. Чай на площади сегодня в 16:00.",
+    ),
+)
+ALIYA_THANKS = "Спасибо за быстрые макеты, мы всё успели!"
+THANKS = (  # said yesterday: from, to, reason
+    ("Илья Воронов", "Алия Сериккызы", "great_work"),
+    ("Асель Муратова", "Санжар Абенов", "urgent"),
+    ("Камила Ермек", "Илья Воронов", "helped"),
+    ("Данияр Сейтов", "Максим Орлов", "great_work"),
+    ("Мадина Алиева", "Аружан Нурлан", "support"),
+    ("Анна Ким", "Гульнара Абаева", "knowledge"),
+    ("Елена Соколова", "Томирис Бек", "helped"),
+    ("Диана Ли", "Елена Соколова", "support"),
+    ("Мира Тлеуова", "Тимур Оспанов", "urgent"),
+    ("Вера Пак", "Жанна Омарова", "support"),
+    ("Виктор Цой", "Санжар Абенов", "knowledge"),
+    ("Арман Жаксыбеков", "Павел Громов", "great_work"),
+)
+
 # Children come before the tables they refer to.
 CITY_TABLES = (
-    Notification, OwnedClothing, GrowthStep, Skill, Award, QuestAnswer, TeamItem, Vote, LinkEntry,
-    CityTask, Attendance, CityEmployee, CityTeam, CityState,
+    Notification, News, Thanks, RewardRequest, GrowthStep, Skill, Award, TeamItem, Vote,
+    LinkEntry, CityTask, Attendance, CityEmployee, CityTeam, CityState,
 )  # fmt: skip
 
 
@@ -307,6 +380,9 @@ def _load(db: Session, teams: dict[str, Team], users: dict[str, User]) -> None:
                 user_id=users[person.name].id,
                 status=WorkStatus(person.status),
                 shift_start=_shift_start(seed, person),
+                birthday=_birthday(person, users[person.name].id),
+                started_on=_started_on(person, users[person.name].id),
+                goal="coffee" if person.email == ALIYA else None,
                 experience=person.level * 100 + (74 if person.email == ALIYA else 30),
                 appearance={
                     "hair": person.hair,
@@ -326,6 +402,27 @@ def _load(db: Session, teams: dict[str, Team], users: dict[str, User]) -> None:
     _load_aliya(db, aliya, start)
     db.add_all(Vote(user_id=users[name].id, item=item) for name, item in VOTES.items())
     db.add_all(
+        News(
+            day=day,
+            kind=kind,
+            title=title,
+            text=text,
+            team_id=teams[team].id if team else None,
+        )
+        for day, kind, team, title, text in reversed(NEWS)  # the first line is the newest
+    )
+    db.add_all(
+        Thanks(
+            kind="thanks",
+            from_id=users[sender].id,
+            to_id=users[receiver].id,
+            day=YESTERDAY,
+            reason=reason,
+            text=ALIYA_THANKS if users[receiver].id == aliya else "",
+        )
+        for sender, receiver, reason in THANKS
+    )
+    db.add_all(
         Award(
             key=key,
             team_id=teams[team].id if team else None,
@@ -334,17 +431,37 @@ def _load(db: Session, teams: dict[str, Team], users: dict[str, User]) -> None:
         )
         for key, team, progress, collected in COMPANY_AND_TEAM_AWARDS
     )
-    for user in users.values():
-        db.add_all(
-            Award(user_id=user.id, key=key, progress=1, collected_at=start - timedelta(days=days))
-            for key, days in (("first_day", 500), ("year_together", 135))
-        )
+    everyone = {person.name: person for seed in TEAMS for person in seed.people}
+    for name, user in users.items():
+        first_day = _started_on(everyone[name], user.id)
+        year_later = first_day.replace(year=first_day.year + 1)
+        for key, day in (("first_day", first_day), ("year_together", year_later)):
+            received = day <= FIRST_DAY
+            db.add(
+                Award(
+                    user_id=user.id,
+                    key=key,
+                    progress=int(received),
+                    collected_at=rules.at(day, rules.DAY_START) if received else None,
+                )
+            )
+        db.add(Award(user_id=user.id, key="employee_of_month", progress=0))
         if user.id != aliya:
             db.add_all(
                 Skill(user_id=user.id, key=skill.key, experience=100 + 35 * number)
                 for number, skill in enumerate(skills_for(user.position.name), 1)
             )
     db.flush()
+
+
+def _birthday(person: Person, number: int) -> date:
+    return BIRTHDAYS.get(person.name, date(1980 + number % 20, 1 + number % 11, 6 + number % 20))
+
+
+def _started_on(person: Person, number: int) -> date:
+    """People with a higher level have worked longer. Everyone here has at least a year."""
+    year = 2025 - person.level // 3
+    return STARTED.get(person.name, date(year, 1 + number % 10, 6 + number % 20))
 
 
 def _shift_start(seed: TeamSeed, person: Person) -> time:
@@ -413,15 +530,9 @@ def _load_aliya(db: Session, user_id: int, start: datetime) -> None:
         )
         for title, kind, detail, action, days in ALIYA_TASKS
     )
-    db.add(LinkEntry(user_id=user_id, amount=25, key=f"opening:user:{user_id}", created_at=start))
+    db.add(LinkEntry(user_id=user_id, amount=92, key=f"opening:user:{user_id}", created_at=start))
     db.add_all(Skill(user_id=user_id, key=key, experience=xp) for key, xp in ALIYA_SKILLS.items())
     db.add_all(Award(user_id=user_id, key=key, progress=n) for key, n in ALIYA_AWARDS)
-    db.add_all(
-        QuestAnswer(user_id=user_id, day=day, quest=quest, answer=1)
-        for day in rules.workweek(FIRST_DAY)
-        if day < FIRST_DAY
-        for quest in ("coffee", "question", "role")
-    )
     db.add_all(
         Notification(user_id=user_id, kind=kind, text=text, href=href, created_at=at, read_at=read)
         for kind, text, href, at, read in (
@@ -429,6 +540,8 @@ def _load_aliya(db: Session, user_id: int, start: datetime) -> None:
              start - timedelta(minutes=50), start - timedelta(minutes=30)),
             ("links", "MyDocs выпустил подпись в один шаг", "/city?team=mydocs",
              start - timedelta(minutes=20), start - timedelta(minutes=15)),
+            ("thanks", f"Илья Воронов благодарит вас за отличную работу. «{ALIYA_THANKS}»", "/home",
+             start - timedelta(hours=16), None),
             ("award", "«Рекордный год» можно забрать", "/city/achievements",
              start - timedelta(minutes=5), None),
         )

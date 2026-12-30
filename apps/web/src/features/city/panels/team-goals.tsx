@@ -20,6 +20,9 @@ export function TeamGoals({ goals, own }: { goals: Goal[]; own: boolean }) {
               <h3 className="text-[0.9375rem] font-medium">{goal.title}</h3>
               <Links amount={goal.links} className="font-semibold" />
             </div>
+            <p className="-mt-1.5 leading-5 text-muted-foreground">
+              {goal.meaning}
+            </p>
             {goal.state === "in_progress" && <Progress goal={goal} />}
             {goal.state === "ready" &&
               (own ? (

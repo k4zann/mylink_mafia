@@ -17,7 +17,7 @@ import { personHref, placeHref, teamHref } from "./address";
 import { placeOf } from "./city-view";
 import { Dot, POPOVER } from "./look";
 import { useGoTo } from "./navigation";
-import { statusOf } from "./person-row";
+import { statusOf, WAITING } from "./person-row";
 import { PLACES } from "./places";
 import { TOOL_BUTTON, toolWindowOffset } from "./tool-button";
 import { useWide } from "./use-wide";
@@ -159,7 +159,7 @@ function searchGroups(city: City): Group[] {
         .map((person) => ({
           href: personHref(person.id),
           title: person.name,
-          subtitle: `${teamNames.get(person.team_id)}, ${person.position}`,
+          subtitle: `${person.team_id === null ? WAITING : teamNames.get(person.team_id)}, ${person.position}`,
           color: statusOf(person).color,
           person,
         })),

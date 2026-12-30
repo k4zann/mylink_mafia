@@ -7,16 +7,10 @@ import { Spinner } from "@/components/ui/spinner";
 import { cn } from "@/lib/utils";
 import { type City, type Me, useCity, useMe } from "./api";
 import { CityHeader } from "./city-header";
-import {
-  personHref,
-  placeHref,
-  questHref,
-  readPanel,
-  teamHref,
-} from "./panels/address";
+import { personHref, placeHref, readPanel, teamHref } from "./panels/address";
 import { CelebrationBanner } from "./panels/celebration-banner";
 import { CityControls } from "./panels/city-controls";
-import { panelFocus, questMarkers, teamLabels } from "./panels/city-view";
+import { occasionMarkers, panelFocus, teamLabels } from "./panels/city-view";
 import { DemoControls } from "./panels/demo-controls";
 import { CITY_COLORS, FLOATING } from "./panels/look";
 import { CityLink, useGoTo } from "./panels/navigation";
@@ -152,20 +146,12 @@ function CityScreen({
     () => teamLabels(teams, city.viewer_team_id),
     [teams, city.viewer_team_id],
   );
-  const markers = useMemo(() => questMarkers(me?.quests ?? []), [me?.quests]);
+  const markers = useMemo(() => occasionMarkers(people), [people]);
   const focus = useMemo<SceneFocus | null>(() => {
     if (blinking) return null;
     if (atParty) return { kind: "place", place: "square" };
-    return panelFocus(panel, city, me);
-  }, [blinking, atParty, panel, city, me]);
-  const openQuest =
-    panel?.kind === "quest"
-      ? me?.quests.find((quest) => quest.key === panel.quest)
-      : undefined;
-  const visits = useMemo(
-    () => (me && openQuest ? { [me.person.id]: openQuest.place } : undefined),
-    [me, openQuest],
-  );
+    return panelFocus(panel, city);
+  }, [blinking, atParty, panel, city]);
   // The part of the picture that nothing covers.
   const insets = useMemo(() => {
     if (!wide)
@@ -202,8 +188,6 @@ function CityScreen({
           celebration={celebration}
           night={night}
           viewerId={city.viewer_id}
-          viewerTeamId={city.viewer_team_id}
-          visits={visits}
           focus={focus}
           insets={insets}
           onReady={setScene}
@@ -213,10 +197,7 @@ function CityScreen({
           }}
           onSelectPerson={(id) => goTo(personHref(id))}
           onSelectPlace={(place) => goTo(placeHref(place))}
-          onSelectMarker={(key) => {
-            const quest = me?.quests.find((item) => item.key === key);
-            if (quest) goTo(questHref(quest.key));
-          }}
+          onSelectMarker={(key) => goTo(personHref(Number(key)))}
         />
       </SceneBoundary>
       <ToastPlace shift={(insets.left - insets.right) / 2} />
@@ -255,9 +236,10 @@ function CityScreen({
             className="lg:absolute lg:right-4 lg:bottom-4 lg:z-10"
           />
         </div>
-        {me && ownTeam && (
+        {me && (
           <TodayCard
             team={ownTeam}
+            city={city}
             me={me}
             className={cn(
               "lg:absolute lg:top-[84px] lg:left-4 lg:z-10 lg:w-[328px]",
@@ -289,7 +271,6 @@ function CityScreen({
             panel={panel}
             city={city}
             me={me}
-            onRetryMe={onRetryMe}
             onShowPerson={() => {
               setAtParty(false);
               setBlinking(true);

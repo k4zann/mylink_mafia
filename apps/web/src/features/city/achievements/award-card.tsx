@@ -8,6 +8,12 @@ import { Bar } from "../panels/look";
 import { awardIcon } from "./award-icons";
 import { awardHref } from "./destinations";
 
+/** Awards that come by themselves: there is no progress to show. */
+const COMES_BY_ITSELF: Record<string, string> = {
+  year_together: "Придёт сама, когда вы проработаете год",
+  employee_of_month: "Компания раз в месяц называет одного человека",
+};
+
 export function AwardCard({
   award,
   teams,
@@ -22,6 +28,7 @@ export function AwardCard({
   onCollect: () => void;
 }) {
   const Icon = awardIcon(award.key);
+  const comesByItself = COMES_BY_ITSELF[award.key];
   return (
     <Panel className="flex h-full min-h-22 items-center gap-3.5 sm:gap-4">
       <span
@@ -43,7 +50,10 @@ export function AwardCard({
           )}
           {award.effect}
         </p>
-        {award.state === "in_progress" && (
+        {award.state === "in_progress" && comesByItself && (
+          <p className="mt-1 text-sm text-pretty">{comesByItself}</p>
+        )}
+        {award.state === "in_progress" && !comesByItself && (
           <div className="mt-2 flex items-center gap-3">
             <Bar
               value={award.progress / award.goal}

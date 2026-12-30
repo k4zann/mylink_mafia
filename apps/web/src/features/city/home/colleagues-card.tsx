@@ -3,6 +3,7 @@ import Link from "next/link";
 import type { City, Me, Person } from "../api";
 import { Avatar } from "../avatar";
 import { HIDDEN_STATUS, WORK_STATUS } from "../statuses";
+import { ThanksButton } from "../thanks";
 import { Panel, PanelTitle } from "./parts";
 
 /** Teams grow, and the card stays as tall as its neighbour. The team's panel lists everyone. */
@@ -33,7 +34,7 @@ export function ColleaguesCard({ city, me }: { city: City; me: Me }) {
       <ul className="-mx-2">
         {colleagues.slice(0, SHOWN).map((person) => (
           <li key={person.id}>
-            <Colleague person={person} />
+            <Colleague person={person} me={me} />
           </li>
         ))}
       </ul>
@@ -41,27 +42,30 @@ export function ColleaguesCard({ city, me }: { city: City; me: Me }) {
   );
 }
 
-function Colleague({ person }: { person: Person }) {
+function Colleague({ person, me }: { person: Person; me: Me }) {
   const status = person.status ? WORK_STATUS[person.status] : HIDDEN_STATUS;
   return (
-    <Link
-      href={`/city?person=${person.id}`}
-      className="flex items-center gap-2.5 rounded-xl px-2 py-1 outline-none hover:bg-muted focus-visible:ring-3 focus-visible:ring-ring"
-    >
-      <Avatar person={person} className="size-9 rounded-full" />
-      <span className="min-w-0 flex-1">
-        <span className="block text-sm/tight font-medium wrap-anywhere">
-          {person.name}
+    <div className="flex items-center gap-1 pr-2">
+      <Link
+        href={`/city?person=${person.id}`}
+        className="flex min-w-0 flex-1 items-center gap-2.5 rounded-xl px-2 py-1 outline-none hover:bg-muted focus-visible:ring-3 focus-visible:ring-ring"
+      >
+        <Avatar person={person} className="size-9 rounded-full" />
+        <span className="min-w-0 flex-1">
+          <span className="block text-sm/tight font-medium wrap-anywhere">
+            {person.name}
+          </span>
+          <span className="mt-0.5 flex items-center gap-1.5 text-xs text-muted-foreground">
+            <span
+              className="size-1.5 shrink-0 rounded-full"
+              style={{ backgroundColor: status.color }}
+              aria-hidden
+            />
+            {status.label}
+          </span>
         </span>
-        <span className="mt-0.5 flex items-center gap-1.5 text-xs text-muted-foreground">
-          <span
-            className="size-1.5 shrink-0 rounded-full"
-            style={{ backgroundColor: status.color }}
-            aria-hidden
-          />
-          {status.label}
-        </span>
-      </span>
-    </Link>
+      </Link>
+      <ThanksButton person={person} me={me} variant="row" />
+    </div>
   );
 }

@@ -13,7 +13,6 @@ import { CharacterRig } from "../character-rig";
 import { cachedCharacterGeometry } from "../model/character";
 import { type Placement, placePeople } from "../placement";
 import type { Runtime } from "../runtime";
-import type { CitySceneProps } from "../types";
 import { Walker } from "../walker";
 import { hideHand, showHand } from "./building";
 import { Debut } from "./debut";
@@ -25,7 +24,6 @@ type Props = {
   runtime: Runtime;
   people: Person[];
   teamKeys: Map<number, string>;
-  visits: CitySceneProps["visits"];
   celebration: boolean;
   viewerId: number | null;
   /** People appear in their places instead of walking there. */
@@ -35,6 +33,8 @@ type Props = {
 
 /** People are a little larger than life, so that faces can be read. */
 const PERSON_SIZE = 1.06;
+/** Seconds of joy before somebody with a new team goes there. */
+const CHEER = 1.7;
 
 const isVisible = (walker: Walker, runtime: Runtime) =>
   walker.office === null || (runtime.openness.get(walker.office) ?? 0) > 0.7;
@@ -43,7 +43,6 @@ export function People({
   runtime,
   people,
   teamKeys,
-  visits,
   celebration,
   viewerId,
   still,
@@ -62,7 +61,6 @@ export function People({
     const next = placePeople({
       people,
       teamKeys,
-      visits,
       celebration,
       viewerId,
       previous: placements.current,
@@ -71,33 +69,30 @@ export function People({
     const { walkers } = runtime;
     // Everybody is unknown at first, and nobody of them is a newcomer.
     const isFirst = known.current.size === 0;
-    const joined: number[] = [];
+    const glad: number[] = [];
     for (const [id, placement] of next) {
       const walker = walkers.get(id);
       if (walker) {
+        const joinsTeam =
+          walker.placement.teamId === null && placement.teamId !== null;
         walker.goTo(placement, still);
+        if (joinsTeam && !still) {
+          walker.cheer(CHEER);
+          glad.push(id);
+        }
         continue;
       }
       const created = new Walker(placement);
       walkers.set(id, created);
       if (isFirst || still || known.current.has(id)) continue;
-      created.debut = 0;
-      joined.push(id);
+      created.appear();
+      glad.push(id);
     }
-    if (joined.length > 0) setNewcomers((ids) => [...ids, ...joined]);
+    if (glad.length > 0) setNewcomers((ids) => [...new Set([...ids, ...glad])]);
     for (const { id } of people) known.current.add(id);
     for (const id of walkers.keys()) if (!next.has(id)) walkers.delete(id);
     invalidate();
-  }, [
-    runtime,
-    people,
-    teamKeys,
-    visits,
-    celebration,
-    viewerId,
-    still,
-    invalidate,
-  ]);
+  }, [runtime, people, teamKeys, celebration, viewerId, still, invalidate]);
 
   return (
     <>
@@ -114,6 +109,7 @@ export function People({
           outfit={person.look.outfit}
           accessory={person.look.accessory}
           color={person.look.color}
+          occasion={person.occasion}
         />
       ))}
       <GroundShadows runtime={runtime} count={people.length} />
@@ -135,6 +131,7 @@ type CharacterProps = {
   outfit: string;
   accessory: string;
   color: string;
+  occasion: Person["occasion"];
 };
 
 /** Takes plain texts, so new but equal data does not touch it. */
@@ -149,6 +146,7 @@ const Character = memo(function Character({
   outfit,
   accessory,
   color,
+  occasion,
 }: CharacterProps) {
   const group = useRef<Group>(null);
   const geometry = useMemo(
@@ -156,8 +154,9 @@ const Character = memo(function Character({
       cachedCharacterGeometry({
         appearance: { hair, hair_color: hairColor, skin },
         look: { outfit, accessory, color },
+        occasion,
       }),
-    [hair, hairColor, skin, outfit, accessory, color],
+    [hair, hairColor, skin, outfit, accessory, color, occasion],
   );
   // The rig stays when the clothes change, so the person does not lose a step.
   // biome-ignore lint/correctness/useExhaustiveDependencies: see above
@@ -189,7 +188,7 @@ const Character = memo(function Character({
     group.current.scale.setScalar(PERSON_SIZE * walker.size);
     rig.animate(
       walker.pose,
-      walker.speed,
+      walker.pace,
       still ? 0 : clock.elapsedTime,
       still ? 1 : step,
     );

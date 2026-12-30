@@ -1,13 +1,29 @@
 import { Tabs as TabsPrimitive } from "@base-ui/react/tabs";
-import { SparklesIcon } from "lucide-react";
+import { SparklesIcon, UsersRoundIcon } from "lucide-react";
 import type { Skill } from "../api";
 import { Bar } from "../panels/look";
 import { StepRow } from "./step-row";
 
 /** The user's skills. Choosing one shows its steps. */
-export function Skills({ skills }: { skills: Skill[] }) {
+export function Skills({
+  skills,
+  locked,
+}: {
+  skills: Skill[];
+  /** People without a team see the steps but can't finish them. */
+  locked: boolean;
+}) {
   return (
     <TabsPrimitive.Root defaultValue={skills[0]?.key}>
+      {locked && (
+        <p className="mb-4 flex items-center gap-3 rounded-2xl bg-[#e6f3ff] px-4 py-3 text-sm font-medium text-pretty">
+          <UsersRoundIcon
+            className="size-5 shrink-0 text-[#0068c0]"
+            aria-hidden
+          />
+          Шаги откроются, когда администратор добавит вас в команду
+        </p>
+      )}
       <TabsPrimitive.List
         aria-label="Навыки"
         className="grid grid-cols-2 gap-2 sm:gap-2.5"
@@ -44,7 +60,7 @@ export function Skills({ skills }: { skills: Skill[] }) {
           value={skill.key}
           className="rounded-xl outline-none focus-visible:ring-3 focus-visible:ring-ring"
         >
-          <SkillSteps skill={skill} />
+          <SkillSteps skill={skill} locked={locked} />
         </TabsPrimitive.Panel>
       ))}
       <p className="mt-5 text-xs/relaxed text-pretty text-muted-foreground sm:text-sm/relaxed">
@@ -55,29 +71,19 @@ export function Skills({ skills }: { skills: Skill[] }) {
   );
 }
 
-function SkillSteps({ skill }: { skill: Skill }) {
+function SkillSteps({ skill, locked }: { skill: Skill; locked: boolean }) {
   return (
     <>
-      <div className="mt-6 mb-3 flex flex-wrap items-end justify-between gap-x-4 gap-y-2">
-        <div>
-          <h3 className="text-xl font-medium tracking-tight">
-            Как вырасти до {skill.level + 1} уровня
-          </h3>
-          <p className="mt-1 flex items-center gap-2 text-sm text-muted-foreground">
-            <SparklesIcon className="size-4 shrink-0 text-brand" aria-hidden />
-            ИИ подобрал шаги под вашу роль
-          </p>
-        </div>
-        {skill.unlocks && (
-          <p className="text-sm sm:text-right">
-            <span className="text-muted-foreground sm:block">Откроется </span>
-            <span className="font-medium">{skill.unlocks}</span>
-          </p>
-        )}
-      </div>
+      <h3 className="mt-6 text-xl font-medium tracking-tight">
+        Как вырасти до {skill.level + 1} уровня
+      </h3>
+      <p className="mt-1 mb-3 flex items-center gap-2 text-sm text-muted-foreground">
+        <SparklesIcon className="size-4 shrink-0 text-brand" aria-hidden />
+        ИИ подобрал шаги под вашу роль
+      </p>
       <ul>
         {skill.steps.map((step) => (
-          <StepRow key={step.key} step={step} />
+          <StepRow key={step.key} step={step} locked={locked} />
         ))}
       </ul>
     </>

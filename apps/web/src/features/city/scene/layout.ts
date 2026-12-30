@@ -186,21 +186,6 @@ const MEETING_SPOTS: Spot[] = [
   ...SOFA_SPOTS,
 ];
 
-const DOORSTEP_SPOTS: Spot[] = [
-  [4.85, 2.7],
-  [4.85, 0.1],
-  [4.85, 3.6],
-  [4.85, -0.8],
-  [4.85, -1.7],
-  [4.85, -2.6],
-  [-0.3, 4.75],
-  [-1.2, 4.75],
-  [-2.1, 4.75],
-  [0.6, 4.75],
-  [1.5, 4.75],
-  [2.4, 4.75],
-].map(([x, z]) => ({ x, z, face: Math.PI / 3, pose: "stand" }));
-
 /** A box that nobody stands in: its middle and half of its sides. */
 type Obstacle = readonly [x: number, z: number, halfX: number, halfZ: number];
 
@@ -417,30 +402,30 @@ const LAKE_SPOTS: Spot[] = [
 const spread = (place: PlaceKey, spots: Spot[]) =>
   spots.flatMap((spot) => PLACE_CELLS[place].map((cell) => moved(cell, spot)));
 
-/** The square takes those for whom the café or the park next to it is too full. */
-const OVERFLOW = spread(
-  "square",
-  withCrowd(
-    SQUARE_SPOTS,
-    [
-      box(0, 0, 1.8),
-      box(-2.9, 4.6, 0.7),
-      box(4.6, -1.4, 0.7),
-      box(-4.15, 4.15, 0.9),
-      box(-4.15, -4.15, 0.9),
-      box(4.15, -4.15, 0.9),
-      [-4.5, 0.95, 0.8, 1.7],
-    ],
-    { x: 1, z: 2 },
-  ).slice(SQUARE_SPOTS.length),
+/** Enough for everybody who waits for a team on one day. */
+const WAITING = 12;
+const SQUARE_CROWD = withCrowd(
+  SQUARE_SPOTS,
+  [
+    box(0, 0, 1.8),
+    box(-2.9, 4.6, 0.7),
+    box(4.6, -1.4, 0.7),
+    box(-4.15, 4.15, 0.9),
+    box(-4.15, -4.15, 0.9),
+    box(4.15, -4.15, 0.9),
+    [-4.5, 0.95, 0.8, 1.7],
+  ],
+  { x: 2.6, z: 2 },
 );
+/** The square also takes those for whom the café or the park next to it is too full. */
+const OVERFLOW = spread("square", SQUARE_CROWD.slice(WAITING));
 
 export type SharedPlace =
   "square" | "celebration" | "cafe" | "park" | "homes" | "lake";
 
 /** Seats that anyone may take, in the order in which they fill up. */
 export const SHARED_SPOTS: Record<SharedPlace, Spot[]> = {
-  square: spread("square", SQUARE_SPOTS),
+  square: spread("square", SQUARE_CROWD),
   celebration: spread("square", CELEBRATION_SPOTS),
   cafe: [
     ...spread(
@@ -460,16 +445,12 @@ export const SHARED_SPOTS: Record<SharedPlace, Spot[]> = {
   lake: spread("lake", LAKE_SPOTS),
 };
 
-export type TeamPlace = "desk" | "meeting" | "doorstep";
+export type TeamPlace = "desk" | "meeting";
 
 const TEAM_SPOTS: Record<TeamPlace, Spot[]> = {
   desk: DESK_SPOTS,
   meeting: MEETING_SPOTS,
-  doorstep: DOORSTEP_SPOTS,
 };
-
-export const teamSpots = (key: string, place: TeamPlace) =>
-  TEAM_SPOTS[place].map((spot) => moved(TEAM_CELLS[key], spot));
 
 /** Every member keeps the same seat, so `seat` is their number in the team. */
 export function teamSpot(key: string, place: TeamPlace, seat: number): Spot {

@@ -1,17 +1,21 @@
 "use client";
 
+import { useState } from "react";
 import { AppHeader } from "@/components/app-header";
 import type { User } from "@/features/auth/session";
 import { cn } from "@/lib/utils";
 import { type City, type Me, useCity, useMe } from "../api";
 import { Invitation } from "../character/invitation";
+import { GoalCard } from "../goal";
 import { AttendanceCard } from "./attendance-card";
 import { CityPreview } from "./city-preview";
 import { ColleaguesCard } from "./colleagues-card";
-import { IdeasCard } from "./ideas-card";
 import { CardSkeleton, GreyPage, LoadError } from "./parts";
 import { ProfileCard } from "./profile-card";
 import { TasksCard } from "./tasks-card";
+import { ThanksCard } from "./thanks-card";
+import { TodayCard } from "./today-card";
+import { WaitingCard } from "./waiting-card";
 
 export function HomePage({ user }: { user: User }) {
   return (
@@ -47,16 +51,48 @@ function Content({ user }: { user: User }) {
   return <HomeSkeleton />;
 }
 
+// On a phone both columns become one, in the order given to the cards.
+// On a computer the city grows until both columns end together.
 const COLUMNS =
-  "grid items-start gap-3 md:gap-4 lg:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)]";
-const PAIR = "grid gap-3 sm:grid-cols-2 md:gap-4";
+  "grid gap-3 md:gap-4 lg:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)]";
+const COLUMN = "min-w-0 gap-3 max-lg:contents md:gap-4 lg:flex lg:flex-col";
+// The names of colleagues need more room than the two times.
+const PAIR = "grid gap-3 sm:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] md:gap-4";
+
+/** With fewer tasks the right column is short, so the city goes there, and thanks to the left. */
+const MANY_TASKS = 3;
 
 function Resident({ city, me }: { city: City; me: Me }) {
   const team = city.teams.find((team) => team.id === me.person.team_id);
-  const openTasks = me.tasks.filter((task) => !task.completed);
+  // Decided once: the city should not jump when a task is closed.
+  const [manyTasks] = useState(
+    () => me.tasks.filter((task) => !task.completed).length >= MANY_TASKS,
+  );
+  const preview = (
+    <CityPreview city={city} me={me} team={team} className="max-lg:order-6" />
+  );
+  const thanks = me.thanks.length > 0 && (
+    <ThanksCard city={city} me={me} className="max-lg:order-4" />
+  );
   return (
     <div className={COLUMNS}>
-      <div className="grid min-w-0 gap-3 md:gap-4">
+      <div className={COLUMN}>
+        <TodayCard
+          city={city}
+          me={me}
+          name={me.person.name}
+          className="max-lg:order-1"
+        />
+        {(manyTasks || !team) && preview}
+        {team && (
+          <div className={cn(PAIR, "max-lg:order-3")}>
+            <AttendanceCard attendance={me.attendance} now={city.now} />
+            <ColleaguesCard city={city} me={me} />
+          </div>
+        )}
+        {!manyTasks && team && thanks}
+      </div>
+      <div className={COLUMN}>
         <ProfileCard
           name={me.person.name}
           position={me.person.position}
@@ -64,16 +100,15 @@ function Resident({ city, me }: { city: City; me: Me }) {
           email={me.email}
           person={me.person}
           sharesStatus={me.shares_status}
+          className="max-lg:order-7"
         />
-        <CityPreview city={city} me={me} team={team} />
-        <div className={PAIR}>
-          <AttendanceCard attendance={me.attendance} now={city.now} />
-          <ColleaguesCard city={city} me={me} />
-        </div>
-      </div>
-      <div className="grid min-w-0 gap-3 md:gap-4">
-        <TasksCard tasks={me.tasks} />
-        {openTasks.length < 2 && <IdeasCard me={me} />}
+        {!team && <WaitingCard className="max-lg:order-2" />}
+        <GoalCard me={me} className="max-lg:order-2" />
+        {(manyTasks || !team) && thanks}
+        {(team || me.tasks.length > 0) && (
+          <TasksCard tasks={me.tasks} className="max-lg:order-5" />
+        )}
+        {!manyTasks && team && preview}
       </div>
     </div>
   );
@@ -81,19 +116,28 @@ function Resident({ city, me }: { city: City; me: Me }) {
 
 function Visitor({ user, city }: { user: User; city: City }) {
   return (
-    <div className={cn(COLUMNS, "lg:items-stretch")}>
-      <div className="grid min-w-0 content-start gap-3 md:gap-4">
+    <div className={COLUMNS}>
+      <div className={COLUMN}>
+        <TodayCard
+          city={city}
+          me={null}
+          name={user.name}
+          className="max-lg:order-1"
+        />
+        <CityPreview city={city} className="max-lg:order-3" />
+      </div>
+      <div className={COLUMN}>
         <ProfileCard
           name={user.name}
           position={user.position.name}
           email={user.email}
+          className="max-lg:order-4"
         />
-        <CityPreview city={city} className="lg:h-96" />
+        <Invitation className="max-lg:order-2 lg:flex-1">
+          Пока вы в гостях. С персонажем здесь появятся ваша цель, задачи и
+          коллеги.
+        </Invitation>
       </div>
-      <Invitation>
-        Пока вы в гостях. С персонажем здесь появятся ваши задачи, график и
-        коллеги.
-      </Invitation>
     </div>
   );
 }
@@ -102,15 +146,15 @@ function HomeSkeleton() {
   return (
     <div role="status" className={COLUMNS}>
       <span className="sr-only">Загрузка…</span>
-      <div className="grid gap-3 md:gap-4">
-        <CardSkeleton className="h-41 sm:h-47" />
+      <div className={COLUMN}>
+        <CardSkeleton className="h-150" />
         <CardSkeleton className="h-72" />
-        <div className={PAIR}>
-          <CardSkeleton className="h-49" />
-          <CardSkeleton className="h-49" />
-        </div>
       </div>
-      <CardSkeleton className="h-150" />
+      <div className={COLUMN}>
+        <CardSkeleton className="h-34" />
+        <CardSkeleton className="h-64" />
+        <CardSkeleton className="h-112" />
+      </div>
     </div>
   );
 }

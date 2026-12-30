@@ -59,8 +59,8 @@ describe("findWalk", () => {
   });
 
   it("goes between the garden and the room through the door", () => {
-    const garden = teamSpot("myteam", "doorstep", 3);
     const center = cellCenter(TEAM_CELLS.myteam);
+    const garden = { x: center.x + 4.85, z: center.z - 0.8 };
     const path = steps(findWalk(garden, teamSpot("myteam", "meeting", 0)));
     const entered = path.find((point) => officeAt(point) !== null);
     expect(entered?.z).toBeCloseTo(center.z + AISLE);

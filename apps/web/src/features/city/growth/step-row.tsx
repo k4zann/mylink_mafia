@@ -6,7 +6,7 @@ import { cityActions, type Skill, useCityAction } from "../api";
 
 type Step = Skill["steps"][number];
 
-export function StepRow({ step }: { step: Step }) {
+export function StepRow({ step, locked }: { step: Step; locked: boolean }) {
   const complete = useCityAction(cityActions.completeStep);
   return (
     <li className="flex min-h-16 items-center gap-3 py-2">
@@ -46,10 +46,10 @@ export function StepRow({ step }: { step: Step }) {
       {step.state === "open" ? (
         <Button
           variant="brand"
-          className="size-11 rounded-full p-0 text-white"
+          className="size-11 rounded-full p-0 text-white disabled:bg-[#dfe7f1] disabled:text-muted-foreground disabled:opacity-100"
           aria-label={`Отметить выполненным: ${step.title}`}
           title="Отметить выполненным"
-          disabled={complete.isPending}
+          disabled={locked || complete.isPending}
           onClick={() => complete.mutate(step.key)}
         >
           <PlusIcon className="size-5" aria-hidden />

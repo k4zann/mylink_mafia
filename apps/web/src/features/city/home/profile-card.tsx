@@ -5,6 +5,7 @@ import {
   MailIcon,
   UserRoundIcon,
 } from "lucide-react";
+import { cn } from "@/lib/utils";
 import type { Person } from "../api";
 import { Avatar } from "../avatar";
 import { WORK_STATUS } from "../statuses";
@@ -18,6 +19,7 @@ export function ProfileCard({
   email,
   person,
   sharesStatus = true,
+  className,
 }: {
   name: string;
   position: string;
@@ -25,17 +27,18 @@ export function ProfileCard({
   email: string;
   person?: Person;
   sharesStatus?: boolean;
+  className?: string;
 }) {
   return (
-    <Panel aria-label="Профиль" className="flex items-center gap-4 sm:gap-6">
+    <Panel
+      aria-label="Профиль"
+      className={cn("flex items-center gap-4 sm:gap-5", className)}
+    >
       {person ? (
-        <Avatar
-          person={person}
-          className="size-24 self-start rounded-2xl sm:size-37"
-        />
+        <Avatar person={person} className="size-24 self-start rounded-2xl" />
       ) : (
-        <span className="grid size-24 shrink-0 place-items-center self-start rounded-2xl bg-brand/10 text-[#0072d1] sm:size-37">
-          <UserRoundIcon className="size-10 sm:size-14" aria-hidden />
+        <span className="grid size-24 shrink-0 place-items-center self-start rounded-2xl bg-brand/10 text-[#0072d1]">
+          <UserRoundIcon className="size-10" aria-hidden />
         </span>
       )}
       <div className="min-w-0 flex-1">
@@ -47,7 +50,7 @@ export function ProfileCard({
             <StatusBadge status={person.status} sharesStatus={sharesStatus} />
           )}
         </div>
-        <ul className="mt-2 grid gap-1.5 text-sm text-muted-foreground sm:mt-3 sm:gap-2.5">
+        <ul className="mt-2 grid gap-1 text-sm text-muted-foreground">
           <Fact icon={UserRoundIcon} label="Должность" value={position} />
           {team && (
             <Fact

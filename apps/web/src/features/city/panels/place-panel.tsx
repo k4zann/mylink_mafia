@@ -1,33 +1,19 @@
 "use client";
 
-import type { City, Me } from "../api";
+import type { City } from "../api";
 import type { PlaceKey } from "../scene/types";
-import { questHref } from "./address";
 import { placeOf } from "./city-view";
-import { Bar, MAIN_BUTTON, RoundIcon } from "./look";
-import { CityLink } from "./navigation";
+import { Bar, RoundIcon } from "./look";
 import { Panel } from "./panel";
-import { PersonRow } from "./person-row";
+import { PersonRow, WAITING } from "./person-row";
 import { PLACES } from "./places";
 
-export function PlacePanel({
-  place,
-  city,
-  me,
-}: {
-  place: PlaceKey;
-  city: City;
-  me: Me | null | undefined;
-}) {
+export function PlacePanel({ place, city }: { place: PlaceKey; city: City }) {
   const { name, about, icon } = PLACES[place];
   const people = city.people.filter(
     (person) => placeOf(person, city) === place,
   );
   const teamNames = new Map(city.teams.map((team) => [team.id, team.name]));
-  const quest = me?.quests.find(
-    (item) => item.place === place && item.answer === null,
-  );
-
   return (
     <Panel
       icon={<RoundIcon icon={icon} className="bg-primary" />}
@@ -38,11 +24,6 @@ export function PlacePanel({
     >
       <div className="space-y-4">
         <p className="text-[0.9375rem] leading-5">{about}</p>
-        {quest && (
-          <CityLink href={questHref(quest.key)} className={MAIN_BUTTON}>
-            Задание: {quest.title}
-          </CityLink>
-        )}
         {place === "new_district" ? (
           <div className="space-y-2.5 rounded-2xl bg-muted p-4">
             <p className="flex justify-between gap-3 text-[0.9375rem] font-semibold">
@@ -68,7 +49,11 @@ export function PlacePanel({
               <li key={person.id}>
                 <PersonRow
                   person={person}
-                  subtitle={teamNames.get(person.team_id)}
+                  subtitle={
+                    person.team_id === null
+                      ? WAITING
+                      : teamNames.get(person.team_id)
+                  }
                   you={person.id === city.viewer_id}
                 />
               </li>

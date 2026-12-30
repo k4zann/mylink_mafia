@@ -20,10 +20,11 @@ from app.city.models import (
     GrowthStep,
     LinkEntry,
     Notification,
-    OwnedClothing,
-    QuestAnswer,
+    RewardRequest,
     Skill,
+    StepStatus,
     TeamItem,
+    Thanks,
     Vote,
     WorkStatus,
 )
@@ -34,14 +35,14 @@ from app.city.schemas import (
     AwardOut,
     CityOut,
     ClothingOut,
+    EmployeeOfMonthOut,
     GoalKey,
     GoalOut,
     LookOut,
     MeOut,
     PersonOut,
-    QuestDayOut,
-    QuestKey,
-    QuestOut,
+    RewardOut,
+    RewardRequestOut,
     ScoreOut,
     ShopItemOut,
     ShopOut,
@@ -50,18 +51,14 @@ from app.city.schemas import (
     TaskOut,
     TeamDetailsOut,
     TeamOut,
+    ThanksOut,
 )
 from app.config import settings
 from app.core.models import Team
 
 ON_LEAVE = {WorkStatus.vacation, WorkStatus.off_work}
 IN_OFFICE = {WorkStatus.working, WorkStatus.meeting}
-QUEST_LINKS = 5
-QUEST_PLACES: dict[QuestKey, Literal["cafe", "square", "team"]] = {
-    QuestKey.coffee: "cafe",
-    QuestKey.question: "square",
-    QuestKey.role: "team",
-}
+THANKS_A_DAY = 3
 GOAL_LINKS: dict[GoalKey, int] = {"on_time": 50, "tasks": 60, "project": 100}
 
 
@@ -129,7 +126,8 @@ class City:
 
     def confirmer(self, employee: CityEmployee) -> CityEmployee | None:
         """The lead who confirms the person's steps, if there is one who can sign in to do it."""
-        lead = self.employees.get(self.teams[employee.user.team_id or 0].lead_id or 0)
+        team = self.teams.get(employee.user.team_id or 0)
+        lead = self.employees.get(team.lead_id or 0) if team else None
         if lead is None or lead is employee or lead.user.email not in catalog.PASSWORDS:
             return None
         return lead
@@ -151,10 +149,14 @@ class City:
             ),
             ("project", team.project_title, team.project_done, team.project_total, None),
         ]
+        meanings = catalog.GOAL_MEANINGS | {
+            "project": catalog.PROJECT_MEANINGS[self.teams[team_id].key]
+        }
         return [
             GoalOut(
                 key=key,
                 title=title,
+                meaning=meanings[key],
                 links=GOAL_LINKS[key],
                 done=done,
                 total=total,
@@ -219,20 +221,31 @@ def person_out(city: City, employee: CityEmployee, viewer_id: int | None) -> Per
     ]
     received.sort(key=lambda a: (a.collected_at, a.id))
     visible = employee.shares_status or employee.user_id == viewer_id
-    team = city.teams[user.team_id or 0]
+    team = city.teams.get(user.team_id or 0)
     return PersonOut(
         id=user.id,
         name=user.name,
         position=user.position.name,
-        team_id=team.id,
-        is_lead=team.lead_id == user.id,
+        team_id=team.id if team else None,
+        is_lead=team is not None and team.lead_id == user.id,
         status=employee.status if visible else None,
         level=employee.experience // rules.LEVEL_EXPERIENCE,
         award_count=len(received),
         last_award=catalog.AWARDS[received[-1].key].name if received else None,
+        occasion=occasion(city, employee) if visible else None,
         appearance=AppearanceOut.model_validate(employee.appearance),
         look=LookOut(outfit=employee.outfit, accessory=employee.accessory, color=employee.color),
     )
+
+
+def occasion(city: City, employee: CityEmployee) -> Literal["birthday", "anniversary"] | None:
+    """Why colleagues can congratulate the person today."""
+    days = rules.new_days(city.today)
+    if rules.is_anniversary(employee.birthday, days):
+        return "birthday"
+    if employee.started_on not in days and rules.is_anniversary(employee.started_on, days):
+        return "anniversary"
+    return None
 
 
 def teams_out(city: City) -> list[TeamOut]:
@@ -297,8 +310,26 @@ def get_city(db: Session, user_id: int) -> CityOut:
             for a in city.awards
             if a.team_id is None and a.user_id is None and a.collected_at is not None
         ],
+        employee_of_month=_employee_of_month(city),
         teams=teams_out(city),
         people=[person_out(city, e, user_id) for e in city.employees.values()],
+    )
+
+
+MONTHS = (
+    "январь", "февраль", "март", "апрель", "май", "июнь",
+    "июль", "август", "сентябрь", "октябрь", "ноябрь", "декабрь",
+)  # fmt: skip
+
+
+def _employee_of_month(city: City) -> EmployeeOfMonthOut | None:
+    state = city.state
+    if not (state.month_person_id and state.month_key):
+        return None
+    return EmployeeOfMonthOut(
+        person_id=state.month_person_id,
+        month=MONTHS[int(state.month_key[-2:]) - 1],
+        reason=state.month_reason or "",
     )
 
 
@@ -345,7 +376,8 @@ def get_team(db: Session, team_id: int, user_id: int) -> TeamDetailsOut | None:
         )
         is not None
     )
-    can_help = viewer is not None and not own and team.status == TeamStatus.red and team.overdue > 0
+    in_a_team = viewer is not None and viewer.user.team_id is not None
+    can_help = in_a_team and not own and team.status == TeamStatus.red and team.overdue > 0
     return TeamDetailsOut(
         team=team,
         goals=city.goals(team_id),
@@ -371,35 +403,6 @@ def get_team(db: Session, team_id: int, user_id: int) -> TeamDetailsOut | None:
     )
 
 
-def get_quest(
-    city: City, employee: CityEmployee, key: QuestKey
-) -> tuple[catalog.Quest, int | None]:
-    """The quest of the day and, for coffee, the colleague to meet."""
-    number = city.today.toordinal()
-    if key == QuestKey.question:
-        return catalog.QUESTIONS[number % len(catalog.QUESTIONS)], None
-    if key == QuestKey.role:
-        quests = catalog.role_quests_for(employee.user.position.name)
-        return quests[number % len(quests)], None
-    others = [
-        e
-        for e in city.employees.values()
-        if e.user.team_id != employee.user.team_id and e.status not in ON_LEAVE and e.shares_status
-    ]
-    others = [e for e in others if e.status == WorkStatus.on_break] or others
-    colleague = others[(number + employee.user_id) % len(others)]
-    name = colleague.user.name
-    return (
-        catalog.Quest(
-            "Кофе с коллегой",
-            "Сегодня вам выпало познакомиться. Когда удобно?",
-            catalog.COFFEE_OPTIONS,
-            f"Приглашение отправлено: {name}.",
-        ),
-        colleague.user_id,
-    )
-
-
 def get_me(db: Session, user_id: int) -> MeOut | None:
     city = load_city(db)
     employee = city.employees.get(user_id)
@@ -407,14 +410,29 @@ def get_me(db: Session, user_id: int) -> MeOut | None:
         return None
     team_id = employee.user.team_id or 0
     today = city.attendance[user_id].get(city.today)
-    team = next(t for t in teams_out(city) if t.id == team_id)
+    sent = _sent_today(db, city, user_id)
     return MeOut(
         person=person_out(city, employee, user_id),
         email=employee.user.email,
         shares_status=employee.shares_status,
         level_experience=employee.experience % rules.LEVEL_EXPERIENCE,
         links=person_links(db, user_id),
-        team_ready_links=team.ready_links,
+        goal=employee.goal,
+        rewards=[RewardOut(**reward._asdict()) for reward in catalog.REWARDS.values()],
+        requests=[
+            request_out(request)
+            for request in db.scalars(
+                select(RewardRequest)
+                .where(RewardRequest.user_id == user_id)
+                .order_by(RewardRequest.id.desc())
+                .limit(5)
+            )
+        ],
+        thanks_left=THANKS_A_DAY - len(sent["thanks"]),
+        thanked_today=sent["thanks"],
+        wished_today=sent["wish"],
+        thanks=_received(db, user_id),
+        team_ready_links=city.ready_links(team_id) if team_id in city.teams else 0,
         attendance=AttendanceOut(
             expected_at=today.expected_at if today else None,
             check_in=today.check_in if today else None,
@@ -426,10 +444,8 @@ def get_me(db: Session, user_id: int) -> MeOut | None:
             ),
         ),
         tasks=_tasks(db, city, user_id),
-        quests=_quests(db, city, employee),
-        quest_week=_quest_week(db, city, user_id),
         skills=_skills(db, city, employee),
-        clothes=clothes_out(db, city, employee),
+        clothes=clothes_out(city, employee),
         awards=_awards(city, user_id),
         unread=db.scalar(
             select(func.count())
@@ -442,6 +458,35 @@ def get_me(db: Session, user_id: int) -> MeOut | None:
 
 def person_links(db: Session, user_id: int) -> int:
     return db.scalar(select(func.sum(LinkEntry.amount)).where(LinkEntry.user_id == user_id)) or 0
+
+
+def request_out(request: RewardRequest) -> RewardRequestOut:
+    return RewardRequestOut(
+        id=request.id,
+        reward=request.reward,
+        name=catalog.REWARDS[request.reward].name,
+        price=request.price,
+        requested_at=request.requested_at,
+        given_at=request.given_at,
+    )
+
+
+def _sent_today(db: Session, city: City, user_id: int) -> dict[str, list[int]]:
+    sent: dict[str, list[int]] = {"thanks": [], "wish": []}
+    for row in db.scalars(
+        select(Thanks)
+        .where(Thanks.from_id == user_id, Thanks.day == city.today)
+        .order_by(Thanks.id)
+    ):
+        sent[row.kind].append(row.to_id)
+    return sent
+
+
+def _received(db: Session, user_id: int) -> list[ThanksOut]:
+    rows = db.scalars(
+        select(Thanks).where(Thanks.to_id == user_id).order_by(Thanks.id.desc()).limit(5)
+    )
+    return [ThanksOut.model_validate(row, from_attributes=True) for row in rows]
 
 
 def _tasks(db: Session, city: City, user_id: int) -> list[TaskOut]:
@@ -460,59 +505,6 @@ def _tasks(db: Session, city: City, user_id: int) -> list[TaskOut]:
             completed=task.completed_at is not None,
         )
         for task in rows
-    ]
-
-
-def _quests(db: Session, city: City, employee: CityEmployee) -> list[QuestOut]:
-    answers = {
-        a.quest: a.answer
-        for a in db.scalars(
-            select(QuestAnswer).where(
-                QuestAnswer.user_id == employee.user_id, QuestAnswer.day == city.today
-            )
-        )
-    }
-    result = []
-    for key in QuestKey:
-        quest, colleague_id = get_quest(city, employee, key)
-        answer = answers.get(key)
-        result.append(
-            QuestOut(
-                key=key,
-                title=quest.title,
-                text=quest.text,
-                options=list(quest.options),
-                links=QUEST_LINKS,
-                place=QUEST_PLACES[key],
-                colleague_id=colleague_id,
-                answer=answer,
-                explanation=quest.explanation if answer is not None else None,
-            )
-        )
-    return result
-
-
-def _quest_week(db: Session, city: City, user_id: int) -> list[QuestDayOut]:
-    week = rules.workweek(city.today)
-    done = Counter(
-        db.scalars(
-            select(QuestAnswer.day).where(
-                QuestAnswer.user_id == user_id, QuestAnswer.day.between(week[0], week[-1])
-            )
-        )
-    )
-    return [
-        QuestDayOut(
-            day=day,
-            state="done"
-            if done[day] == len(QuestKey)
-            else "today"
-            if day == city.today
-            else "missed"
-            if day < city.today
-            else "future",
-        )
-        for day in week
     ]
 
 
@@ -536,15 +528,17 @@ def _skills(db: Session, city: City, employee: CityEmployee) -> list[SkillOut]:
             description=skill.description,
             level=experience.get(skill.key, 0) // rules.LEVEL_EXPERIENCE,
             experience=experience.get(skill.key, 0) % rules.LEVEL_EXPERIENCE,
-            unlocks=opened_by(
-                skill.key, experience.get(skill.key, 0) // rules.LEVEL_EXPERIENCE + 1
-            ),
             steps=[
                 StepOut(
                     key=step.key,
                     title=step.title,
                     kind=step.kind,
-                    note=confirmed_by if step.kind == "confirmed" else step.note,
+                    note=step.note
+                    if step.kind != "confirmed"
+                    # The lead who was asked confirms it, even after a move to another team.
+                    else "Ждёт подтверждения"
+                    if steps.get(step.key) == StepStatus.waiting
+                    else confirmed_by,
                     experience=step.experience,
                     state=steps[step.key].value if step.key in steps else "open",
                 )
@@ -555,45 +549,19 @@ def _skills(db: Session, city: City, employee: CityEmployee) -> list[SkillOut]:
     ]
 
 
-def opened_by(skill: str, level: int) -> str | None:
-    """The clothes that this skill level opens."""
-    return ", ".join(c.name for c in catalog.CLOTHES.values() if c.skill == (skill, level)) or None
-
-
-def locked_by(item: catalog.Clothing, awards: set[str], skills: dict[str, int]) -> str | None:
-    """What still has to happen before the item opens. Items for links are never locked."""
-    if item.award and item.award not in awards:
-        return f"За «{catalog.AWARDS[item.award].name}»"
-    if item.skill:
-        key, level = item.skill
-        if skills.get(key, 0) < level * rules.LEVEL_EXPERIENCE:
-            return f"За {level} уровень навыка"
-    return None
-
-
-def clothes_out(db: Session, city: City, employee: CityEmployee) -> list[ClothingOut]:
-    bought = set(
-        db.scalars(select(OwnedClothing.item).where(OwnedClothing.user_id == employee.user_id))
-    )
+def clothes_out(city: City, employee: CityEmployee) -> list[ClothingOut]:
+    """Basic clothes belong to everyone, the others come with an award."""
     awards = {a.key for a in city.awards if a.user_id == employee.user_id and a.collected_at}
-    skills = {
-        s.key: s.experience
-        for s in db.scalars(select(Skill).where(Skill.user_id == employee.user_id))
-    }
-    result = []
-    for item in catalog.CLOTHES.values():
-        lock = locked_by(item, awards, skills)
-        result.append(
-            ClothingOut(
-                key=item.key,
-                slot=item.slot,
-                name=item.name,
-                price=item.price,
-                owned=lock is None and (item.price == 0 or item.key in bought),
-                locked_by=lock,
-            )
+    return [
+        ClothingOut(
+            key=item.key,
+            slot=item.slot,
+            name=item.name,
+            owned=item.award is None or item.award in awards,
+            award=catalog.AWARDS[item.award].name if item.award else None,
         )
-    return result
+        for item in catalog.CLOTHES.values()
+    ]
 
 
 def _awards(city: City, user_id: int) -> list[AwardOut]:

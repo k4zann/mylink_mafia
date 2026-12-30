@@ -76,6 +76,9 @@ export function TeamShop({
           </MainButton>
         )}
       </div>
+      <p className="px-1 text-muted-foreground">
+        Покупки украшают офис команды в городе.
+      </p>
       <ul>
         {forSale.map((item) => {
           const mine = item.key === shop.my_vote;

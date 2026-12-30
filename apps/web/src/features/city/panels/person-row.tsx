@@ -9,6 +9,9 @@ import { CityLink } from "./navigation";
 export const statusOf = (person: Person) =>
   person.status ? WORK_STATUS[person.status] : HIDDEN_STATUS;
 
+/** Shown instead of a team until an admin chooses one. */
+export const WAITING = "Ждёт команду";
+
 /** A colleague in a list. Opens the person. */
 export function PersonRow({
   person,

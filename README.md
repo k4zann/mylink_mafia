@@ -58,7 +58,7 @@ Admins and experts upload ready-made videos in the studio at `/studio`. They are
 
 ## Showing MyCity
 
-The spec has an 11-step demo scenario: [docs/specs/my-city.md](docs/specs/my-city.md#3-demo-scenario). Before each showing, open `/city`, then «Управление показом» → «Начать сначала». It returns all city data to the first day; accounts and videos are not touched. Characters people made stay, but start again as beginners.
+The spec has a 12-step demo scenario: [docs/specs/my-city.md](docs/specs/my-city.md#3-demo-scenario). It needs a second browser signed in as `admin@example.com` (password in `apps/api/app/seed.py`). Before each showing, open `/city`, then «Управление показом» → «Начать сначала». Do this once after pulling a new version too, so the city gets its new data. It returns all city data to the first day; accounts and videos are not touched. Characters people made stay, but start again as beginners.
 
 The demo clock then starts at 08:50 on 30 December 2026. Set `MYLINK_CITY_DEMO=false` to turn these controls off.
 

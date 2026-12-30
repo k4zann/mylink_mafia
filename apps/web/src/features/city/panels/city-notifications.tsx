@@ -5,12 +5,15 @@ import {
   AwardIcon,
   BellIcon,
   Building2Icon,
-  CoffeeIcon,
+  CakeIcon,
+  GiftIcon,
   HandHelpingIcon,
+  HeartIcon,
   type LucideIcon,
   PartyPopperIcon,
   ShoppingBagIcon,
   TrendingUpIcon,
+  UsersIcon,
 } from "lucide-react";
 import { useRef, useState } from "react";
 import {
@@ -37,7 +40,10 @@ import { TOOL_BUTTON, toolWindowOffset } from "./tool-button";
 import { useWide } from "./use-wide";
 
 const ICONS: Record<string, LucideIcon | typeof LinksIcon> = {
-  coffee: CoffeeIcon,
+  thanks: HeartIcon,
+  wish: CakeIcon,
+  reward: GiftIcon,
+  team: UsersIcon,
   links: LinksIcon,
   purchase: ShoppingBagIcon,
   award: AwardIcon,

@@ -1,13 +1,7 @@
 import { describe, expect, it } from "vitest";
-import type { City, Me, Person, Quest, Team } from "../api";
+import type { City, Person, Team } from "../api";
 import { personHref, readPanel, teamHref } from "./address";
-import {
-  nextQuest,
-  panelFocus,
-  placeOf,
-  questMarkers,
-  teamLabels,
-} from "./city-view";
+import { occasionMarkers, panelFocus, placeOf, teamLabels } from "./city-view";
 
 const team = (id: number, values: Partial<Team>) =>
   ({
@@ -26,9 +20,6 @@ const teams = [
   team(2, { status: "yellow", overdue: 1 }),
 ];
 
-const quest = (key: Quest["key"], place: Quest["place"], answer?: number) =>
-  ({ key, place, title: key, answer: answer ?? null }) as Quest;
-
 const read = (href: string) =>
   readPanel(new URL(href, "http://x").searchParams);
 
@@ -45,7 +36,7 @@ describe("the address", () => {
     ["/city?person=abc", null],
     ["/city?place=cafe", { kind: "place", place: "cafe" }],
     ["/city?place=moon", null],
-    ["/city?quest=coffee", { kind: "quest", quest: "coffee" }],
+    ["/city?quest=coffee", null],
     ["/city?view=ranking", null],
   ])("%s", (href, panel) => {
     expect(read(href)).toEqual(panel);
@@ -68,38 +59,34 @@ describe("teamLabels", () => {
   });
 });
 
-describe("quests", () => {
-  const quests = [
-    quest("coffee", "cafe"),
-    quest("question", "square", 1),
-    quest("role", "team"),
-  ];
-
-  it("marks only unanswered ones", () => {
-    expect(questMarkers(quests).map((marker) => marker.key)).toEqual([
-      "coffee",
-      "role",
+describe("occasionMarkers", () => {
+  it("marks the buildings of people who have a day to celebrate", () => {
+    const people = [
+      { id: 7, name: "Камила", team_id: 2, occasion: "birthday" },
+      { id: 8, name: "Илья", team_id: 2, occasion: null },
+      { id: 9, name: "Новичок", team_id: null, occasion: "birthday" },
+    ] as Person[];
+    expect(occasionMarkers(people)).toEqual([
+      {
+        key: "7",
+        icon: "birthday",
+        teamId: 2,
+        label: "День рождения: Камила",
+      },
     ]);
-  });
-
-  it("continues with the next unanswered one", () => {
-    expect(nextQuest(quests, "question")?.key).toBe("role");
-    expect(nextQuest([quest("coffee", "cafe", 0)], "coffee")).toBeUndefined();
-  });
-
-  it("looks at the viewer's building for a role quest", () => {
-    const city = { teams, people: [] as Person[] } as unknown as City;
-    const me = { quests, person: { team_id: 2 } } as Me;
-    expect(panelFocus({ kind: "quest", quest: "role" }, city, me)).toEqual({
-      kind: "team",
-      teamId: 2,
-    });
   });
 });
 
 describe("placeOf", () => {
-  const at = (status: Person["status"], celebration = false) =>
-    placeOf({ id: 7, status } as Person, { celebration, viewer_id: 1 });
+  const at = (
+    status: Person["status"],
+    celebration = false,
+    team_id: number | null = 1,
+  ) =>
+    placeOf({ id: 7, status, team_id } as Person, {
+      celebration,
+      viewer_id: 1,
+    });
 
   it("follows the status, and hides people who are not to be seen", () => {
     expect(at("on_break")).toBe("cafe");
@@ -114,6 +101,11 @@ describe("placeOf", () => {
     expect(at("working", true)).toBe("square");
     expect(at("remote", true)).toBe("homes");
   });
+
+  it("keeps people without a team in the square", () => {
+    expect(at("working", false, null)).toBe("square");
+    expect(at("off_work", false, null)).toBeNull();
+  });
 });
 
 describe("panelFocus", () => {
@@ -121,15 +113,17 @@ describe("panelFocus", () => {
     const people = [
       { id: 7, team_id: 1, status: null },
       { id: 8, team_id: 1, status: "away" },
+      { id: 9, team_id: null, status: null },
     ] as Person[];
     const city = { teams, people, celebration: false } as City;
-    expect(panelFocus({ kind: "person", id: 7 }, city, null)).toEqual({
+    expect(panelFocus({ kind: "person", id: 7 }, city)).toEqual({
       kind: "team",
       teamId: 1,
     });
-    expect(panelFocus({ kind: "person", id: 8 }, city, null)).toEqual({
+    expect(panelFocus({ kind: "person", id: 8 }, city)).toEqual({
       kind: "person",
       personId: 8,
     });
+    expect(panelFocus({ kind: "person", id: 9 }, city)).toBeNull();
   });
 });

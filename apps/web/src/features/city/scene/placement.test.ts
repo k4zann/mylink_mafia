@@ -3,7 +3,11 @@ import type { Person, WorkStatus } from "../api";
 import { cellAt, officeAt, type Point } from "./layout";
 import { placePeople } from "./placement";
 
-const person = (id: number, status: WorkStatus | null, team = 1): Person => ({
+const person = (
+  id: number,
+  status: WorkStatus | null,
+  team: number | null = 1,
+): Person => ({
   id,
   name: `Person ${id}`,
   position: "",
@@ -13,6 +17,7 @@ const person = (id: number, status: WorkStatus | null, team = 1): Person => ({
   level: 1,
   award_count: 0,
   last_award: null,
+  occasion: null,
   appearance: { hair: "short", hair_color: "#000000", skin: "#ffffff" },
   look: { outfit: "tshirt", accessory: "none", color: "blue" },
 });
@@ -22,7 +27,6 @@ const base = {
     [1, "myteam"],
     [2, "hr"],
   ]),
-  visits: undefined,
   celebration: false,
   viewerId: 1,
 };
@@ -61,13 +65,46 @@ describe("placePeople", () => {
     expect(places.has(1)).toBe(true);
   });
 
-  it("lets a visit win over the status, and a celebration over both", () => {
+  it("lets a celebration win over the status, but not over a vacation", () => {
     const people = [person(1, "working"), person(2, "vacation")];
-    const visits = { 1: "cafe" as const };
-    expect(placePeople({ ...base, people, visits }).get(1)?.place).toBe("cafe");
-    const party = placePeople({ ...base, people, visits, celebration: true });
+    const party = placePeople({ ...base, people, celebration: true });
     expect(party.get(1)?.place).toBe("celebration");
     expect(party.get(2)?.place).toBe("lake");
+  });
+
+  it("keeps people without a team in the square until they get one", () => {
+    const people = everyStatus.map((status, index) =>
+      person(index + 2, status, null),
+    );
+    const before = placePeople({ ...base, people });
+    expect(people.map(({ id }) => before.get(id)?.place)).toEqual([
+      "square",
+      "square",
+      "square",
+      "square",
+      "square",
+      "lake",
+      undefined,
+      undefined,
+    ]);
+    const joined = people.map((one) => ({ ...one, team_id: 1 }));
+    const after = placePeople({ ...base, people: joined, previous: before });
+    expect(after.get(2)?.place).toBe("desk");
+    expect(after.get(5)?.place).toBe("park");
+  });
+
+  it("keeps the members' seats when somebody with a lower id joins", () => {
+    const waiting = person(3, "working", null);
+    const members = [person(4, "working"), person(5, "working")];
+    const before = placePeople({ ...base, people: [waiting, ...members] });
+    const after = placePeople({
+      ...base,
+      people: [{ ...waiting, team_id: 1 }, ...members],
+      previous: before,
+    });
+    for (const { id } of members)
+      expect(after.get(id)?.key).toBe(before.get(id)?.key);
+    expect(after.get(3)?.key).toBe("myteam desk 2");
   });
 
   it("gives everybody a different seat", () => {
@@ -100,6 +137,14 @@ const apart = (spots: Point[]) => {
   });
   return closest;
 };
+
+it("gives twelve waiting people places of their own", () => {
+  const people = Array.from({ length: 12 }, (_, id) =>
+    person(id, "away", null),
+  );
+  const spots = [...placePeople({ ...base, people }).values()];
+  expect(apart(spots)).toBeGreaterThan(1.2);
+});
 
 describe("a crowd", () => {
   const sixty = Array.from({ length: 60 }, (_, index) => index + 1);

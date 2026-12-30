@@ -2,9 +2,9 @@ from datetime import date, datetime
 from enum import StrEnum
 from typing import Literal
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, ConfigDict, Field
 
-from app.city.catalog import AwardLevel, ClothingSlot, StepKind
+from app.city.catalog import AwardLevel, ClothingSlot, StepKind, ThanksReason
 from app.city.models import WorkStatus
 from app.city.rules import TeamStatus
 
@@ -29,12 +29,15 @@ class PersonOut(BaseModel):
     id: int
     name: str
     position: str
-    team_id: int
+    team_id: int | None = Field(description="Null until an admin chooses a team")
     is_lead: bool
     status: WorkStatus | None = Field(description="Null when the person hides it")
     level: int
     award_count: int
     last_award: str | None
+    occasion: Literal["birthday", "anniversary"] | None = Field(
+        description="A birthday or work anniversary today, when colleagues can send a wish"
+    )
     appearance: AppearanceOut
     look: LookOut
 
@@ -69,6 +72,12 @@ class TeamOut(BaseModel):
     awards: list[str]
 
 
+class EmployeeOfMonthOut(BaseModel):
+    person_id: int
+    month: str = Field(description="Such as `декабрь`")
+    reason: str
+
+
 class CityOut(BaseModel):
     now: datetime
     celebration: bool
@@ -78,6 +87,7 @@ class CityOut(BaseModel):
     residents: int
     residents_goal: int
     company_awards: list[str]
+    employee_of_month: EmployeeOfMonthOut | None
     teams: list[TeamOut]
     people: list[PersonOut]
 
@@ -90,6 +100,7 @@ GoalKey = Literal["on_time", "tasks", "project"]
 class GoalOut(BaseModel):
     key: GoalKey
     title: str
+    meaning: str = Field(description="What the goal changes in real life")
     links: int
     done: int
     total: int
@@ -143,27 +154,31 @@ class TaskOut(BaseModel):
     completed: bool
 
 
-class QuestKey(StrEnum):
-    coffee = "coffee"
-    question = "question"
-    role = "role"
+class RewardOut(BaseModel):
+    """A real thing to save links for."""
+
+    key: str
+    name: str
+    price: int
+    text: str = Field(description="What it means in real life")
 
 
-class QuestOut(BaseModel):
-    key: QuestKey
-    title: str
+class RewardRequestOut(BaseModel):
+    id: int
+    reward: str
+    name: str
+    price: int
+    requested_at: datetime
+    given_at: datetime | None
+
+
+class ThanksOut(BaseModel):
+    id: int
+    kind: Literal["thanks", "wish"]
+    from_id: int
+    reason: ThanksReason | None = Field(description="Null for a wish")
     text: str
-    options: list[str]
-    links: int
-    place: Literal["cafe", "square", "team"]
-    colleague_id: int | None
-    answer: int | None
-    explanation: str | None = Field(description="Set after answering")
-
-
-class QuestDayOut(BaseModel):
     day: date
-    state: Literal["done", "today", "missed", "future"]
 
 
 class StepOut(BaseModel):
@@ -181,7 +196,6 @@ class SkillOut(BaseModel):
     description: str
     level: int
     experience: int
-    unlocks: str | None
     steps: list[StepOut]
 
 
@@ -189,9 +203,8 @@ class ClothingOut(BaseModel):
     key: str
     slot: ClothingSlot
     name: str
-    price: int
     owned: bool
-    locked_by: str | None = Field(description="What opens it, when links cannot")
+    award: str | None = Field(description="The award that brings it. Null for basic clothes")
 
 
 class AwardOut(BaseModel):
@@ -213,11 +226,16 @@ class MeOut(BaseModel):
     shares_status: bool
     level_experience: int
     links: int
+    goal: str | None = Field(description="The reward the person saves for")
+    rewards: list[RewardOut]
+    requests: list[RewardRequestOut] = Field(description="Newest first; at most one waits")
+    thanks_left: int = Field(description="How many colleagues they can still thank today")
+    thanked_today: list[int]
+    wished_today: list[int]
+    thanks: list[ThanksOut] = Field(description="The latest received thanks and wishes")
     team_ready_links: int
     attendance: AttendanceOut
     tasks: list[TaskOut]
-    quests: list[QuestOut]
-    quest_week: list[QuestDayOut]
     skills: list[SkillOut]
     clothes: list[ClothingOut]
     awards: list[AwardOut]
@@ -233,6 +251,68 @@ class NotificationOut(BaseModel):
     read: bool
 
 
+# --- Today ---
+
+NewsKind = Literal[
+    "company",
+    "birthday",
+    "anniversary",
+    "employee_of_month",
+    "newcomer",
+    "team",
+    "purchase",
+    "award",
+    "thanks",
+]
+
+
+class NewsOut(BaseModel):
+    key: str
+    kind: NewsKind
+    title: str
+    text: str
+    day: date
+    person_id: int | None
+    team_id: int | None
+
+
+class NewsDayOut(BaseModel):
+    seconds: int = Field(description="About how long it takes to read")
+    items: list[NewsOut]
+
+
+# --- The admin ---
+
+
+class AdminRequestOut(RewardRequestOut):
+    person_id: int
+
+
+class AdminOut(BaseModel):
+    """People and teams come with the city; this is what only an admin sees."""
+
+    requests: list[AdminRequestOut] = Field(description="Waiting ones first")
+    can_name_employee: bool = Field(description="False when this month already has one")
+
+
+class TeamIn(BaseModel):
+    team_id: int
+
+
+class EmployeeOfMonthIn(BaseModel):
+    model_config = ConfigDict(str_strip_whitespace=True)
+
+    person_id: int
+    reason: str = Field(min_length=1, max_length=200)
+
+
+class NewsIn(BaseModel):
+    model_config = ConfigDict(str_strip_whitespace=True)
+
+    title: str = Field(min_length=1, max_length=100)
+    text: str = Field(max_length=300)
+
+
 # --- Actions ---
 
 
@@ -246,8 +326,23 @@ class ResultOut(BaseModel):
     experience: int = 0
 
 
-class AnswerIn(BaseModel):
-    option: int = Field(ge=0)
+class ThanksIn(BaseModel):
+    model_config = ConfigDict(str_strip_whitespace=True)
+
+    to_id: int
+    reason: ThanksReason
+    text: str = Field("", max_length=140)
+
+
+class WishIn(BaseModel):
+    model_config = ConfigDict(str_strip_whitespace=True)
+
+    to_id: int
+    text: str = Field(min_length=1, max_length=140)
+
+
+class GoalIn(BaseModel):
+    reward: str
 
 
 class VoteIn(BaseModel):
@@ -263,7 +358,6 @@ class AppearanceIn(BaseModel):
 class CharacterIn(BaseModel):
     appearance: AppearanceIn
     color: Literal["blue", "green", "coral", "purple", "yellow"]
-    team_id: int
 
 
 class LookIn(BaseModel):

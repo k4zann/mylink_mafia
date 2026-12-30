@@ -1,9 +1,9 @@
 import { springy } from "./parts/use-rise";
 
-/** The first seconds of somebody new in the city. */
+/** The first seconds of somebody new in the city, and of somebody with a new team. */
 
 /** The camera first has to get there. */
-const WAIT = 0.9;
+export const WAIT = 0.9;
 const GROWING = 0.7;
 export const DEBUT_LENGTH = 2.3;
 

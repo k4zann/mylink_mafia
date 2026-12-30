@@ -1,32 +1,41 @@
 "use client";
 
-import { LocateFixedIcon } from "lucide-react";
+import { AwardIcon, CakeIcon, LocateFixedIcon } from "lucide-react";
 import type { ReactNode } from "react";
-import { buttonVariants } from "@/components/ui/button";
+import { Button, buttonVariants } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
-import type { City, Person } from "../api";
+import type { City, Me, Person } from "../api";
 import { Avatar } from "../avatar";
+import { ThanksButton, WishButton } from "../thanks";
 import { teamHref } from "./address";
 import { placeOf } from "./city-view";
-import { Dot, MainButton } from "./look";
+import { Dot } from "./look";
 import { CityLink } from "./navigation";
 import { Panel, useLowerSheet } from "./panel";
-import { statusOf } from "./person-row";
+import { statusOf, WAITING } from "./person-row";
 import { PLACES } from "./places";
+
+const SECOND_BUTTON = "h-11 w-full gap-2 rounded-full text-base";
 
 export function PersonPanel({
   person,
   city,
+  me,
   onShow,
 }: {
   person: Person;
   city: City;
+  me: Me | null | undefined;
   /** Turns the camera back to the person. */
   onShow: () => void;
 }) {
   const team = city.teams.find((item) => item.id === person.team_id);
   const status = statusOf(person);
   const place = placeOf(person, city);
+  const best =
+    city.employee_of_month?.person_id === person.id
+      ? city.employee_of_month
+      : null;
 
   return (
     <Panel
@@ -37,6 +46,29 @@ export function PersonPanel({
       subtitle={person.position}
     >
       <div className="space-y-4">
+        {person.occasion && (
+          <div className="space-y-3 rounded-2xl bg-[#fff1e6] p-4">
+            <p className="flex items-center gap-3 text-[0.9375rem] font-medium">
+              <CakeIcon className="size-5 shrink-0" aria-hidden />
+              {person.occasion === "birthday"
+                ? "Сегодня день рождения"
+                : "Годовщина в компании"}
+            </p>
+            <WishButton person={person} me={me} variant="panel" />
+          </div>
+        )}
+        {best && (
+          <div className="flex gap-3 rounded-2xl bg-[#fdf3d3] p-4 text-[0.9375rem]">
+            <AwardIcon className="size-5 shrink-0" aria-hidden />
+            <div>
+              <p className="leading-5 font-medium">
+                Сотрудник месяца, {best.month}
+              </p>
+              <p className="mt-1 leading-5">{best.reason}</p>
+            </div>
+          </div>
+        )}
+        <ThanksButton person={person} me={me} variant="panel" />
         <dl className="divide-y rounded-2xl bg-muted px-4 text-[0.9375rem]">
           {team && (
             <Fact label={person.is_lead ? "Руководит командой" : "Команда"}>
@@ -48,6 +80,7 @@ export function PersonPanel({
               </CityLink>
             </Fact>
           )}
+          {person.team_id === null && <Fact label="Команда">{WAITING}</Fact>}
           <Fact label="Сейчас">
             <span className="flex items-center justify-end gap-2">
               <Dot color={status.color} />
@@ -83,7 +116,7 @@ export function PersonPanel({
             href="/city/growth"
             className={cn(
               buttonVariants({ variant: "secondary" }),
-              "h-11 w-full rounded-full text-base",
+              SECOND_BUTTON,
             )}
           >
             Мой персонаж
@@ -97,7 +130,9 @@ export function PersonPanel({
 function ShowInCity({ onShow }: { onShow: () => void }) {
   const lowerSheet = useLowerSheet();
   return (
-    <MainButton
+    <Button
+      variant="secondary"
+      className={SECOND_BUTTON}
       onClick={() => {
         lowerSheet();
         onShow();
@@ -105,7 +140,7 @@ function ShowInCity({ onShow }: { onShow: () => void }) {
     >
       <LocateFixedIcon aria-hidden />
       Показать в городе
-    </MainButton>
+    </Button>
   );
 }
 

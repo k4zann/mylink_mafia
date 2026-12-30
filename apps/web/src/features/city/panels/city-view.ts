@@ -1,4 +1,4 @@
-import type { City, Me, Person, Quest, QuestKey, Team } from "../api";
+import type { City, Me, Person, Team } from "../api";
 import type {
   PlaceKey,
   SceneFocus,
@@ -36,29 +36,33 @@ export function teamLabels(
   );
 }
 
-const MARKER_ICONS: Record<QuestKey, SceneMarker["icon"]> = {
-  coffee: "coffee",
-  question: "question",
-  role: "role",
+/** A cake or a cup above the building of everyone who has a day to celebrate. */
+export const occasionMarkers = (people: Person[]): SceneMarker[] =>
+  people.flatMap(({ id, name, team_id, occasion }) =>
+    occasion && team_id !== null
+      ? [
+          {
+            key: String(id),
+            icon: occasion,
+            teamId: team_id,
+            label: `${OCCASIONS[occasion]}: ${name}`,
+          },
+        ]
+      : [],
+  );
+
+export const OCCASIONS: Record<NonNullable<Person["occasion"]>, string> = {
+  birthday: "День рождения",
+  anniversary: "Годовщина в компании",
 };
 
-export const questMarkers = (quests: Quest[]): SceneMarker[] =>
-  quests
-    .filter((quest) => quest.answer === null)
-    .map((quest) => ({
-      key: quest.key,
-      icon: MARKER_ICONS[quest.key],
-      place: quest.place,
-      label: quest.title,
-    }));
+/** The real thing the person saves links for. */
+export const goalOf = (me: Me) =>
+  me.rewards.find((reward) => reward.key === me.goal);
 
-/** The next quest to do after this one, in the order of the list. */
-export function nextQuest(quests: Quest[], current: QuestKey) {
-  const from = quests.findIndex((quest) => quest.key === current) + 1;
-  return [...quests.slice(from), ...quests.slice(0, from)].find(
-    (quest) => quest.answer === null,
-  );
-}
+/** People whom an admin has not put into a team yet. */
+export const waitingPeople = (people: Person[]) =>
+  people.filter((person) => person.team_id === null);
 
 const PARTY_GUESTS: readonly Person["status"][] = [
   "working",
@@ -81,6 +85,8 @@ export function placeOf(
     (person.id === viewer_id || PARTY_GUESTS.includes(person.status))
   )
     return "square";
+  // New people wait for their team in the square.
+  if (person.team_id === null) return "square";
   switch (person.status) {
     case "working":
     case "meeting":
@@ -100,7 +106,6 @@ export function placeOf(
 export function panelFocus(
   panel: CityPanel | null,
   city: City,
-  me: Me | null | undefined,
 ): SceneFocus | null {
   switch (panel?.kind) {
     case "team": {
@@ -110,19 +115,13 @@ export function panelFocus(
     case "person": {
       const person = city.people.find((item) => item.id === panel.id);
       if (!person) return null;
-      return placeOf(person, city)
-        ? { kind: "person", personId: person.id }
+      if (placeOf(person, city)) return { kind: "person", personId: person.id };
+      return person.team_id === null
+        ? null
         : { kind: "team", teamId: person.team_id };
     }
     case "place":
       return { kind: "place", place: panel.place };
-    case "quest": {
-      const quest = me?.quests.find((item) => item.key === panel.quest);
-      if (!quest || !me) return null;
-      return quest.place === "team"
-        ? { kind: "team", teamId: me.person.team_id }
-        : { kind: "place", place: quest.place };
-    }
     default:
       return null;
   }

@@ -1,4 +1,4 @@
-"""The fixed lists of MyCity: shop, clothes, awards, quests and skills."""
+"""The fixed lists of MyCity: shop, goals, clothes, awards and skills."""
 
 from typing import Literal, NamedTuple
 
@@ -32,6 +32,72 @@ SHOP = {
 }
 
 
+class Reward(NamedTuple):
+    """Something real that the company pays for when a person has saved the links."""
+
+    key: str
+    name: str
+    price: int
+    text: str
+
+
+REWARDS = {
+    reward.key: reward
+    for reward in (
+        Reward(
+            "coffee",
+            "Кофе",
+            100,
+            "Настоящий кофе за счёт компании. Вы хорошо поработали, сделайте паузу.",
+        ),
+        Reward(
+            "kindness",
+            "Доброе дело",
+            150,
+            "Компания сделает пожертвование от вашего имени. Ваша работа поможет тем, "
+            "кому сейчас трудно.",
+        ),
+        Reward(
+            "lunch",
+            "Обед с коллегой",
+            250,
+            "Компания оплатит обед на двоих. Позовите того, с кем давно не говорили.",
+        ),
+        Reward(
+            "book",
+            "Книга",
+            300,
+            "Компания купит книгу, которую вы выберете. Она останется у вас.",
+        ),
+    )
+}
+
+# What a team's weekly goal changes in real life. Projects are by team key.
+GOAL_MEANINGS = {
+    "on_time": "Никто не ждёт коллег, и встречи начинаются вовремя.",
+    "tasks": "Другие команды получают ответ, когда он им нужен.",
+}
+PROJECT_MEANINGS = {
+    "mydocs": "Документ можно будет подписать с телефона, без бумаги и очередей.",
+    "accounting": "Меньше бумаги и ошибок, а зарплата приходит без задержек.",
+    "security": "Коллеги пройдут в офис с телефоном, даже если забыли пропуск.",
+    "myteam": "Коллеги найдут всё важное для работы на одной странице.",
+    "hr": "Новому человеку будет спокойно и понятно с первого дня.",
+    "leads": "Каждая команда будет знать, куда идёт компания и зачем.",
+    "mytime": "Отработанные часы посчитаются верно, и спорить о них не придётся.",
+    "myhunt": "Кандидаты быстрее получат ответ, а команды быстрее найдут людей.",
+}
+
+ThanksReason = Literal["helped", "knowledge", "support", "great_work", "urgent"]
+THANKS_REASONS: dict[ThanksReason, str] = {  # "Алия благодарит вас ..."
+    "helped": "за помощь с задачей",
+    "knowledge": "за знания, которыми вы поделились",
+    "support": "за поддержку",
+    "great_work": "за отличную работу",
+    "urgent": "за помощь в срочный момент",
+}
+
+
 ALIYA, ASEL = "aliya@example.com", "asel@example.com"
 
 # Sample accounts for local development only. No other invented colleague can sign in.
@@ -44,24 +110,23 @@ class Clothing(NamedTuple):
     key: str
     slot: ClothingSlot
     name: str
-    price: int = 0
-    award: str | None = None  # opened by collecting this award
-    skill: tuple[str, int] | None = None  # opened by this skill level
+    award: str | None = None  # comes from the system with this award; the rest is for everyone
 
 
 CLOTHES = {
     item.key: item
     for item in (
         Clothing("tshirt", "outfit", "Футболка"),
-        Clothing("hoodie", "outfit", "Худи", price=20),
-        Clothing("dress", "outfit", "Платье", price=25),
-        Clothing("suit", "outfit", "Костюм", price=35),
+        Clothing("hoodie", "outfit", "Худи"),
+        Clothing("dress", "outfit", "Платье"),
+        Clothing("suit", "outfit", "Костюм"),
         Clothing("vest", "outfit", "Жилет", award="year_together"),
         Clothing("hero", "outfit", "Костюм героя", award="project_hero"),
+        Clothing("gold_jacket", "outfit", "Золотой пиджак", award="employee_of_month"),
         Clothing("none", "accessory", "Без аксессуара"),
-        Clothing("cap", "accessory", "Кепка", price=10),
-        Clothing("headphones", "accessory", "Наушники", price=15),
-        Clothing("glasses", "accessory", "Очки", skill=("research", 3)),
+        Clothing("cap", "accessory", "Кепка"),
+        Clothing("headphones", "accessory", "Наушники"),
+        Clothing("glasses", "accessory", "Очки"),
         Clothing("medal", "accessory", "Медаль", award="year_together"),
         Clothing("graduation_cap", "accessory", "Шапочка выпускника", award="learning_master"),
         Clothing("blue", "color", "Синий"),
@@ -171,72 +236,14 @@ AWARDS = {
             "Вы помогли запустить три проекта.",
             goal=3,
         ),
+        AwardInfo(
+            "employee_of_month",
+            "personal",
+            "Сотрудник месяца",
+            "Золотой пиджак",
+            "Компания отметила вашу работу в этом месяце.",
+        ),
     )
-}
-
-
-class Quest(NamedTuple):
-    title: str
-    text: str
-    options: tuple[str, ...]
-    explanation: str
-
-
-COFFEE_OPTIONS = ("Сейчас, на 10 минут", "Сегодня после обеда", "Завтра утром")
-
-QUESTIONS = (
-    Quest(
-        "Вопрос дня",
-        "Коллега в чате просит срочно прислать код из SMS. Что сделать?",
-        ("Прислать, раз срочно", "Позвонить ему и уточнить", "Прислать половину кода"),
-        "Лучше позвонить. Код из SMS не просят даже свои: так часто пишут мошенники.",
-    ),
-    Quest(
-        "Вопрос дня",
-        "Вы заметили ошибку в чужом документе. С чего начать?",
-        ("Написать автору лично", "Написать в общий чат", "Исправить молча"),
-        "Лучше написать автору: он узнает об ошибке первым и сам решит, как её исправить.",
-    ),
-)
-
-# By position name; ROLE_QUESTS[""] is for everyone else.
-ROLE_QUESTS: dict[str, tuple[Quest, ...]] = {
-    "Продуктовый дизайнер": (
-        Quest(
-            "Дать отзыв на макет",
-            "Илья просит выбрать подпись для кнопки в карточке отпуска.",
-            ("Подписать", "Отправить", "Продолжить"),
-            "Спасибо! «Подписать» точнее всего говорит, что произойдёт после нажатия.",
-        ),
-        Quest(
-            "Выбрать иконку",
-            "Команда выбирает иконку для раздела «Мой график».",
-            ("Календарь", "Часы", "Список"),
-            "Спасибо! Календарь большинство людей узнаёт быстрее всего.",
-        ),
-    ),
-    "Менеджер продукта": (
-        Quest(
-            "Выбрать приоритет",
-            "Что команде взять первым на следующей неделе?",
-            ("Ошибку входа", "Новый экран", "Обновление цветов"),
-            "Спасибо! Ошибка входа мешает всем, поэтому обычно её берут первой.",
-        ),
-        Quest(
-            "Уточнить задачу",
-            "Чего не хватает в задаче «Сделать красиво»?",
-            ("Критерия готовности", "Срока", "Исполнителя"),
-            "Спасибо! Без критерия готовности никто не поймёт, что задача закончена.",
-        ),
-    ),
-    "": (
-        Quest(
-            "Полезная привычка",
-            "Что поможет завтра быстрее начать день?",
-            ("Записать план с вечера", "Разобрать почту", "Прийти пораньше"),
-            "Спасибо! План с вечера помогает сразу взяться за главное.",
-        ),
-    ),
 }
 
 
@@ -331,7 +338,3 @@ SKILLS: dict[str, tuple[SkillInfo, ...]] = {
 
 def skills_for(position: str) -> tuple[SkillInfo, ...]:
     return SKILLS.get(position, SKILLS[""])
-
-
-def role_quests_for(position: str) -> tuple[Quest, ...]:
-    return ROLE_QUESTS.get(position, ROLE_QUESTS[""])

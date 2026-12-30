@@ -1,10 +1,11 @@
-import { debutSize } from "./debut";
+import { debutSize, WAIT } from "./debut";
 import { cellAt, officeAt, PLOT_HEIGHT, type Point, type Pose } from "./layout";
 import type { Placement } from "./placement";
 import { findWalk, walkDuration, walkLength } from "./walk";
 
 const ROAD_HEIGHT = 0.03;
 const OFFICE_FLOOR = 0.07;
+const TOWARDS_CAMERA = Math.PI / 4;
 
 /** Turns the short way round. */
 function turnTowards(from: number, to: number, share: number) {
@@ -24,9 +25,13 @@ export class Walker {
   office: string | null;
   /** Fades people in and out, from 0 to 1. */
   presence = 0;
-  /** Seconds since a newcomer came into view; null for everybody else. */
+  /** Seconds since a special moment began, or null. */
   debut: number | null = null;
+  /** A newcomer grows in that moment. */
+  private isNew = false;
   placement: Placement;
+  /** Seconds in which somebody cheers before they go. */
+  private pause = 0;
 
   private path: Point[] = [];
   private leg = 0;
@@ -43,11 +48,30 @@ export class Walker {
 
   /** How large the person is drawn. */
   get size() {
-    return this.presence * (this.debut === null ? 1 : debutSize(this.debut));
+    const grown = this.isNew && this.debut !== null ? debutSize(this.debut) : 1;
+    return this.presence * grown;
   }
 
   get pose(): Pose {
+    if (this.pause > 0) return "cheer";
     return this.speed > 0 ? "stand" : this.placement.pose;
+  }
+
+  /** How fast the legs move. */
+  get pace() {
+    return this.pause > 0 ? 0 : this.speed;
+  }
+
+  appear() {
+    this.isNew = true;
+    this.debut = 0;
+  }
+
+  /** Lets somebody be glad about their new team first. Call it after `goTo`. */
+  cheer(seconds: number) {
+    this.isNew = false;
+    this.debut = WAIT;
+    this.pause = seconds;
   }
 
   /** Does nothing when the person already goes there, so repeated data is harmless. */
@@ -66,6 +90,7 @@ export class Walker {
   }
 
   arrive() {
+    this.pause = 0;
     this.speed = 0;
     this.x = this.placement.x;
     this.z = this.placement.z;
@@ -74,7 +99,14 @@ export class Walker {
   }
 
   update(delta: number) {
-    if (this.speed > 0) this.walk(delta);
+    if (this.pause > 0) {
+      this.pause -= delta;
+      this.face = turnTowards(
+        this.face,
+        TOWARDS_CAMERA,
+        1 - Math.exp(-delta * 9),
+      );
+    } else if (this.speed > 0) this.walk(delta);
     else
       this.face = turnTowards(
         this.face,

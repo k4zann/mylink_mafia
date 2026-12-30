@@ -62,7 +62,7 @@ export function LabelLayout({
       }
       if (!exists) continue;
       toScreen(runtime, point, screen);
-      entry.left = screen.left;
+      entry.left = screen.left + entry.shift * (entry.width + GAP);
       entry.top = screen.top;
       if (isInside(entry, 0, runtime, insets))
         (entry.rank === 0 ? fixed : loose).push(entry);
