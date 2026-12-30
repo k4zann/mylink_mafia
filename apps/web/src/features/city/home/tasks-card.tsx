@@ -38,12 +38,12 @@ export function TasksCard({ tasks }: { tasks: Task[] }) {
     complete.mutate(task.id, { onSuccess: () => heading.current?.focus() });
 
   return (
-    <Panel aria-labelledby="tasks">
+    <Panel aria-labelledby="tasks" className="rounded-2xl">
       <h2
         id="tasks"
         ref={heading}
         tabIndex={-1}
-        className="font-semibold outline-none"
+        className="text-lg/[22px] font-semibold outline-none"
       >
         Мои задачи
       </h2>

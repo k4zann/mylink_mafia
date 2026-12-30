@@ -1,92 +1,148 @@
+"use client";
+
 import {
+  BriefcaseBusinessIcon,
   Building2Icon,
+  ChevronRightIcon,
+  EyeIcon,
   EyeOffIcon,
   type LucideIcon,
   MailIcon,
+  PhoneIcon,
   UserRoundIcon,
 } from "lucide-react";
+import Link from "next/link";
+import { useState } from "react";
+import { cn } from "@/lib/utils";
 import type { Person } from "../api";
 import { Avatar } from "../avatar";
-import { WORK_STATUS } from "../statuses";
-import { Panel } from "./parts";
+import { CARD } from "./parts";
 
-/** Users who do not live in the city have no character, team or status. */
+/** "Сериккызы А." from "Алия Сериккызы". */
+export function shortName(name: string): string {
+  const [first, ...rest] = name.trim().split(/\s+/);
+  return rest.length > 0 ? `${rest.join(" ")} ${first[0]}.` : first;
+}
+
+/** "al***@example.com" */
+export function maskEmail(email: string): string {
+  const [local, domain] = email.split("@");
+  return `${local.slice(0, 2)}***@${domain}`;
+}
+
+// The demo keeps no phone numbers.
+const PHONE = "+7 (700) 000-00-72";
+const PHONE_MASKED = "+7 (700) ***-**-72";
+
+/** Users who do not live in the city have no character and no team. */
 export function ProfileCard({
   name,
   position,
   team,
   email,
   person,
-  sharesStatus = true,
+  children,
 }: {
   name: string;
   position: string;
   team?: string;
   email: string;
   person?: Person;
-  sharesStatus?: boolean;
+  /** Shown under the facts, for example the way to the character. */
+  children?: React.ReactNode;
 }) {
+  const [open, setOpen] = useState(false);
+  const Eye = open ? EyeOffIcon : EyeIcon;
   return (
-    <Panel aria-label="Профиль" className="flex items-center gap-4 sm:gap-6">
-      {person ? (
-        <Avatar
-          person={person}
-          className="size-24 self-start rounded-2xl sm:size-37"
-        />
-      ) : (
-        <span className="grid size-24 shrink-0 place-items-center self-start rounded-2xl bg-brand/10 text-[#0072d1] sm:size-37">
-          <UserRoundIcon className="size-10 sm:size-14" aria-hidden />
-        </span>
-      )}
-      <div className="min-w-0 flex-1">
-        <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1.5">
-          <h2 className="text-lg leading-tight font-semibold tracking-tight wrap-anywhere sm:text-xl">
-            {name}
-          </h2>
-          {person && (
-            <StatusBadge status={person.status} sharesStatus={sharesStatus} />
-          )}
-        </div>
-        <ul className="mt-2 grid gap-1.5 text-sm text-muted-foreground sm:mt-3 sm:gap-2.5">
-          <Fact icon={UserRoundIcon} label="Должность" value={position} />
-          {team && (
+    <section aria-label="Профиль" className={cn(CARD, "p-4")}>
+      <div className="relative flex gap-5 max-sm:gap-4">
+        {person ? (
+          <Avatar
+            person={person}
+            className="size-[150px] rounded-2xl max-sm:size-24"
+          />
+        ) : (
+          <span className="grid size-[150px] shrink-0 place-items-center rounded-2xl bg-[#dde6f2] text-[#5b6f8f] max-sm:size-24">
+            <UserRoundIcon className="size-14 max-sm:size-10" aria-hidden />
+          </span>
+        )}
+        <div className="min-w-0 flex-1">
+          <div className="flex flex-wrap items-center gap-2">
+            <h1 className="text-xl leading-7 font-semibold wrap-anywhere">
+              {shortName(name)}
+            </h1>
+            <button
+              type="button"
+              aria-label={open ? "Скрыть контакты" : "Показать контакты"}
+              aria-pressed={open}
+              onClick={() => setOpen(!open)}
+              className="grid size-7 place-items-center rounded-lg text-[#757575] outline-none hover:bg-[#f5f5f5] focus-visible:ring-3 focus-visible:ring-brand/40"
+            >
+              <Eye className="size-[18px]" aria-hidden />
+            </button>
+            <span className="ml-auto rounded-lg border border-[#bfe8cb] bg-[#effaf2] px-2 py-0.5 text-[13px] font-medium text-[#1c7a37]">
+              Активный
+            </span>
+          </div>
+          <ul className="mt-2 grid gap-2 text-[#757575]">
+            <Fact
+              icon={BriefcaseBusinessIcon}
+              label="Должность"
+              value={position}
+            />
             <Fact
               icon={Building2Icon}
-              label="Команда"
-              value={`My Startups, команда ${team}`}
+              label="Компания"
+              value={
+                team
+                  ? `ТОО «My Startups», команда ${team}`
+                  : "ТОО «My Startups»"
+              }
             />
-          )}
-          <Fact icon={MailIcon} label="Почта" value={email} />
-        </ul>
+            <Fact
+              icon={PhoneIcon}
+              label="Телефон"
+              value={open ? PHONE : PHONE_MASKED}
+            />
+            <Fact
+              icon={MailIcon}
+              label="Почта"
+              value={open ? email : maskEmail(email)}
+            />
+          </ul>
+        </div>
+        {person && (
+          <Link
+            href="/city/growth"
+            aria-label="Мой персонаж"
+            className="absolute right-0 bottom-0 grid size-10 place-items-center rounded-xl bg-[#ddefff] text-brand outline-none hover:bg-[#cfe7ff] focus-visible:ring-3 focus-visible:ring-brand/40 max-lg:hidden"
+          >
+            <ChevronRightIcon className="size-5" aria-hidden />
+          </Link>
+        )}
       </div>
-    </Panel>
+      {children}
+    </section>
   );
 }
 
-function StatusBadge({
-  status,
-  sharesStatus,
-}: {
-  status: Person["status"];
-  sharesStatus: boolean;
-}) {
-  if (!sharesStatus || !status)
-    return (
-      <span className="inline-flex items-center gap-1.5 rounded-full bg-muted px-2.5 py-1 text-xs font-medium text-muted-foreground">
-        <EyeOffIcon className="size-3.5" aria-hidden />
-        Скрыт от коллег
-      </span>
-    );
-  const { label, color } = WORK_STATUS[status];
+/** The blue strip in the profile that leads to the character. */
+export function CharacterBanner() {
   return (
-    <span className="inline-flex items-center gap-1.5 rounded-full bg-muted px-2.5 py-1 text-xs font-medium">
-      <span
-        className="size-2 rounded-full"
-        style={{ backgroundColor: color }}
-        aria-hidden
-      />
-      {label}
-    </span>
+    <div className="mt-4 flex items-center gap-4 rounded-[22px] bg-[#e8f3ff] p-4 max-sm:flex-col max-sm:items-stretch">
+      <div className="min-w-0 flex-1">
+        <p className="font-semibold">Ваш персонаж живёт в MyCity</p>
+        <p className="text-[13px] text-[#0a4676]">
+          Имя, должность и команда берутся из профиля, меняется только внешность
+        </p>
+      </div>
+      <Link
+        href="/city/growth"
+        className="grid h-9 place-items-center rounded-full bg-brand px-5 font-medium whitespace-nowrap text-white outline-none hover:bg-[#0680e0] focus-visible:ring-3 focus-visible:ring-brand/40"
+      >
+        Изменить внешность
+      </Link>
+    </div>
   );
 }
 

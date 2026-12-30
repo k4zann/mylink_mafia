@@ -30,6 +30,14 @@ export function formatToday(moment: string): string {
   return text[0].toUpperCase() + text.slice(1);
 }
 
+/** "30 декабря, среда" in Almaty. */
+export const formatDay = (moment: string) =>
+  today.format(new Date(moment)).split(", ").reverse().join(", ");
+
+/** "8:54": the hour without a leading zero, as a terminal prints it. */
+export const formatClock = (moment: string) =>
+  formatTime(moment).replace(/^0/, "");
+
 /** When a task has to be finished, or by how long it is late. */
 export function dueText(task: Pick<Task, "due" | "overdue_days">): string {
   return task.overdue_days > 0

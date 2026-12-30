@@ -1,13 +1,20 @@
 "use client";
 
-import { AppHeader } from "@/components/app-header";
+import Link from "next/link";
+import { useState } from "react";
+import { LogoutButton } from "@/features/auth/logout-button";
 import type { User } from "@/features/auth/session";
 import { type City, type Me, useCity, useMe } from "../api";
-import { AttendanceCard } from "./attendance-card";
-import { CityPreview } from "./city-preview";
-import { ColleaguesCard } from "./colleagues-card";
-import { CardSkeleton, GreyPage, LoadError, Panel } from "./parts";
-import { ProfileCard } from "./profile-card";
+import { Avatar } from "../avatar";
+import { useWide } from "../panels/use-wide";
+import { AttendanceCard, WorkdayCard } from "./attendance-card";
+import { CityPreview, Coin } from "./city-preview";
+import { DemoDrawer } from "./demo-drawer";
+import { NewsCard } from "./news-card";
+import { CARD, CardSkeleton, LoadError } from "./parts";
+import { CharacterBanner, ProfileCard } from "./profile-card";
+import { ServicesGrid } from "./services-grid";
+import { HomeShell, type HomeTab } from "./shell";
 import { TasksCard } from "./tasks-card";
 
 export function HomePage({
@@ -15,120 +22,168 @@ export function HomePage({
   extra,
 }: {
   user: User;
-  /** A card of another part of the app, shown under the city's own. */
+  /** A card of another part of the app, shown among the city's own. */
   extra?: React.ReactNode;
 }) {
+  const city = useCity();
+  const me = useMe();
+  const [tab, setTab] = useState<HomeTab>("home");
+  const wide = useWide();
+  const ready = me.data?.team_ready_links ?? 0;
+  const failed = [city, me].filter((query) => query.isError);
+
   return (
-    <GreyPage>
-      <AppHeader user={user} />
-      <main className="mx-auto w-full max-w-300 px-3 pt-3 pb-8 md:px-4 md:pt-4">
-        <h1 className="sr-only">Главная</h1>
-        <Content user={user} extra={extra} />
-      </main>
-    </GreyPage>
+    <HomeShell
+      user={user}
+      tab={tab}
+      onTab={setTab}
+      avatar={
+        me.data ? (
+          <Link
+            href="/city/growth"
+            aria-label="Мой персонаж"
+            className="rounded-full outline-none focus-visible:ring-3 focus-visible:ring-brand"
+          >
+            <Avatar person={me.data.person} className="size-9 rounded-full" />
+          </Link>
+        ) : (
+          <span className="size-9 rounded-full bg-[#dde6f2]" />
+        )
+      }
+      cityBadge={
+        ready > 0 && (
+          <span className="ml-auto flex items-center gap-1 rounded-lg bg-[#ebf5ff] px-1.5 py-0.5 text-[12px] font-semibold text-[#0072cc]">
+            <Coin className="size-[18px]" />
+            {ready}
+          </span>
+        )
+      }
+    >
+      <h1 className="sr-only">Главная</h1>
+      {city.data && me.data !== undefined ? (
+        <Content
+          user={user}
+          city={city.data}
+          me={me.data ?? undefined}
+          extra={extra}
+          tab={wide ? null : tab}
+        />
+      ) : failed.length > 0 ? (
+        <LoadError
+          error={failed[0].error}
+          retrying={failed.some((query) => query.isFetching)}
+          onRetry={() => failed.forEach((query) => void query.refetch())}
+        />
+      ) : (
+        <HomeSkeleton />
+      )}
+      {me.data && <DemoDrawer attendance={me.data.attendance} />}
+    </HomeShell>
   );
 }
 
-function Content({ user, extra }: { user: User; extra: React.ReactNode }) {
-  const city = useCity();
-  const me = useMe();
+const COLUMN = "grid min-w-0 gap-3 lg:gap-4";
 
-  if (city.data && me.data !== undefined)
-    return me.data ? (
-      <Resident city={city.data} me={me.data} extra={extra} />
-    ) : (
-      <Visitor user={user} city={city.data} extra={extra} />
-    );
-  const failed = [city, me].filter((query) => query.isError);
-  if (failed.length > 0)
-    return (
-      <LoadError
-        error={failed[0].error}
-        retrying={failed.some((query) => query.isFetching)}
-        onRetry={() => failed.forEach((query) => void query.refetch())}
-      />
-    );
-  return <HomeSkeleton />;
-}
-
-const COLUMNS =
-  "grid items-start gap-3 md:gap-4 lg:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)]";
-const PAIR = "grid gap-3 sm:grid-cols-2 md:gap-4";
-
-function Resident({
+function Content({
+  user,
   city,
   me,
   extra,
-}: {
-  city: City;
-  me: Me;
-  extra: React.ReactNode;
-}) {
-  const team = city.teams.find((team) => team.id === me.person.team_id);
-  return (
-    <div className={COLUMNS}>
-      <div className="grid min-w-0 gap-3 md:gap-4">
-        <ProfileCard
-          name={me.person.name}
-          position={me.person.position}
-          team={team?.name}
-          email={me.email}
-          person={me.person}
-          sharesStatus={me.shares_status}
-        />
-        <CityPreview city={city} me={me} team={team} />
-        <div className={PAIR}>
-          <AttendanceCard attendance={me.attendance} now={city.now} />
-          <ColleaguesCard city={city} me={me} />
-        </div>
-        {extra}
-      </div>
-      <TasksCard tasks={me.tasks} />
-    </div>
-  );
-}
-
-function Visitor({
-  user,
-  city,
-  extra,
+  tab,
 }: {
   user: User;
   city: City;
+  /** Missing for a user who does not live in the city: they can only look. */
+  me?: Me;
   extra: React.ReactNode;
+  /** Null on a wide screen, where everything is on one page. */
+  tab: HomeTab | null;
 }) {
+  const team = city.teams.find((team) => team.id === me?.person.team_id);
+  const visitor = !me && (
+    <p className={`${CARD} p-4 text-pretty text-[#757575]`}>
+      Вы пока не живёте в городе, поэтому задач и отметок о приходе здесь нет.
+      Город можно посмотреть.
+    </p>
+  );
+  const profile = (
+    <ProfileCard
+      name={me?.person.name ?? user.name}
+      position={me?.person.position ?? user.position.name}
+      team={team?.name}
+      email={me?.email ?? user.email}
+      person={me?.person}
+    >
+      {me && <CharacterBanner />}
+    </ProfileCard>
+  );
+  const preview = <CityPreview city={city} me={me} team={team} />;
+  const services = <ServicesGrid user={user} city={city} me={me} />;
+  const attendance = me && (
+    <AttendanceCard attendance={me.attendance} now={city.now} />
+  );
+  const tasks = me && <TasksCard tasks={me.tasks} />;
+
+  if (tab === null)
+    return (
+      <main className="mx-auto grid max-w-[1560px] grid-cols-[minmax(0,1.12fr)_minmax(0,1fr)] items-start gap-4 pb-16 max-xl:grid-cols-1">
+        <div className={COLUMN}>
+          {profile}
+          {preview}
+          {services}
+          {extra}
+        </div>
+        <div className={COLUMN}>
+          {attendance}
+          {visitor}
+          <NewsCard />
+          {tasks}
+          <p className="px-1 text-[13px] text-[#757575]">
+            Демо: люди, команды и цифры придуманы.
+          </p>
+        </div>
+      </main>
+    );
+
   return (
-    <div className="mx-auto grid max-w-3xl gap-3 md:gap-4">
-      <ProfileCard
-        name={user.name}
-        position={user.position.name}
-        email={user.email}
-      />
-      <CityPreview city={city} />
-      {extra}
-      <Panel>
-        <p className="text-sm text-pretty text-muted-foreground">
-          Вы пока не живёте в городе, поэтому задач и отметок о приходе здесь
-          нет. Город можно посмотреть.
-        </p>
-      </Panel>
-    </div>
+    <main className={`mx-auto max-w-[720px] ${COLUMN}`}>
+      {tab === "home" && (
+        <>
+          {me && <WorkdayCard attendance={me.attendance} now={city.now} />}
+          {preview}
+          {visitor}
+          <NewsCard />
+          {tasks}
+          {extra}
+        </>
+      )}
+      {tab === "attendance" && (attendance || visitor)}
+      {tab === "services" && services}
+      {tab === "profile" && (
+        <>
+          {profile}
+          <div className={`${CARD} flex items-center justify-between p-4`}>
+            <p className="min-w-0 text-[#757575] wrap-anywhere">{user.name}</p>
+            <LogoutButton />
+          </div>
+        </>
+      )}
+    </main>
   );
 }
 
 function HomeSkeleton() {
   return (
-    <div role="status" className={COLUMNS}>
+    <div
+      role="status"
+      className="mx-auto grid max-w-[1560px] items-start gap-3 lg:grid-cols-[minmax(0,1.12fr)_minmax(0,1fr)] lg:gap-4"
+    >
       <span className="sr-only">Загрузка…</span>
-      <div className="grid gap-3 md:gap-4">
-        <CardSkeleton className="h-41 sm:h-47" />
-        <CardSkeleton className="h-72" />
-        <div className={PAIR}>
-          <CardSkeleton className="h-49" />
-          <CardSkeleton className="h-49" />
-        </div>
+      <div className={COLUMN}>
+        <CardSkeleton className="h-28 rounded-2xl lg:h-47" />
+        <CardSkeleton className="h-[290px] rounded-[28px]" />
       </div>
-      <CardSkeleton className="h-150" />
+      <CardSkeleton className="h-96 rounded-2xl" />
     </div>
   );
 }

@@ -66,10 +66,17 @@ One company, My Startups, has 8 teams of 5 people. Each person has one team, and
 
 ### 5.1 Home page
 
-- Shows the user's profile, a city preview with their links and quests, a check-in card, colleagues, and "Мои задачи" with open and completed tasks.
-- Checking in records the time and shows "Вовремя" or "Опоздание" to that person only. Checking out is also possible.
+The page follows the prototype's home screen.
+
+- **Wide screens:** a menu at the left (Главная, MyCity, Рост, Видео, Студия for those who may open it, then the prototype's other items), a bar on top (language, support, company, the user's picture) and two columns: profile, city preview, services and the grading card at the left; attendance, news and "Мои задачи" at the right.
+- **Phones:** a header with the logo and the user's picture, and four tabs at the bottom. Главная shows the workday card, the city preview, news, "Мои задачи" and the grading card; Приход shows attendance; Сервисы shows the service widgets; Профиль shows the profile and the sign-out button. On wide screens sign-out is behind the company button.
+- **No check-in button.** The cards say "Приход отметит терминал Face ID". The round button "События и навигация" stands in for the terminal: it checks the user in and out through the same API as before. Checking in still shows "Вовремя" or "Опоздание" to that person only.
+- **City preview:** the whole card opens the city. It shows the team's links, "Ждём вас сегодня" or "На месте с 9:42", and how many links the team can collect.
+- **Attendance:** today's arrival and leaving are real. The share of days on time, the usual arrival time, the days of vacation and the past days of the calendar are invented by the web app, the same way every time, because the API keeps no history.
+- **Invented content**, copied from the prototype and kept in the web app: the three news items, the service widgets "Анкеты", "База кандидатов", "Вакансии" and "Отпускные дни", the phone number, the status "Активный", the language switch and the menu items without a page. Selecting one of these says that the demo doesn't have it.
+- Real data: name, position, team, email (hidden until the eye button is pressed), shift hours, the colleagues' pictures, and the numbers of teams and people.
 - Each task has one button, such as "Согласовать" or "Подписать", which completes it.
-- The preview shows how many links the team can collect.
+- The list of colleagues with their statuses is gone from this page; the city shows it.
 
 **Done when:** steps 1-3 work, and a second check-in on the same day changes nothing.
 
@@ -147,6 +154,8 @@ There are 12 awards, and 4 are already received at the start.
 **Done when:** collecting "Рекордный год" puts the arch in the city for every user.
 
 ### 5.7 My growth
+
+> The «Рост» tab (skills and steps) is no longer shown in the web app: grades took its place, see [grading](grading.md). The API below still serves skills and steps.
 
 - **Рост:** four skills for the user's position, each with a level and progress. Selecting one shows three steps to its next level and what that level unlocks.
 - Finished steps open again at the skill's next level and on the next workday **(default)**.

@@ -1,14 +1,19 @@
-import { ArrowUpRightIcon, Building2Icon } from "lucide-react";
+import { ArrowUpRightIcon } from "lucide-react";
 import Link from "next/link";
-import { buttonVariants } from "@/components/ui/button";
-import { cn } from "@/lib/utils";
 import type { City, Me, Team } from "../api";
-import { Links } from "../links";
 import { leaders } from "../panels/city-view";
 import { CityScene } from "../scene";
-import { MAIN_BUTTON } from "./parts";
+import { plural } from "../statuses";
+import { formatClock } from "./dates";
 
-/** A still picture of the real city. Its height is fixed because the 3D part loads late. */
+const GLASS =
+  "absolute flex h-12 items-center rounded-full bg-white/85 backdrop-blur-2xl backdrop-saturate-150";
+
+// The picture fades into the card's colour at the edges.
+const MIST =
+  "linear-gradient(to bottom, #dbe5f5 0, transparent 22%), linear-gradient(to right, #dbe5f5 0, transparent 14%), linear-gradient(to left, #dbe5f5 0, transparent 14%), linear-gradient(to top, #dbe5f5 0, transparent 14%)";
+
+/** A still picture of the real city; the whole card opens it. */
 export function CityPreview({
   city,
   me,
@@ -18,11 +23,11 @@ export function CityPreview({
   me?: Me;
   team?: Team;
 }) {
-  const answered = me?.quests.filter((quest) => quest.answer !== null).length;
+  const ready = me?.team_ready_links ?? 0;
   return (
     <section
       aria-label="MyCity"
-      className="relative isolate h-72 overflow-hidden rounded-3xl bg-[#d5e1f7]"
+      className="group relative isolate h-[290px] overflow-hidden rounded-[28px] bg-[#d3dff2] text-[#0b1220] max-sm:h-[340px]"
     >
       <div className="absolute inset-0 -z-10" aria-hidden inert>
         <CityScene
@@ -42,45 +47,75 @@ export function CityPreview({
           focus={null}
         />
       </div>
-      <div className="flex h-full flex-col justify-between gap-3 p-3 sm:p-4">
-        <div className="flex items-start justify-between gap-2">
-          <h2 className="flex h-11 items-center gap-2.5 rounded-full bg-card pr-4 pl-1.5 font-semibold tracking-tight shadow-sm">
-            <span className="grid size-8 place-items-center rounded-full bg-primary text-primary-foreground">
-              <Building2Icon className="size-4" aria-hidden />
+      <div
+        className="pointer-events-none absolute inset-0 opacity-80"
+        style={{ background: MIST }}
+      />
+      <h2
+        className={`${GLASS} top-4 left-4 gap-2 pr-5 pl-2.5 text-[17px] font-semibold tracking-[-0.04em]`}
+      >
+        <CityMark />
+        MyCity
+      </h2>
+      {me && team && (
+        <p
+          className={`${GLASS} bottom-4 left-4 gap-3 px-5 text-sm whitespace-nowrap`}
+        >
+          <span className="flex items-center gap-2 font-semibold tabular-nums">
+            <Coin />
+            {team.links}
+            <span className="sr-only">линков у команды</span>
+          </span>
+          {me.attendance.check_in
+            ? `На месте с ${formatClock(me.attendance.check_in)}`
+            : "Ждём вас сегодня"}
+          {ready > 0 && (
+            <span className="-mr-3 rounded-full bg-[#0b1220] px-3 py-1.5 font-medium text-white tabular-nums">
+              +{ready}
+              <span className="max-sm:hidden">
+                {plural(ready, "линк", "линка", "линков").replace(/^\d+/, "")}{" "}
+                команде
+              </span>
             </span>
-            MyCity
-          </h2>
-          <Link
-            href="/city"
-            className={cn(
-              buttonVariants({ variant: "brand" }),
-              MAIN_BUTTON,
-              "h-11 px-4 shadow-sm hover:bg-[color-mix(in_oklch,var(--brand),white_12%)] sm:px-5",
-            )}
-          >
-            Войти в город
-            <ArrowUpRightIcon data-icon="inline-end" aria-hidden />
-          </Link>
-        </div>
-        {me && (
-          <div className="flex flex-wrap items-center gap-2 text-sm">
-            <p className="flex h-11 items-center gap-3 rounded-full bg-card px-4 shadow-sm">
-              <Links amount={me.links} className="font-semibold" />
-              <span className="h-4 w-px bg-border" aria-hidden />
-              Задания дня {answered} из {me.quests.length}
-            </p>
-            {me.team_ready_links > 0 && team && (
-              <Link
-                href={`/city?team=${team.key}`}
-                className="flex h-11 items-center gap-2 rounded-full bg-primary px-4 font-medium text-primary-foreground shadow-sm outline-none animate-in fade-in-0 zoom-in-95 hover:bg-primary/85 focus-visible:ring-3 focus-visible:ring-ring motion-reduce:animate-none"
-              >
-                <span className="size-2 rounded-full bg-brand" aria-hidden />+
-                {me.team_ready_links} линков команде
-              </Link>
-            )}
-          </div>
-        )}
-      </div>
+          )}
+        </p>
+      )}
+      <Link
+        href="/city"
+        aria-label="Войти в MyCity"
+        className="absolute inset-0 rounded-[28px] outline-none focus-visible:ring-3 focus-visible:ring-brand focus-visible:ring-inset"
+      />
+      <span className="pointer-events-none absolute top-4 right-4 inline-flex h-12 items-center gap-2 rounded-full bg-brand pr-4 pl-5 text-sm font-medium text-white transition-colors group-hover:bg-[#0680e0]">
+        Войти в город
+        <ArrowUpRightIcon
+          className="size-5 transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5 motion-reduce:transition-none"
+          aria-hidden
+        />
+      </span>
     </section>
+  );
+}
+
+function CityMark() {
+  return (
+    <svg viewBox="0 0 28 28" className="size-7" aria-hidden="true">
+      <circle cx="14" cy="14" r="14" fill="#0b1220" />
+      <rect x="8.5" y="13" width="4.5" height="7.5" rx="1.6" fill="#fff" />
+      <rect x="15" y="7.5" width="4.5" height="13" rx="1.6" fill="#38a9ff" />
+    </svg>
+  );
+}
+
+/** A link, the city's coin. */
+export function Coin({ className = "size-6" }: { className?: string }) {
+  return (
+    <svg viewBox="0 0 24 24" className={className} aria-hidden="true">
+      <circle cx="12" cy="12" r="11" fill="#f5b83d" />
+      <circle cx="12" cy="12" r="8.6" fill="#ffd66b" />
+      <g fill="none" stroke="#1b7fe0" strokeWidth="2">
+        <circle cx="9.6" cy="12" r="3.1" />
+        <circle cx="14.4" cy="12" r="3.1" />
+      </g>
+    </svg>
   );
 }

@@ -8,6 +8,16 @@ import { CITY_COLORS } from "../panels/look";
 /** Added to the `brand` button. White on brand is faint, so the text is bold. */
 export const MAIN_BUTTON = "rounded-full text-[0.9375rem] font-bold text-white";
 
+/** The home page keeps MyLink's own plain look: black text and flat white cards. */
+export const SHELL =
+  "bg-[#f2f4f8] text-sm/5 text-[#0e0e0e] [--foreground:#0e0e0e] [--card-foreground:#0e0e0e] [--muted-foreground:#757575] [--border:#ebebeb]";
+
+/** A white card of the home page. */
+export const CARD = "min-w-0 rounded-2xl bg-white";
+
+/** The title of a card of the home page. */
+export const HEADING = "text-base/[22px] font-semibold";
+
 /** The light grey page behind white cards. The colours also reach the parts inside. */
 export function GreyPage({ children }: { children: React.ReactNode }) {
   return (
