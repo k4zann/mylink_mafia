@@ -1,7 +1,8 @@
-"""Load the starting positions, sample accounts, demo salary and sample clips. Safe to run again."""
+"""Load the starting positions, sample accounts, demo salary, MyCity and sample clips. Safe to run again."""
 
 from sqlalchemy import select
 
+from app.city.seed import seed_city
 from app.core.models import Position, Role, User
 from app.core.security import hash_password
 from app.db import SessionLocal
@@ -62,6 +63,7 @@ def seed() -> None:
         employee_id = db.scalar(select(User.id).where(User.email == "employee@example.com"))
         if employee_id is not None:
             seed_salary(db, employee_id)
+        seed_city(db)
 
 
 if __name__ == "__main__":

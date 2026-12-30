@@ -29,14 +29,20 @@ type Area = { href: string; label: string; current: boolean };
 
 /** Navigation between the areas of the app, for signed-in pages. */
 export function AppHeader({ user }: { user: User }) {
-  const inStudio = usePathname().startsWith("/studio");
-  const areas: Area[] = [{ href: "/", label: "Видео", current: !inStudio }];
+  const pathname = usePathname();
+  const inStudio = pathname.startsWith("/studio");
+  const atHome = pathname === "/home";
+  const areas: Area[] = [
+    { href: "/home", label: "Главная", current: atHome },
+    { href: "/city", label: "MyCity", current: false },
+    { href: "/", label: "Видео", current: !inStudio && !atHome },
+  ];
   if (canOpenStudio(user)) {
     areas.push({ href: "/studio", label: "Студия", current: inStudio });
   }
 
   return (
-    <AppBar wide={inStudio}>
+    <AppBar wide={inStudio || atHome}>
       {areas.length > 1 && (
         <nav className="flex max-md:hidden" aria-label="Разделы">
           {areas.map((area) => (

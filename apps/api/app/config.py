@@ -21,6 +21,8 @@ class Settings(BaseSettings):
     salary_demo_now: Annotated[AwareDatetime | None, BeforeValidator(lambda v: v or None)] = (
         datetime.fromisoformat("2026-12-22T14:20:00+05:00")
     )
+    # The presenter's controls in MyCity. Anyone signed in can use them, so turn off for real use.
+    city_demo: bool = True
 
 
 settings = Settings()

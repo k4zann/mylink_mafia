@@ -3,6 +3,7 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel
 
+from app.city.router import router as city_router
 from app.core import auth, positions, users
 from app.feed.router import router as feed_router
 from app.feed.studio import router as studio_router
@@ -43,4 +44,5 @@ api.include_router(feed_router)
 api.include_router(studio_router)
 api.include_router(uploads_router)
 api.include_router(salary_router)
+api.include_router(city_router)
 app.include_router(api)

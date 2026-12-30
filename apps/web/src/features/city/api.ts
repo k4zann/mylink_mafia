@@ -1,0 +1,149 @@
+import {
+  queryOptions,
+  useMutation,
+  useQuery,
+  useQueryClient,
+} from "@tanstack/react-query";
+import { toast } from "sonner";
+import { api } from "@/lib/api/client";
+import { errorMessage, unwrap } from "@/lib/api/errors";
+import type { components } from "@/lib/api/schema";
+
+type Schemas = components["schemas"];
+export type City = Schemas["CityOut"];
+export type Team = Schemas["TeamOut"];
+export type TeamDetails = Schemas["TeamDetailsOut"];
+export type Person = Schemas["PersonOut"];
+export type Me = Schemas["MeOut"];
+export type Task = Schemas["TaskOut"];
+export type Quest = Schemas["QuestOut"];
+export type QuestKey = Schemas["QuestKey"];
+export type Skill = Schemas["SkillOut"];
+export type Clothing = Schemas["ClothingOut"];
+export type Award = Schemas["AwardOut"];
+export type Notification = Schemas["NotificationOut"];
+export type Result = Schemas["ResultOut"];
+export type DemoAction = Schemas["DemoAction"];
+export type WorkStatus = Schemas["WorkStatus"];
+
+/** Colleagues change the city too, so it is loaded again while a page is open. */
+const REFRESH = 10_000;
+
+export const cityQuery = queryOptions({
+  queryKey: ["city", "all"],
+  queryFn: () => unwrap(api.GET("/api/city")),
+  refetchInterval: REFRESH,
+});
+
+/** Null when the user does not live in the city: they can only look around. */
+export const meQuery = queryOptions({
+  queryKey: ["city", "me"],
+  queryFn: () => unwrap(api.GET("/api/city/me")),
+  refetchInterval: REFRESH,
+});
+
+export const teamQuery = (teamId: number) =>
+  queryOptions({
+    queryKey: ["city", "team", teamId],
+    queryFn: () =>
+      unwrap(
+        api.GET("/api/city/teams/{team_id}", {
+          params: { path: { team_id: teamId } },
+        }),
+      ),
+    refetchInterval: REFRESH,
+  });
+
+export const notificationsQuery = queryOptions({
+  queryKey: ["city", "notifications"],
+  queryFn: () => unwrap(api.GET("/api/city/notifications")),
+});
+
+export const useCity = () => useQuery(cityQuery);
+export const useMe = () => useQuery(meQuery);
+
+/** Every action a user can take. Use them through `useCityAction`. */
+export const cityActions = {
+  checkIn: () => unwrap(api.POST("/api/city/check-in")),
+  checkOut: () => unwrap(api.POST("/api/city/check-out")),
+  completeTask: (taskId: number) =>
+    unwrap(
+      api.POST("/api/city/tasks/{task_id}/complete", {
+        params: { path: { task_id: taskId } },
+      }),
+    ),
+  collectGoal: (goal: Schemas["GoalOut"]["key"]) =>
+    unwrap(
+      api.POST("/api/city/goals/{goal}/collect", {
+        params: { path: { goal } },
+      }),
+    ),
+  vote: (item: string) => unwrap(api.PUT("/api/city/vote", { body: { item } })),
+  purchase: (item: string) =>
+    unwrap(
+      api.POST("/api/city/shop/{item}/buy", { params: { path: { item } } }),
+    ),
+  helpTeam: (teamId: number) =>
+    unwrap(
+      api.POST("/api/city/teams/{team_id}/help", {
+        params: { path: { team_id: teamId } },
+      }),
+    ),
+  answerQuest: ({ quest, option }: { quest: QuestKey; option: number }) =>
+    unwrap(
+      api.POST("/api/city/quests/{quest}/answer", {
+        params: { path: { quest } },
+        body: { option },
+      }),
+    ),
+  completeStep: (stepKey: string) =>
+    unwrap(
+      api.POST("/api/city/steps/{step_key}/complete", {
+        params: { path: { step_key: stepKey } },
+      }),
+    ),
+  collectAward: (awardId: number) =>
+    unwrap(
+      api.POST("/api/city/awards/{award_id}/collect", {
+        params: { path: { award_id: awardId } },
+      }),
+    ),
+  buyClothing: (item: string) =>
+    unwrap(
+      api.POST("/api/city/clothes/{item}/buy", { params: { path: { item } } }),
+    ),
+  wear: (item: string) =>
+    unwrap(api.PUT("/api/city/me/look", { body: { item } })),
+  shareStatus: (shares: boolean) =>
+    unwrap(
+      api.PUT("/api/city/me/sharing", { body: { shares_status: shares } }),
+    ),
+  readNotifications: () => unwrap(api.POST("/api/city/notifications/read")),
+  demo: ({ action, teamId }: { action: DemoAction; teamId?: number }) =>
+    unwrap(
+      api.POST("/api/city/demo/{action}", {
+        params: { path: { action } },
+        body: teamId === undefined ? null : { team_id: teamId },
+      }),
+    ),
+};
+
+/**
+ * Runs an action, loads the city again and shows the server's message.
+ * `quiet` is for actions whose result is already visible where the user looks.
+ */
+export function useCityAction<Input>(
+  action: (input: Input) => Promise<Result>,
+  { quiet = false }: { quiet?: boolean } = {},
+) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: action,
+    onSuccess: ({ message, detail }) => {
+      if (!quiet) toast.success(message, { description: detail });
+    },
+    onError: (error) => toast.error(errorMessage(error)),
+    // Also after an error: it often means that the page was out of date.
+    onSettled: () => queryClient.invalidateQueries({ queryKey: ["city"] }),
+  });
+}

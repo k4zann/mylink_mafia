@@ -41,7 +41,10 @@ def db() -> Iterator[Session]:
         yield session
     with engine.begin() as connection:
         connection.execute(
-            text("TRUNCATE positions, users, videos, production_jobs RESTART IDENTITY CASCADE")
+            text(
+                "TRUNCATE positions, users, videos, production_jobs, city_state"
+                " RESTART IDENTITY CASCADE"
+            )
         )
 
 

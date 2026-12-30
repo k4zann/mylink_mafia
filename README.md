@@ -21,6 +21,7 @@ mise run dev
 - Web: http://localhost:3000
 - API docs: http://localhost:8000/api/docs
 - Sample accounts: `apps/api/app/seed.py`
+- MyCity: http://localhost:3000/home, signed in as `aliya@example.com` (password in `apps/api/app/city/seed.py`)
 
 Already set up? After pulling changes, run `mise run migrate` and `mise run seed`. Seeding adds the finished AI videos from `apps/api/app/feed/ready` to your feed.
 
@@ -54,6 +55,12 @@ Already set up? After pulling changes, run `mise run migrate` and `mise run seed
 ## Adding videos
 
 Admins and experts upload ready-made videos in the studio at `/studio`. They are published at once. Phone formats are converted automatically.
+
+## Showing MyCity
+
+The spec has an 11-step demo scenario: [docs/specs/my-city.md](docs/specs/my-city.md#3-demo-scenario). Before each showing, open `/city`, then «Управление показом» → «Начать сначала». It returns all city data to the first day; accounts and videos are not touched.
+
+The demo clock then starts at 08:50 on 30 December 2026. Set `MYLINK_CITY_DEMO=false` to turn these controls off.
 
 ## Making an AI video
 

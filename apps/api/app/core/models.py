@@ -21,6 +21,17 @@ class Position(Base):
     has_physical_risk: Mapped[bool]
 
 
+class Team(Base):
+    __tablename__ = "teams"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    key: Mapped[str] = mapped_column(String(30), unique=True)
+    name: Mapped[str] = mapped_column(String(100), unique=True)
+    description: Mapped[str] = mapped_column(String(200))
+    # Teams and users refer to each other, so this key is added after both tables exist.
+    lead_id: Mapped[int | None] = mapped_column(ForeignKey("users.id", use_alter=True))
+
+
 class User(Base):
     __tablename__ = "users"
 
@@ -32,6 +43,7 @@ class User(Base):
         Enum(Role, name="role", native_enum=False, create_constraint=True, length=20)
     )
     position_id: Mapped[int] = mapped_column(ForeignKey("positions.id"))
+    team_id: Mapped[int | None] = mapped_column(ForeignKey("teams.id"), index=True)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
 
     position: Mapped[Position] = relationship(lazy="joined", innerjoin=True)
