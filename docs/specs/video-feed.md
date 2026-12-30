@@ -38,7 +38,15 @@ Each user has one position. The starting positions are electrician, car sales co
 - An admin resets forgotten passwords.
 - New users are employees. An admin can make someone an expert or admin.
 
-**Done when:** a new person can create an account, choose a position and reach the feed; a wrong email or password shows a clear error.
+**Mobile app:**
+
+- The sign-in screen follows the look of the MyLink Team app, with email only. It links to registration, which asks for the same details as the website.
+- "Forgot password" explains that an admin resets it.
+- The user stays signed in after closing the app, until the session ends or they sign out. On a phone the session token is kept in the system's secure storage; in a browser the HTTP-only cookie is used.
+- When the session ends, the app returns to the sign-in screen.
+- The profile tab shows the name, position and a sign-out button. Signing out removes the previous user's data from the app.
+
+**Done when:** a new person can create an account, choose a position and reach the feed, on the website and in the mobile app; a wrong email or password shows a clear error.
 
 ### 4.2 Feed
 
@@ -48,6 +56,8 @@ Each user has one position. The starting positions are electrician, car sales co
 - Each video shows its title, author or "AI-made" label, topic, and the reaction, comment and send buttons.
 - The layout is designed for a phone-sized browser and also works on desktop.
 - Every video has its own link, which opens that video after sign-in.
+- The mobile app has the same feed in its own tab, "Видео": both sections, search, subtitles, sound, watched marks and the Fun end screen. It has no copy-link button.
+- In the mobile app, the video stops when the user opens another tab or leaves the app.
 
 **Done when:** a user can move through 20 videos without two playing at once, a blank screen or lost subtitle settings.
 
