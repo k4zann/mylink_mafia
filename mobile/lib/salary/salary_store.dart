@@ -14,29 +14,13 @@ class Withdrawal {
   final DateTime at;
 }
 
-/// Screen state. The backend service replaces the demo data and the mutations.
+/// Screen state. The backend service replaces the mutations.
 class SalaryStore extends ChangeNotifier {
   SalaryStore({
     required this.month,
     required this.clock,
     List<Withdrawal> withdrawals = const [],
   }) : withdrawals = [...withdrawals];
-
-  /// Starts mid-shift on a fixed date, so the counter always runs during a demo.
-  factory SalaryStore.demo() {
-    final sinceLaunch = Stopwatch()..start();
-    return SalaryStore(
-      month: _demoMonth,
-      clock: () => DateTime(2026, 12, 22, 14, 20).add(sinceLaunch.elapsed),
-      withdrawals: [
-        Withdrawal(
-          amount: 40000 * 100,
-          toMyLinkCard: true,
-          at: DateTime(2026, 12, 11, 18, 5),
-        ),
-      ],
-    );
-  }
 
   final SalaryMonth month;
   final DateTime Function() clock;
@@ -72,25 +56,3 @@ class SalaryStore extends ChangeNotifier {
     notifyListeners();
   }
 }
-
-/// December 2026, Mon–Fri 9:00–18:00 with a lunch hour, 16 December is a holiday.
-final _demoMonth = SalaryMonth(
-  salary: 450000 * 100,
-  advancePercent: 50,
-  days: [
-    for (var day = 1; day <= 31; day++)
-      if (DateTime(2026, 12, day).weekday <= DateTime.friday && day != 16)
-        WorkDay(
-          start: DateTime(2026, 12, day, 9),
-          end: DateTime(2026, 12, day, 18),
-          breakStart: DateTime(2026, 12, day, 13),
-          breakEnd: DateTime(2026, 12, day, 14),
-          checkIn: switch (day) {
-            8 => DateTime(2026, 12, day, 9, 25),
-            <= 22 => DateTime(2026, 12, day, 8, 57),
-            _ => null,
-          },
-          checkOut: day < 22 ? DateTime(2026, 12, day, 18, 4) : null,
-        ),
-  ],
-);

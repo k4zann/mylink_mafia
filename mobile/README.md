@@ -24,8 +24,21 @@ flutter analyze && flutter test
 
 ## What works
 
-- **Home:** the salary card is live. It opens the salary screen, and its button opens the withdrawal sheet. All other cards and the tab bar are hardcoded.
-- **Salary:** progress, withdrawal, card, month goals, shift marks, history.
+- **Home:** the salary card shows progress but no amount. The blurred digits are fixed, so the real sum never reaches this screen. All other cards and the tab bar are hardcoded.
+- **Unlock:** tapping the card asks for Face ID or a fingerprint, with the device passcode as the fallback. In a browser the scan is simulated and always succeeds.
+- **Salary:** progress, withdrawal, card, month goals, shift marks, history. Leaving the app closes this screen, so it has to be unlocked again.
+
+In the iOS Simulator, turn on **Features → Face ID → Enrolled**, then use **Matching Face** when asked.
+
+## Where things are
+
+| Path | What |
+| --- | --- |
+| `lib/data/demo_data.dart` | Every made-up value |
+| `lib/theme.dart` | Colours and text styles |
+| `lib/home/` | Tab bar, home and its cards |
+| `lib/salary/` | Salary screen, unlock, withdrawal, calculation |
+| `lib/widgets/app_card.dart` | The card used on both screens |
 
 The demo clock starts at 14:20 on 22 December 2026 and then runs in real time, so the counter always moves.
 
@@ -38,7 +51,7 @@ The demo clock starts at 14:20 on 22 December 2026 and then runs in real time, s
 
 ## Draft contract for the backend service
 
-The service replaces the demo data in `lib/salary_store.dart`. Amounts are integers in tiyn. The server must recompute `available` on every withdrawal and never trust the client's figure.
+The service replaces `lib/data/demo_data.dart` and the changes made in `lib/salary/salary_store.dart`. Amounts are integers in tiyn. The server must recompute `available` on every withdrawal and never trust the client's figure.
 
 | Request | Purpose |
 | --- | --- |

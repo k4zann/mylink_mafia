@@ -1,11 +1,11 @@
 import 'package:flutter/widgets.dart';
 import 'package:shadcn_ui/shadcn_ui.dart';
 
-import 'theme.dart';
+import '../theme.dart';
 
 /// Every block on both screens. Without [onTap] it is a static mock.
-class HomeCard extends StatelessWidget {
-  const HomeCard({
+class AppCard extends StatelessWidget {
+  const AppCard({
     required this.icon,
     required this.title,
     required this.child,

@@ -1,5 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:mylink_salary/salary.dart';
+import 'package:mylink_salary/salary/salary.dart';
 
 WorkDay day(int d, {DateTime? checkIn, DateTime? checkOut}) => WorkDay(
   start: DateTime(2026, 12, d, 9),

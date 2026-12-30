@@ -4,20 +4,27 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:shadcn_ui/shadcn_ui.dart';
 
-import 'home_page.dart';
-import 'salary_store.dart';
+import 'data/demo_data.dart';
+import 'home/main_page.dart';
+import 'salary/salary_store.dart';
+import 'salary/unlock.dart';
 import 'theme.dart';
 
 void main() {
-  final store = SalaryStore.demo();
+  final store = demoSalaryStore();
   Timer.periodic(const Duration(seconds: 1), (_) => store.tick());
   runApp(SalaryApp(store: store));
 }
 
 class SalaryApp extends StatelessWidget {
-  const SalaryApp({required this.store, super.key});
+  const SalaryApp({
+    required this.store,
+    this.unlock = unlockWithBiometrics,
+    super.key,
+  });
 
   final SalaryStore store;
+  final Unlock unlock;
 
   @override
   Widget build(BuildContext context) => ShadApp(
@@ -27,6 +34,6 @@ class SalaryApp extends StatelessWidget {
     locale: const Locale('ru'),
     supportedLocales: const [Locale('ru')],
     localizationsDelegates: GlobalMaterialLocalizations.delegates,
-    home: HomePage(store: store),
+    home: MainPage(store: store, unlock: unlock),
   );
 }

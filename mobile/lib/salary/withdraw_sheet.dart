@@ -1,9 +1,10 @@
 import 'package:flutter/widgets.dart';
 import 'package:shadcn_ui/shadcn_ui.dart';
 
+import '../data/demo_data.dart';
+import '../theme.dart';
 import 'salary.dart';
 import 'salary_store.dart';
-import 'theme.dart';
 
 /// Asks for an amount and a destination, then withdraws.
 Future<void> withdraw(BuildContext context, SalaryStore store) async {
@@ -19,7 +20,9 @@ Future<void> withdraw(BuildContext context, SalaryStore store) async {
     ShadToast(
       title: Text('${money(choice.amount)} выведено'),
       description: Text(
-        choice.toMyLinkCard ? 'На карту MyLink' : 'На карту банка •• 4821',
+        choice.toMyLinkCard
+            ? 'На карту MyLink'
+            : 'На карту банка $demoBankCard',
       ),
     ),
   );
@@ -107,7 +110,7 @@ class _WithdrawSheetState extends State<_WithdrawSheet> {
                 ),
                 ShadRadio(
                   value: false,
-                  label: Text('Карта банка •• 4821'),
+                  label: Text('Карта банка $demoBankCard'),
                   sublabel: Text('Обычный перевод'),
                 ),
               ],
