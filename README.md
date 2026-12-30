@@ -30,7 +30,7 @@ mise run dev
 | `backend` | Standalone salary demo API with its own Docker Compose; see its [README](backend/README.md) |
 | `apps/web` | Next.js website and studio. Slice code is in `src/features` |
 | `apps/mobile` | Flutter app: a salary progress prototype that uses `backend`. Run it with Flutter; see its [README](apps/mobile/README.md) |
-| `docs/specs` | One spec per slice |
+| `docs/specs` | One spec per slice, and one for `backend` |
 | `infra` | Docker Compose with PostgreSQL |
 
 ## Commands
@@ -43,6 +43,7 @@ mise run dev
 | `mise run generate` | Updates the website's API types after a backend change |
 | `mise run migrate` | Applies database migrations |
 | `mise run worker` | Runs background jobs |
+| `mise run salary` | Runs the salary demo API that the mobile app uses; `mise run salary:down` stops it |
 | `mise run down` | Stops PostgreSQL and keeps its data |
 
 `mise tasks` lists the rest.

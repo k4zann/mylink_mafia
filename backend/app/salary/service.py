@@ -1,7 +1,7 @@
 from collections.abc import Callable
 from datetime import datetime
 
-from sqlalchemy import select
+from sqlalchemy import select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.errors import ProblemError
@@ -43,12 +43,13 @@ async def get_current(db: AsyncSession, employee: Employee, now: datetime) -> Sa
         streak=calculation.streak(shifts, now),
         days=[DayOut.model_validate(shift) for shift in shifts],
         withdrawals=[WithdrawalOut.model_validate(w) for w in this_month],
-        card=card
-        and CardOut(
+        card=CardOut(
             last4=card.last4,
             balance=sum(w.amount for w in history if w.destination == Destination.mylink_card),
             in_wallet=card.in_wallet,
-        ),
+        )
+        if card
+        else None,
     )
 
 
@@ -70,19 +71,19 @@ async def withdraw(
     if first:
         if (first.amount, first.destination) != (body.amount, body.destination):
             raise ProblemError(
-                409, "idempotency_key_reused", "This key was already used with a different body"
+                409, "idempotency_key_reused", "Этот ключ уже использован с другими данными"
             )
         return first
 
     now = clock()
     current = await get_current(db, employee, now)
     if body.destination == Destination.mylink_card and current.card is None:
-        raise ProblemError(404, "card_not_found", "The employee has no MyLink card")
+        raise ProblemError(404, "card_not_found", "У сотрудника нет карты MyLink")
     if body.amount > current.available:
         raise ProblemError(
             409,
             "insufficient_available",
-            "The amount is more than what is available",
+            "Сумма больше доступной",
             available=current.available,
         )
 
@@ -99,9 +100,10 @@ async def withdraw(
     return withdrawal
 
 
-async def add_card_to_wallet(db: AsyncSession, employee: Employee) -> None:
-    card = await db.get(Card, employee.id)
+async def add_card_to_wallet(db: AsyncSession, employee: Employee, now: datetime) -> CardOut:
+    card = (await get_current(db, employee, now)).card
     if card is None:
-        raise ProblemError(404, "card_not_found", "The employee has no MyLink card")
-    card.in_wallet = True
+        raise ProblemError(404, "card_not_found", "У сотрудника нет карты MyLink")
+    await db.execute(update(Card).where(Card.employee_id == employee.id).values(in_wallet=True))
     await db.commit()
+    return card.model_copy(update={"in_wallet": True})

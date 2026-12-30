@@ -58,7 +58,7 @@ curl http://localhost:8001/health
 
 ## Errors
 
-Errors are `application/problem+json`. Rely on `code`, not on the text.
+Errors are `application/problem+json`. Rely on `code`, not on `detail`, which is Russian text for people.
 
 | Status | `code` | When |
 | --- | --- | --- |
@@ -83,7 +83,7 @@ The demo data covers only December 2026, with marks up to 22 December, so change
 
 ## Tests
 
-Needs Docker and [uv](https://docs.astral.sh/uv/). The tests use their own database, `salary_test`.
+`mise run check` from the repository root covers this service too. To run its checks alone, you need Docker and [uv](https://docs.astral.sh/uv/). The tests use their own database, `salary_test`.
 
 ```bash
 docker compose up -d --wait db
@@ -94,7 +94,7 @@ uv run pytest
 ```
 
 ```bash
-uv run ruff check && uv run ruff format --check
+uv run ruff check && uv run ruff format --check && uv run ty check
 ```
 
 ## Where things are

@@ -25,10 +25,12 @@ async def get_employee(
     try:
         employee_id = UUID(header or "")
     except ValueError:
-        raise ProblemError(401, "unauthenticated", "Missing or invalid employee header") from None
+        raise ProblemError(
+            401, "unauthenticated", "Нет заголовка сотрудника или он неверный"
+        ) from None
     employee = await db.get(Employee, employee_id)
     if employee is None:
-        raise ProblemError(404, "employee_not_found", "Unknown employee")
+        raise ProblemError(404, "employee_not_found", "Сотрудник не найден")
     return employee
 
 
@@ -62,5 +64,4 @@ async def withdraw(
 @router.post("/card/wallet")
 async def add_card_to_wallet(db: Db, employee: CurrentEmployee, clock: Clock) -> CardOut:
     """Simulation: only sets `in_wallet`. No card is issued and no wallet provider is called."""
-    await service.add_card_to_wallet(db, employee)
-    return (await service.get_current(db, employee, clock())).card
+    return await service.add_card_to_wallet(db, employee, clock())

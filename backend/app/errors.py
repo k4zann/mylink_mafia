@@ -54,13 +54,16 @@ def add_error_handlers(app: FastAPI) -> None:
     @app.exception_handler(RequestValidationError)
     async def invalid(request: Request, exc: RequestValidationError) -> JSONResponse:
         errors = [{"field": e["loc"][-1], "message": e["msg"]} for e in exc.errors()]
-        return _response(422, "validation_error", "The request is not valid", errors=errors)
+        return _response(422, "validation_error", "Проверьте данные запроса", errors=errors)
 
     @app.exception_handler(HTTPException)
     async def http(request: Request, exc: HTTPException) -> JSONResponse:
         code = HTTPStatus(exc.status_code).name.lower()
-        return _response(exc.status_code, code, exc.detail, exc.headers)
+        detail = {404: "Страница не найдена", 405: "Метод не поддерживается"}.get(
+            exc.status_code, "Запрос не выполнен"
+        )
+        return _response(exc.status_code, code, detail, exc.headers)
 
     @app.exception_handler(Exception)
     async def unexpected(request: Request, exc: Exception) -> JSONResponse:
-        return _response(500, "internal_error", "Something went wrong")
+        return _response(500, "internal_error", "Что-то пошло не так")
