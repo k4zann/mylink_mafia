@@ -73,8 +73,9 @@ def seed() -> None:
                         video_file=video_file(sample),
                         cover_file=cover_file(sample),
                         duration_seconds=len(sample.scenes) * SCENE_SECONDS,
-                        # One Fun set shares a moment, so it can't be split by midnight.
-                        published_at=now
+                        # One Fun set shares a moment, so it can't be split by midnight. It is
+                        # yesterday's, which leaves room for the four videos allowed today.
+                        published_at=now - timedelta(days=1)
                         if section == Section.fun
                         else now - timedelta(hours=i * 7 % 20),
                         subtitles=subtitles(sample),

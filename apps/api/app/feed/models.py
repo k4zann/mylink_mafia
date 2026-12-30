@@ -69,11 +69,21 @@ class SubtitleTrack(Base):
 
 
 class JobStatus(StrEnum):
+    queued = "queued"
     producing = "producing"
     # Finished, but a person must approve it: an admin for Fun, an expert for a safety lesson.
     review = "review"
     published = "published"
+    rejected = "rejected"
     failed = "failed"
+
+
+class JobStep(StrEnum):
+    script = "script"
+    translation = "translation"
+    voice = "voice"
+    pictures = "pictures"
+    assembly = "assembly"
 
 
 class ProductionJob(Base):
@@ -90,7 +100,7 @@ class ProductionJob(Base):
     request: Mapped[str]  # the topic or source text
     status: Mapped[JobStatus] = mapped_column(
         Enum(JobStatus, name="status", native_enum=False, create_constraint=True, length=20),
-        default=JobStatus.producing,
+        default=JobStatus.queued,
     )
     step: Mapped[str | None] = mapped_column(String(20))
     error: Mapped[str | None]

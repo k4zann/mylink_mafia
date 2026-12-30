@@ -20,6 +20,8 @@ def draw(prompts: dict[Path, str]) -> None:
             ["uv", "run", "--no-project", "--script", str(SCRIPT)],
             "Не удалось нарисовать картинки",
             stdin=json.dumps(jobs),
+            # Without this, files beside the script, such as queue.py, hide Python's own modules.
+            env={"PYTHONSAFEPATH": "1"},
             timeout=3600,
         )
     # The tool renames its output when the file already exists, so check the exact names.

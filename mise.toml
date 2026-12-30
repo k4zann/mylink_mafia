@@ -35,9 +35,9 @@ dir = "apps/video"
 run = "pnpm install"
 
 [tasks.dev]
-description = "Run PostgreSQL, the API (:8000) and the website (:3000)"
+description = "Run PostgreSQL, the API (:8000), the website (:3000) and the worker"
 depends = ["up"]
-run = [{ tasks = ["dev:api", "dev:web"] }]
+run = [{ tasks = ["dev:api", "dev:web", "worker"] }]
 
 [tasks."dev:api"]
 description = "Run only the API"
@@ -50,9 +50,9 @@ dir = "apps/web"
 run = "pnpm dev"
 
 [tasks.worker]
-description = "Run background jobs"
+description = "Run only the worker, which makes the videos ordered in the studio"
 dir = "apps/api"
-run = "uv run procrastinate --app=app.worker.app worker"
+run = "uv run python -m app.worker"
 
 [tasks.produce]
 description = "Make an AI video, for example: mise run produce -- learning 'Как просить о помощи'"

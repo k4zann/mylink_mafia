@@ -1,23 +1,30 @@
+"""The background worker: `mise run worker`."""
+
 import logging
+import os
+import signal
+import subprocess
 
-from procrastinate import App, PsycopgConnector
-from sqlalchemy import make_url
-
-from app.config import settings
-
-logger = logging.getLogger(__name__)
-
-# Procrastinate takes a plain libpq URL, without SQLAlchemy's "+psycopg".
-conninfo = (
-    make_url(settings.database_url)
-    .set(drivername="postgresql")
-    .render_as_string(hide_password=False)
-)
-app = App(connector=PsycopgConnector(conninfo=conninfo))
+from app.feed.production.queue import app, recover
 
 
-@app.task(name="ping")
-def ping() -> str:
-    """Check that the worker runs: `uv run procrastinate --app=app.worker.app defer ping`."""
-    logger.info("pong")
-    return "pong"
+def stop(*_: object) -> None:
+    """Stops at once: Procrastinate would first wait minutes for the current video.
+
+    The next start marks that video as failed.
+    """
+    # Stop the tool that is running now, such as the picture model, which holds the memory.
+    subprocess.run(["/usr/bin/pkill", "-TERM", "-P", str(os.getpid())])  # noqa: S603
+    os._exit(0)
+
+
+def main() -> None:
+    logging.basicConfig(level=logging.INFO, format="%(asctime)s %(message)s", datefmt="%H:%M:%S")
+    signal.signal(signal.SIGINT, stop)
+    signal.signal(signal.SIGTERM, stop)
+    recover()
+    app.run_worker(concurrency=1, install_signal_handlers=False)
+
+
+if __name__ == "__main__":
+    main()

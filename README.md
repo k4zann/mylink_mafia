@@ -39,25 +39,31 @@ Already set up? After pulling changes, run `mise run migrate` and `mise run seed
 
 | Command | What it does |
 |---|---|
-| `mise run dev` | Runs PostgreSQL, the API and the website |
+| `mise run dev` | Runs PostgreSQL, the API, the website and the worker |
 | `mise run check` | Runs every check: lint, types and unit tests |
 | `mise run fix` | Formats the code and fixes simple lint problems |
 | `mise run generate` | Updates the website's API types after a backend change |
 | `mise run migrate` | Applies database migrations |
 | `mise run seed` | Loads sample accounts and clips |
 | `mise run produce -- learning "Тема"` | Makes an AI video; see below |
-| `mise run worker` | Runs background jobs |
+| `mise run worker` | Runs only the worker, which makes the videos ordered in the studio |
 | `mise run down` | Stops PostgreSQL and keeps its data |
 
 `mise tasks` lists the rest.
 
 ## Making an AI video
 
+Admins order videos in the studio, and the worker makes them one at a time, in about 4 minutes each. `mise run dev` starts the worker too. Unlike the API, the worker does not reload by itself: restart it after changing the code.
+
+If the worker or the command below stops in the middle of a video, that video is marked as failed when the worker starts again or begins its next video. Press «Повторить» to continue it.
+
+You can also make a video from the command line. If the worker is busy, the command waits for its turn:
+
 ```bash
 mise run produce -- learning "Как просить о помощи"
 ```
 
-Add `--position "Электрик"` to make it for one position. If a step fails, `mise run produce -- --retry <job>` continues from it. Fun videos and safety lessons stay hidden until someone approves them; the approval screen is not built yet.
+Add `--position "Электрик"` to make it for one position. If a step fails, `mise run produce -- --retry <job>` continues from it. Fun videos and safety lessons stay hidden until someone approves them in the studio.
 
 You need an Apple Silicon Mac with 24 GB of memory, Google Chrome, and the `claude` command signed in to your own subscription. The first run downloads about 5 GB: the picture model and its libraries, and the voice.
 

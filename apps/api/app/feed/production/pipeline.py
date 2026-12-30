@@ -10,16 +10,17 @@ import argparse
 import logging
 import shutil
 import sys
-from collections.abc import Callable
+from collections.abc import Callable, Generator
+from contextlib import contextmanager
 from datetime import UTC, datetime
 from pathlib import Path
 
-from sqlalchemy import select
+from sqlalchemy import func, select, update
 from sqlalchemy.orm import Session
 
 from app.config import settings
 from app.core.models import Position
-from app.db import SessionLocal
+from app.db import SessionLocal, engine
 from app.feed.models import JobStatus, Language, ProductionJob, Section, SubtitleTrack, Video
 from app.feed.production import script as writer
 from app.feed.production import tools
@@ -32,6 +33,29 @@ from app.feed.production.voice import speak
 logger = logging.getLogger(__name__)
 
 PAUSE = 0.5  # seconds of silence after each line
+INTERRUPTED = "Создание видео прервалось. Нажмите «Повторить»."
+PRODUCER_LOCK = 5_201  # any number that no other PostgreSQL advisory lock uses
+
+
+@contextmanager
+def only_producer() -> Generator[None]:
+    """Waits for a turn to make a video: the picture model needs most of the Mac's memory.
+
+    PostgreSQL gives the turn back even if this process crashes. So once we have it, a job that
+    is still `producing` was interrupted, and is marked as failed for an admin to retry.
+    """
+    with engine.begin() as connection:
+        if not connection.scalar(select(func.pg_try_advisory_xact_lock(PRODUCER_LOCK))):
+            logger.info("Waiting: another video is being made")
+            connection.execute(select(func.pg_advisory_xact_lock(PRODUCER_LOCK)))
+        with SessionLocal() as db:
+            db.execute(
+                update(ProductionJob)
+                .where(ProductionJob.status == JobStatus.producing)
+                .values(status=JobStatus.failed, error=INTERRUPTED)
+            )
+            db.commit()
+        yield
 
 
 def folder_of(job: ProductionJob) -> Path:
@@ -178,7 +202,7 @@ def main() -> None:
     options = parser.parse_args()
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(message)s", datefmt="%H:%M:%S")
 
-    with SessionLocal() as db:
+    with only_producer(), SessionLocal() as db:
         if options.retry:
             job = db.get(ProductionJob, options.retry)
             if job is None or job.status != JobStatus.failed:
