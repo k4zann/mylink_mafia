@@ -52,7 +52,7 @@ class _Shift extends StatelessWidget {
       ),
       WorkDay(checkIn: null) => ('×', AppColors.surface, AppColors.danger),
       WorkDay(isLate: true) => ('!', AppColors.surface, AppColors.danger),
-      _ => ('✓', AppColors.brand50, AppColors.brand700),
+      _ => ('✓', AppColors.primaryLight, AppColors.primary),
     };
     return Container(
       width: 40,
@@ -62,7 +62,7 @@ class _Shift extends StatelessWidget {
         color: background,
         borderRadius: BorderRadius.circular(8),
         border: Border.all(
-          color: day.isOn(now) ? AppColors.brand500 : AppColors.border,
+          color: day.isOn(now) ? AppColors.primary : AppColors.border,
           width: day.isOn(now) ? 2 : 1,
         ),
       ),

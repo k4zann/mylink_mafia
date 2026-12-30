@@ -26,7 +26,7 @@ class MilestonesCard extends StatelessWidget {
                     CircleAvatar(
                       radius: 24,
                       backgroundColor: progress * 100 >= goal
-                          ? AppColors.brand500
+                          ? AppColors.primary
                           : AppColors.surfaceMuted,
                       child: Icon(
                         progress * 100 >= goal

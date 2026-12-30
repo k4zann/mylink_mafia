@@ -21,11 +21,3 @@ dev_dependencies:
 
 flutter:
   uses-material-design: true
-  fonts:
-    - family: Manrope
-      fonts:
-        - asset: assets/fonts/Manrope_400Regular.ttf
-        - asset: assets/fonts/Manrope_600SemiBold.ttf
-          weight: 600
-        - asset: assets/fonts/Manrope_700Bold.ttf
-          weight: 700

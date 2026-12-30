@@ -6,21 +6,17 @@ import '../salary/salary_store.dart';
 // Every made-up value in the app is in this file.
 
 const demoName = 'Алия Сериккызы';
-const demoInitials = 'АС';
-const demoDate = 'Вторник, 22 декабря';
+const demoCompany = 'My Link';
+const demoDate = '22 декабря, вторник';
 const demoCheckIn = '08:57';
-const demoSchedule = '09:00–18:00';
-const demoTaskCount = '2';
-const demoTasks = 'Подписать документ и пройти курс по безопасности';
-const demoNews = 'График работы в новогодние праздники';
+const demoSchedule = 'График с 09:00 до 18:00';
 const demoBankCard = '•• 4821';
 const demoMyLinkCard = '•• 2027';
 
-const demoServices = [
-  (LucideIcons.calendarClock, 'Смены'),
-  (LucideIcons.plane, 'Отпуск'),
-  (LucideIcons.graduationCap, 'Обучение'),
-  (LucideIcons.banknote, 'Аванс'),
+const demoNews = [
+  (LucideIcons.gift, 'График работы в праздники', 'Объявления', '21 дек'),
+  (LucideIcons.partyPopper, 'Новогодний корпоратив', 'Мероприятия', '18 дек'),
+  (LucideIcons.briefcase, 'Открыты новые вакансии', 'Вакансии', '15 дек'),
 ];
 
 /// Starts mid-shift on a fixed date, so the counter always runs during a demo.

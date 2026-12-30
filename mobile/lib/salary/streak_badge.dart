@@ -12,11 +12,13 @@ class StreakBadge extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Semantics(
     label: 'Смен подряд без опозданий',
-    child: ShadBadge.secondary(
+    child: ShadBadge(
+      backgroundColor: AppColors.orangeLight,
+      foregroundColor: AppColors.orange,
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          const Icon(LucideIcons.flame, size: 14, color: AppColors.brand700),
+          const Icon(LucideIcons.flame, size: 14, color: AppColors.orange),
           const SizedBox(width: 4),
           Text('${store.month.streak(store.now)}'),
         ],

@@ -85,7 +85,7 @@ class _ScanDialogState extends State<_ScanDialog>
             child: const Icon(
               LucideIcons.scanFace,
               size: 72,
-              color: AppColors.brand500,
+              color: AppColors.primary,
             ),
           ),
         ),

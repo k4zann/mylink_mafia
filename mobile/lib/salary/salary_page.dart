@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:shadcn_ui/shadcn_ui.dart';
 
 import '../theme.dart';
+import '../widgets/top_bar.dart';
 import 'history_card.dart';
 import 'milestones_card.dart';
 import 'mylink_card.dart';
@@ -41,31 +42,42 @@ class _SalaryPageState extends State<SalaryPage> {
   Widget build(BuildContext context) {
     final store = widget.store;
     return Scaffold(
-      backgroundColor: AppColors.surfaceMuted,
-      appBar: AppBar(
-        backgroundColor: AppColors.surfaceMuted,
-        foregroundColor: AppColors.textPrimary,
-        surfaceTintColor: Colors.transparent,
-        title: Text('Зарплата', style: ShadTheme.of(context).textTheme.large),
-      ),
-      body: SafeArea(
-        child: ListenableBuilder(
-          listenable: store,
-          builder: (context, _) => ListView(
-            padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
-            children: [
-              ProgressCard(store: store),
-              const SizedBox(height: 12),
-              MyLinkCard(store: store),
-              const SizedBox(height: 12),
-              MilestonesCard(progress: store.progress),
-              const SizedBox(height: 12),
-              ShiftsCard(store: store),
-              const SizedBox(height: 12),
-              HistoryCard(withdrawals: store.withdrawals),
-            ],
+      backgroundColor: AppColors.background,
+      body: Column(
+        children: [
+          TopBar(
+            child: NavigationToolbar(
+              leading: IconButton(
+                tooltip: 'Назад',
+                icon: const Icon(LucideIcons.chevronLeft),
+                onPressed: () => Navigator.of(context).pop(),
+              ),
+              middle: Text(
+                'Зарплата',
+                style: ShadTheme.of(context).textTheme.large,
+              ),
+            ),
           ),
-        ),
+          Expanded(
+            child: ListenableBuilder(
+              listenable: store,
+              builder: (context, _) => ListView(
+                padding: const EdgeInsets.all(16),
+                children: [
+                  ProgressCard(store: store),
+                  const SizedBox(height: 12),
+                  MyLinkCard(store: store),
+                  const SizedBox(height: 12),
+                  MilestonesCard(progress: store.progress),
+                  const SizedBox(height: 12),
+                  ShiftsCard(store: store),
+                  const SizedBox(height: 12),
+                  HistoryCard(withdrawals: store.withdrawals),
+                ],
+              ),
+            ),
+          ),
+        ],
       ),
     );
   }

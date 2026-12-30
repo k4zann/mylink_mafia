@@ -15,10 +15,8 @@ class MainPage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-    backgroundColor: AppColors.surfaceMuted,
+    backgroundColor: AppColors.background,
     bottomNavigationBar: const MainTabBar(),
-    body: SafeArea(
-      child: HomePage(store: store, unlock: unlock),
-    ),
+    body: HomePage(store: store, unlock: unlock),
   );
 }

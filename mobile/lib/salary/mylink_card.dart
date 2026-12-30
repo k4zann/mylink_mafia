@@ -31,7 +31,7 @@ class MyLinkCard extends StatelessWidget {
               gradient: const LinearGradient(
                 begin: Alignment.topLeft,
                 end: Alignment.bottomRight,
-                colors: [AppColors.brand500, AppColors.brand700],
+                colors: [AppColors.primary, AppColors.purple],
               ),
               borderRadius: BorderRadius.circular(16),
             ),
@@ -60,7 +60,7 @@ class MyLinkCard extends StatelessWidget {
           ),
           const SizedBox(height: 12),
           ShadButton.outline(
-            height: 48,
+            height: 44,
             enabled: !store.cardInWallet,
             leading: Icon(
               store.cardInWallet ? LucideIcons.check : LucideIcons.plus,

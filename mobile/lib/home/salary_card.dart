@@ -47,7 +47,9 @@ class _SalaryCardState extends State<SalaryCard> {
       listenable: store,
       builder: (context, _) => AppCard(
         icon: LucideIcons.wallet,
-        title: 'Зарплата за декабрь',
+        title: 'Зарплата',
+        subtitle: 'Отработано ${(store.progress * 100).floor()}% месяца',
+        hasChevron: true,
         trailing: StreakBadge(store: store),
         onTap: _open,
         child: Column(
@@ -65,17 +67,12 @@ class _SalaryCardState extends State<SalaryCard> {
             const SizedBox(height: 12),
             ShadProgress(
               value: store.progress,
-              minHeight: 10,
+              minHeight: 8,
               semanticsLabel: 'Отработано за месяц',
             ),
-            const SizedBox(height: 8),
-            Text(
-              'Отработано ${(store.progress * 100).floor()}% месяца',
-              style: text.muted,
-            ),
-            const SizedBox(height: 16),
-            ShadButton(
-              height: 48,
+            const SizedBox(height: 12),
+            ShadButton.secondary(
+              height: 44,
               leading: const Icon(LucideIcons.scanFace, size: 18),
               onPressed: _open,
               child: const Text('Открыть по Face ID'),

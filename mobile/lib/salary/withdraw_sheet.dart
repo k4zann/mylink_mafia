@@ -60,6 +60,10 @@ class _WithdrawSheetState extends State<_WithdrawSheet> {
   Widget build(BuildContext context) {
     final text = ShadTheme.of(context).textTheme;
     return ShadSheet(
+      radius: const BorderRadius.vertical(top: Radius.circular(20)),
+      removeBorderRadiusWhenTiny: false,
+      titleTextAlign: TextAlign.start,
+      descriptionTextAlign: TextAlign.start,
       title: const Text('Вывести заработанное'),
       description: Text('Доступно ${money(widget.maxTenge * 100)}'),
       child: ListenableBuilder(
@@ -70,7 +74,7 @@ class _WithdrawSheetState extends State<_WithdrawSheet> {
             const SizedBox(height: 16),
             Text(
               money(_tenge * 100),
-              style: text.h1.copyWith(color: AppColors.textPrimary),
+              style: text.h1.copyWith(color: AppColors.text),
               textAlign: TextAlign.center,
             ),
             const SizedBox(height: 16),
@@ -89,8 +93,8 @@ class _WithdrawSheetState extends State<_WithdrawSheet> {
                   ('Всё', 1.0),
                 ])
                   Expanded(
-                    child: ShadButton.outline(
-                      height: 48,
+                    child: ShadButton.secondary(
+                      height: 44,
                       onPressed: () => _slider.value = widget.maxTenge * share,
                       child: Text(label),
                     ),
@@ -117,7 +121,7 @@ class _WithdrawSheetState extends State<_WithdrawSheet> {
             ),
             const SizedBox(height: 24),
             ShadButton(
-              height: 48,
+              height: 44,
               onPressed: () =>
                   Navigator.of(context)
                       .pop((amount: _tenge * 100, toMyLinkCard: _toMyLinkCard)),

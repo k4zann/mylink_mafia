@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -9,16 +11,17 @@ import 'package:mylink_salary/salary/salary_store.dart';
 void main() {
   late SalaryStore store;
 
-  // The default test font is far wider than Manrope and overflows buttons.
-  setUpAll(
-    () =>
-        (FontLoader('Manrope')
-              ..addFont(rootBundle.load('assets/fonts/Manrope_400Regular.ttf'))
-              ..addFont(
-                rootBundle.load('assets/fonts/Manrope_600SemiBold.ttf'),
-              ))
-            .load(),
-  );
+  // The default test font is far wider than Roboto and overflows buttons.
+  setUpAll(() {
+    final fonts =
+        '${Platform.environment['FLUTTER_ROOT']}/bin/cache/artifacts/material_fonts';
+    final loader = FontLoader('Roboto');
+    for (final weight in const ['Regular', 'Medium', 'Bold']) {
+      final bytes = File('$fonts/Roboto-$weight.ttf').readAsBytesSync();
+      loader.addFont(Future.value(bytes.buffer.asByteData()));
+    }
+    return loader.load();
+  });
 
   Future<void> open(WidgetTester tester, {required bool isUnlocked}) async {
     tester.view.physicalSize = const Size(375, 667);

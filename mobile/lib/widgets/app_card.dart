@@ -9,15 +9,22 @@ class AppCard extends StatelessWidget {
     required this.icon,
     required this.title,
     required this.child,
+    this.subtitle,
+    this.color = AppColors.primary,
+    this.tileColor = AppColors.primaryLight,
     this.trailing,
+    this.hasChevron = false,
     this.onTap,
     super.key,
   });
 
   final IconData icon;
   final String title;
+  final String? subtitle;
+  final Color color, tileColor;
   final Widget child;
   final Widget? trailing;
+  final bool hasChevron;
   final VoidCallback? onTap;
 
   @override
@@ -28,22 +35,41 @@ class AppCard extends StatelessWidget {
       behavior: HitTestBehavior.opaque,
       child: ShadCard(
         width: double.infinity,
-        padding: const EdgeInsets.all(16),
+        padding: const EdgeInsets.all(12),
+        radius: BorderRadius.circular(16),
+        border: ShadBorder.none,
         shadows: const [],
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             Row(
               children: [
-                Icon(icon, size: 20, color: AppColors.brand500),
-                const SizedBox(width: 8),
-                Expanded(child: Text(title, style: text.small)),
+                Container(
+                  width: 32,
+                  height: 40,
+                  decoration: BoxDecoration(
+                    color: tileColor,
+                    borderRadius: BorderRadius.circular(8),
+                  ),
+                  child: Icon(icon, size: 18, color: color),
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(title, style: text.large),
+                      if (subtitle case final subtitle?)
+                        Text(subtitle, style: text.muted),
+                    ],
+                  ),
+                ),
                 ?trailing,
-                if (onTap != null)
+                if (hasChevron)
                   const Icon(
                     LucideIcons.chevronRight,
-                    size: 20,
-                    color: AppColors.textSecondary,
+                    size: 24,
+                    color: AppColors.icon,
                   ),
               ],
             ),

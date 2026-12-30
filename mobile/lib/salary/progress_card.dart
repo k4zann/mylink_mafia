@@ -24,7 +24,8 @@ class ProgressCard extends StatelessWidget {
         .fold(0, (sum, d) => sum + month.earnedOn(d, now));
     return AppCard(
       icon: LucideIcons.wallet,
-      title: 'Декабрь, до налогов',
+      title: 'Декабрь',
+      subtitle: 'До налогов',
       trailing: StreakBadge(store: store),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -40,8 +41,8 @@ class ProgressCard extends StatelessWidget {
                     value: store.progress,
                     strokeWidth: 14,
                     strokeCap: StrokeCap.round,
-                    color: AppColors.brand500,
-                    backgroundColor: AppColors.brand50,
+                    color: AppColors.primary,
+                    backgroundColor: AppColors.primaryLight,
                     semanticsLabel: 'Заработано за месяц',
                   ),
                   Padding(
@@ -81,7 +82,7 @@ class ProgressCard extends StatelessWidget {
           ),
           const SizedBox(height: 12),
           ShadButton(
-            height: 48,
+            height: 44,
             leading: const Icon(LucideIcons.banknoteArrowDown, size: 18),
             enabled: store.available >= 100,
             onPressed: () => withdraw(context, store),
